@@ -10,7 +10,7 @@
 
 import { z } from 'zod'
 import type { Auth } from '~/lib/auth'
-import { moderateImage } from '~/lib/moderation/image'
+import { moderateImage } from '~/lib/upload/api/moderate'
 
 export interface Env {
   BARK_DB: D1Database
@@ -63,21 +63,23 @@ async function isMutualSniff(db: D1Database, dogA: string, dogB: string): Promis
   return result !== null
 }
 
-// Attaches denormalized counts + is_woofed_by_viewer to a post row.
+// Attaches denormalized counts + is_woofed_by_viewer + allow_rebarks to a post row.
 async function decoratePost(
   db: D1Database,
   post: Record<string, unknown>,
   viewerDogId: string | null,
 ): Promise<Record<string, unknown>> {
   const postId = post.id as string
+  const dogId = post.dog_id as string
 
-  const [woofRow, yipRow, rebarkRow, woofedRow] = await Promise.all([
+  const [woofRow, yipRow, rebarkRow, woofedRow, dogRow] = await Promise.all([
     db.prepare('SELECT COUNT(*) AS n FROM woofs WHERE post_id = ?').bind(postId).first<{ n: number }>(),
     db.prepare("SELECT COUNT(*) AS n FROM posts WHERE reply_to_post_id = ? AND deleted_at IS NULL AND kind = 'yip'").bind(postId).first<{ n: number }>(),
     db.prepare("SELECT COUNT(*) AS n FROM posts WHERE reposted_post_id = ? AND deleted_at IS NULL AND kind IN ('rebark','quote_rebark')").bind(postId).first<{ n: number }>(),
     viewerDogId
       ? db.prepare('SELECT 1 FROM woofs WHERE post_id = ? AND dog_id = ?').bind(postId, viewerDogId).first()
       : Promise.resolve(null),
+    db.prepare('SELECT allow_rebarks FROM dogs WHERE id = ?').bind(dogId).first<{ allow_rebarks: number }>(),
   ])
 
   return {
@@ -86,6 +88,7 @@ async function decoratePost(
     yip_count: yipRow?.n ?? 0,
     rebark_count: rebarkRow?.n ?? 0,
     is_woofed_by_viewer: woofedRow !== null,
+    allow_rebarks: dogRow?.allow_rebarks ?? 1,
   }
 }
 
@@ -197,7 +200,10 @@ export async function handleSocialRoute(
       }),
     )
 
-    return json(decorated)
+    // Enrich every post with the profile dog's allow_rebarks setting
+    const allowRebarks = (profileDog as Record<string, unknown>).allow_rebarks ?? 1
+    const enriched = decorated.map(post => ({ ...post, allow_rebarks: allowRebarks }))
+    return json(enriched)
   }
 
   // ─── GET /api/posts/:postId ──────────────────────────────────────────────

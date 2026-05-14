@@ -14,6 +14,7 @@ export interface Dog {
   favorite_stick: string | null
   nemesis: string | null
   photo_url: string | null
+  allow_rebarks: 0 | 1
   archived: 0 | 1
   created_at: number
 }

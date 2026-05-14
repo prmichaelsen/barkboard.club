@@ -18,11 +18,13 @@ export interface UploadConfig {
   onUploaded?: (result: { photoUrl: string; exif?: { lat: number; lng: number } }) => void
 }
 
+export type ModerationStrictness = 'strict' | 'lenient'
+
 export interface KindConfig {
   maxSizeBytes: number
   allowedMimes: string[]
   /** Tunable per surface — report uploads may show distressed scenes */
-  moderationStrictness: 'strict' | 'lenient'
+  moderationStrictness: ModerationStrictness
 }
 
 export const KIND_CONFIG: Record<UploadKind, KindConfig> = {

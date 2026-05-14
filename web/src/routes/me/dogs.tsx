@@ -129,6 +129,7 @@ interface DogFormData {
   bio: string
   favoriteStick: string
   nemesis: string
+  allowRebarks: boolean
 }
 
 function DogForm({ initial, onSave, onCancel, saving }: DogFormProps) {
@@ -139,6 +140,7 @@ function DogForm({ initial, onSave, onCancel, saving }: DogFormProps) {
     bio: initial?.bio ?? '',
     favoriteStick: initial?.favorite_stick ?? '',
     nemesis: initial?.nemesis ?? '',
+    allowRebarks: initial?.allow_rebarks !== 0,
   })
   const [error, setError] = useState<string | null>(null)
 
@@ -197,6 +199,17 @@ function DogForm({ initial, onSave, onCancel, saving }: DogFormProps) {
           <input id="dog-nemesis" className={inputClass} maxLength={80}
             placeholder="Squirrels (all of them)" value={form.nemesis} onChange={set('nemesis')} />
         </div>
+      </div>
+      <div>
+        <label className="flex items-center gap-2 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={form.allowRebarks}
+            onChange={e => setForm(prev => ({ ...prev, allowRebarks: e.target.checked }))}
+            className="w-4 h-4 rounded border-[color:var(--color-bone)] accent-[color:var(--color-paw)]"
+          />
+          <span className="text-xs text-[color:var(--color-mud)]">Allow others to rebark my barks</span>
+        </label>
       </div>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       <div className="flex gap-3 pt-1">
@@ -305,6 +318,7 @@ function DogsPage() {
           bio: form.bio || undefined,
           favoriteStick: form.favoriteStick || undefined,
           nemesis: form.nemesis || undefined,
+          allowRebarks: form.allowRebarks,
         }),
       })
       setEditDog(null)

@@ -1,8 +1,7 @@
-// Headless hook for image upload — FR11/FR12 primitive.
+// Headless hook for image upload — FR11/FR12 + DR19 primitive.
 // Owns all state + side effects; zero JSX.
 //
-// Wake A flow: idle → uploading (with progress) → done
-// Wake B extension: idle → uploading → moderating → done (EXIF + Haiku moderation)
+// Upload flow: idle → uploading (with XHR progress) → moderating (EXIF + Haiku) → done
 //
 // Consumers:
 //   const upload = useImageUpload({ kind: 'avatar', onUploaded: ({ photoUrl }) => save(photoUrl) })
@@ -13,6 +12,9 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import type { UploadConfig, UploadState } from './types'
 import { KIND_CONFIG } from './types'
+import { presign } from './api/presign'
+import { extractExif } from './api/extract-exif'
+import { moderate } from './api/moderate'
 
 export interface UseImageUploadReturn {
   state: UploadState
@@ -84,31 +86,42 @@ export function useImageUpload(config: UploadConfig): UseImageUploadReturn {
 
       try {
         // Step 1: Get Worker-issued upload token + final photo URL
-        const presignRes = await fetch('/api/photos/upload-url', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contentType: file.type, sizeBytes: file.size }),
+        const { uploadUrl, photoUrl } = await presign({
+          data: { kind, contentType: file.type, sizeBytes: file.size },
         })
-        if (!presignRes.ok) {
-          const err = (await presignRes.json().catch(() => ({}))) as { error?: string }
-          setState({ status: 'error', error: err.error ?? 'Could not start upload.' })
-          return
-        }
-        const { uploadUrl, photoUrl } = (await presignRes.json()) as {
-          uploadUrl: string
-          photoUrl: string
-        }
 
         // Step 2: PUT file to the Worker proxy (with XHR for progress events)
         await uploadWithProgress(file, uploadUrl, (progress) => {
           setState({ status: 'uploading', progress })
         })
 
-        // TODO(Wake B): wire EXIF extract (api/extract-exif.ts) here, then
-        //   setState({ status: 'moderating' })
-        //   wire Haiku moderation (api/moderate.ts) here, fail-closed
+        // Step 3: EXIF + moderation pipeline (after R2 upload so server can fetch the URL)
+        setState({ status: 'moderating' })
 
-        const result: { photoUrl: string; exif?: { lat: number; lng: number } } = { photoUrl }
+        // EXIF extraction is best-effort — fail gracefully, never block
+        const exifResult = await extractExif({ data: { photoUrl } })
+
+        // Moderation is fail-closed — reject if Haiku says unsafe
+        const modResult = await moderate({
+          data: { photoUrl, strictness: cfg.moderationStrictness },
+        })
+        if (!modResult.safe) {
+          setState({
+            status: 'error',
+            error: modResult.reason ?? 'Photo not accepted. Try a different image.',
+          })
+          return
+        }
+
+        const exif =
+          exifResult?.lat != null && exifResult?.lng != null
+            ? { lat: exifResult.lat, lng: exifResult.lng }
+            : undefined
+
+        const result: { photoUrl: string; exif?: { lat: number; lng: number } } = {
+          photoUrl,
+          ...(exif ? { exif } : {}),
+        }
         setState({ status: 'done', ...result })
         onUploadedRef.current?.(result)
       } catch (e) {

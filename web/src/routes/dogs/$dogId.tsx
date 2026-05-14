@@ -1,10 +1,12 @@
-// /dogs/:dogId — Public dog profile (FR4) + bark-board posts (FR10) + bark buddies (FR16)
+// /dogs/:dogId — Public dog profile (FR4) + bark-board posts (FR10 + FR17)
 // Social attribution is by dog only — no user name or email on this page.
+// FR17 adds: social counts (woof/yip/rebark), locked-rebark cards, @mention text.
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { Bone, Camera, Flame, X } from 'lucide-react'
 import { DogSilhouette, Stick } from '~/components/icons'
+import { BarkCard, type SocialPost } from '~/components/bark/BarkCard'
 
 export const Route = createFileRoute('/dogs/$dogId')({
   component: DogProfilePage,
@@ -22,27 +24,6 @@ interface PublicDog {
   nemesis: string | null
   photo_url: string | null
   created_at: number
-}
-
-interface Post {
-  id: string
-  dog_id: string
-  text: string
-  photo_url: string | null
-  park_id: string | null
-  created_at: number
-}
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function relativeTime(ts: number): string {
-  const diff = Date.now() - ts
-  const mins = Math.floor(diff / 60_000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins}m ago`
-  const hrs = Math.floor(mins / 60)
-  if (hrs < 24) return `${hrs}h ago`
-  return `${Math.floor(hrs / 24)}d ago`
 }
 
 // ─── BarkBuddySection ────────────────────────────────────────────────────────
@@ -235,11 +216,13 @@ function BarkBuddySection({ dog }: BarkBuddySectionProps) {
 interface BarkboardSectionProps {
   dog: PublicDog
   isOwner: boolean
+  viewerDogId: string | null
 }
 
-function BarkboardSection({ dog, isOwner }: BarkboardSectionProps) {
-  const [posts, setPosts] = useState<Post[] | null>(null)
+function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) {
+  const [posts, setPosts] = useState<SocialPost[] | null>(null)
   const [loadingPosts, setLoadingPosts] = useState(true)
+  const [accessDenied, setAccessDenied] = useState(false)
   const [text, setText] = useState('')
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [photoPreview, setPhotoPreview] = useState<string | null>(null)
@@ -248,12 +231,27 @@ function BarkboardSection({ dog, isOwner }: BarkboardSectionProps) {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    fetch(`/api/dogs/${dog.id}/posts`)
-      .then(r => r.json() as Promise<Post[]>)
-      .then(setPosts)
-      .catch(() => setPosts([]))
+  function loadPosts() {
+    setLoadingPosts(true)
+    fetch(`/api/dogs/${dog.id}/barkboard`)
+      .then(async res => {
+        if (res.ok) {
+          const data = await res.json() as SocialPost[]
+          setPosts(data)
+          setAccessDenied(false)
+        } else if (res.status === 404) {
+          setAccessDenied(true)
+          setPosts([])
+        } else {
+          setPosts([])
+        }
+      })
+      .catch(() => { setPosts([]) })
       .finally(() => setLoadingPosts(false))
+  }
+
+  useEffect(() => {
+    loadPosts()
   }, [dog.id])
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -311,12 +309,11 @@ function BarkboardSection({ dog, isOwner }: BarkboardSectionProps) {
         setSubmitError(typeof err.error === 'string' ? err.error : 'Failed to bark.')
         return
       }
-      const updated = await fetch(`/api/dogs/${dog.id}/posts`).then(r => r.json() as Promise<Post[]>)
-      setPosts(updated)
       setText('')
       setPhotoFile(null)
       setPhotoPreview(null)
       if (fileRef.current) fileRef.current.value = ''
+      loadPosts()
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Something went wrong.')
     } finally {
@@ -339,7 +336,7 @@ function BarkboardSection({ dog, isOwner }: BarkboardSectionProps) {
   return (
     <div className="mt-6">
       <h2 className="text-base font-display font-bold text-[color:var(--color-bark)] mb-4 flex items-center gap-2">
-        <Bone size={16} /> Bark-board
+        <Bone size={16} /> Barkboard
       </h2>
 
       {/* Post composer (owner only) */}
@@ -405,21 +402,55 @@ function BarkboardSection({ dog, isOwner }: BarkboardSectionProps) {
         <ul className="space-y-3">
           {posts.map(post => (
             <li key={post.id} className="bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl p-4">
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-sm text-[color:var(--color-bark)] leading-relaxed whitespace-pre-wrap flex-1">
-                  {post.text}
+              {/* Rebark header — shows for rebarks without quote text */}
+              {post.kind === 'rebark' && (
+                <p className="text-[10px] text-[color:var(--color-mud)] opacity-60 mb-2 flex items-center gap-1">
+                  ↩ rebarked
                 </p>
-                {isOwner && (
+              )}
+
+              {/* Yip header */}
+              {post.kind === 'yip' && (
+                <p className="text-[10px] text-[color:var(--color-mud)] opacity-60 mb-2">
+                  ↩ yipped
+                </p>
+              )}
+
+              {/* Post body: quote-rebarks and plain barks/yips show their own text */}
+              {(post.kind === 'bark' || post.kind === 'yip' || post.kind === 'quote_rebark') && post.text && (
+                <div className="flex items-start justify-between gap-2">
+                  <MentionText
+                    text={post.text}
+                    className="text-sm text-[color:var(--color-bark)] leading-relaxed whitespace-pre-wrap flex-1"
+                  />
+                  {isOwner && (
+                    <button
+                      onClick={() => handleDelete(post.id)}
+                      disabled={deletingId === post.id}
+                      className="shrink-0 text-[color:var(--color-mud)] hover:text-red-500 transition-colors disabled:opacity-50"
+                      title="Delete bark"
+                    >
+                      {deletingId === post.id ? '…' : <X size={14} aria-hidden />}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Delete button for rebarks (no text body) */}
+              {post.kind === 'rebark' && isOwner && (
+                <div className="flex justify-end">
                   <button
                     onClick={() => handleDelete(post.id)}
                     disabled={deletingId === post.id}
-                    className="shrink-0 text-[color:var(--color-mud)] hover:text-red-500 transition-colors disabled:opacity-50"
-                    title="Delete bark"
+                    className="text-[color:var(--color-mud)] hover:text-red-500 transition-colors disabled:opacity-50"
+                    title="Delete rebark"
                   >
                     {deletingId === post.id ? '…' : <X size={14} aria-hidden />}
                   </button>
-                )}
-              </div>
+                </div>
+              )}
+
+              {/* Photo (own) */}
               {post.photo_url && (
                 <img
                   src={post.photo_url}
@@ -427,9 +458,72 @@ function BarkboardSection({ dog, isOwner }: BarkboardSectionProps) {
                   className="mt-3 rounded-xl w-full max-h-64 object-cover border border-[color:var(--color-bone)]"
                 />
               )}
+
+              {/* Embedded original for rebarks / quote-rebarks */}
+              {(post.kind === 'rebark' || post.kind === 'quote_rebark') && post.original_post && (
+                <div className="mt-3">
+                  {post.original_post.locked ? (
+                    <LockedRebarkCard dog={post.original_post.dog} />
+                  ) : (
+                    <div className="border border-[color:var(--color-bone)] rounded-xl p-3 bg-white/60">
+                      <div className="flex items-center gap-2 mb-1.5">
+                        <div className="w-5 h-5 rounded-full bg-[color:var(--color-bone)] overflow-hidden flex items-center justify-center shrink-0">
+                          {post.original_post.dog.photo_url ? (
+                            <img
+                              src={post.original_post.dog.photo_url}
+                              alt={post.original_post.dog.name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <DogSilhouette size={12} aria-hidden />
+                          )}
+                        </div>
+                        <Link
+                          to="/dogs/$dogId"
+                          params={{ dogId: post.original_post.dog.id }}
+                          className="text-xs font-semibold text-[color:var(--color-bark)] hover:underline"
+                        >
+                          {post.original_post.dog.name}
+                        </Link>
+                        <span className="text-[10px] text-[color:var(--color-mud)] opacity-50">
+                          {relativeTime(post.original_post.created_at)}
+                        </span>
+                      </div>
+                      {post.original_post.text && (
+                        <MentionText
+                          text={post.original_post.text}
+                          className="text-xs text-[color:var(--color-bark)] leading-relaxed"
+                        />
+                      )}
+                      {post.original_post.photo_url && (
+                        <img
+                          src={post.original_post.photo_url}
+                          alt="Original bark photo"
+                          className="mt-2 rounded-lg w-full max-h-40 object-cover border border-[color:var(--color-bone)]"
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <p className="mt-2 text-[10px] text-[color:var(--color-mud)] opacity-60">
                 {relativeTime(post.created_at)}
               </p>
+
+              {/* Social controls — only shown when we have counts from barkboard endpoint */}
+              {hasSocialCounts && (
+                <SocialControls
+                  postId={post.id}
+                  viewerDogId={viewerDogId}
+                  initialWoofed={post.is_woofed_by_viewer ?? false}
+                  initialWoofCount={post.woof_count ?? 0}
+                  yipCount={post.yip_count ?? 0}
+                  rebarkCount={post.rebark_count ?? 0}
+                  allowRebarks={(post.allow_rebarks ?? 1) !== 0}
+                  onAction={loadPosts}
+                />
+              )}
             </li>
           ))}
         </ul>

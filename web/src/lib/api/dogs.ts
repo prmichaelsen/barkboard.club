@@ -10,7 +10,7 @@
 
 import { z } from 'zod'
 import type { Auth } from '~/lib/auth'
-import { moderateImage } from '~/lib/moderation/image'
+import { moderateImage } from '~/lib/upload/api/moderate'
 
 export interface Env {
   BARK_DB: D1Database
@@ -27,6 +27,7 @@ const CreateDogSchema = z.object({
   favoriteStick: z.string().max(80).optional(),
   nemesis: z.string().max(80).optional(),
   photoUrl: z.string().url().optional(),
+  allowRebarks: z.boolean().optional(),
 })
 
 // ─── Helper ─────────────────────────────────────────────────────────────────
@@ -173,7 +174,9 @@ export async function handleDogsRoute(
     }
 
     const now = Date.now()
-    // Only update provided fields; COALESCE keeps existing values for nulls
+    // Only update provided fields; COALESCE keeps existing values for nulls.
+    // allow_rebarks is a boolean field — only update when explicitly provided.
+    const allowRebarksValue = d.allowRebarks !== undefined ? (d.allowRebarks ? 1 : 0) : null
     await db.prepare(`
       UPDATE dogs SET
         name          = COALESCE(?, name),
@@ -183,6 +186,7 @@ export async function handleDogsRoute(
         favorite_stick = COALESCE(?, favorite_stick),
         nemesis       = COALESCE(?, nemesis),
         photo_url     = COALESCE(?, photo_url),
+        allow_rebarks = COALESCE(?, allow_rebarks),
         updated_at    = ?
       WHERE id = ?
     `).bind(
@@ -193,6 +197,7 @@ export async function handleDogsRoute(
       d.favoriteStick ?? null,
       d.nemesis ?? null,
       d.photoUrl ?? null,
+      allowRebarksValue,
       now,
       dogId,
     ).run()
