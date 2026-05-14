@@ -6,7 +6,6 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { MapPin, ArrowLeft, Star } from 'lucide-react'
 import { HEATMAP_HERE_NOW, HEATMAP_ON_THE_WAY, ETA_CHIP_LABELS } from '~/lib/checkin/copy'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
-import { LoadingState } from '~/components/ui'
 import { DogChip } from '~/components/parks/DogChip'
 import type { HeatmapDog } from '~/components/parks/DogChip'
 import { FeedCard } from '~/components/parks/FeedCard'
@@ -17,11 +16,13 @@ import { ReportBadge } from '~/components/parks/ReportBadge'
 import type { Report } from '~/components/parks/ReportBadge'
 import { FeatureBadges } from '~/components/parks/FeatureBadges'
 import { MapEmbed } from '~/components/ui'
+import { getParkDetail, type ParkDetailResult } from '~/lib/parks/get-park-detail.server-fn'
 
 const ParkMap = lazy(() => import('~/components/parks/ParkMap'))
 
 export const Route = createFileRoute('/parks/$parkId')({
   head: () => ({ meta: [{ title: 'Parks — barkboard.club' }] }),
+  loader: ({ params }) => getParkDetail({ data: { parkId: params.parkId } }),
   component: ParkDetailPage,
 })
 
@@ -133,15 +134,19 @@ function ParkHeatmapSection({ heatmap }: { heatmap: Heatmap }) {
 
 function ParkDetailPage() {
   const { parkId } = Route.useParams()
-  const [data, setData] = useState<ParkDetailData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [authed, setAuthed] = useState<boolean | null>(null)
+  const loaderData = Route.useLoaderData() as ParkDetailResult | null
+
+  // Initialize state from SSR loader data
+  const [data, setData] = useState<ParkDetailData | null>(
+    loaderData ? { park: loaderData.park, heatmap: loaderData.heatmap, activeReports: loaderData.activeReports as unknown as Report[], recentFeed: loaderData.recentFeed as unknown as FeedItem[] } : null
+  )
+  const [error, setError] = useState<string | null>(loaderData ? null : 'Failed to load park.')
+  const [authed, setAuthed] = useState<boolean | null>(loaderData?.authed ?? null)
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const [myDogs, setMyDogs] = useState<MyDog[]>([])
+  const [myDogs, setMyDogs] = useState<MyDog[]>((loaderData?.myDogs ?? []) as MyDog[])
   const [upvoting, setUpvoting] = useState<string | null>(null)
   const [clearing, setClearing] = useState<string | null>(null)
-  const [isFavorited, setIsFavorited] = useState<boolean>(false)
+  const [isFavorited, setIsFavorited] = useState<boolean>(loaderData?.park?.is_favorited ?? false)
   const [favoriting, setFavoriting] = useState(false)
 
   // Dynamic document title: update once park name is loaded
@@ -153,6 +158,7 @@ function ParkDetailPage() {
     }
   }, [data?.park?.name])
 
+  // Client-side fetch for polling (not used for initial load — SSR handles that)
   async function loadData() {
     try {
       const res = await fetch(`/api/parks/${parkId}`)
@@ -165,31 +171,12 @@ function ParkDetailPage() {
       if ('is_favorited' in json.park) setIsFavorited(!!json.park.is_favorited)
       setError(null)
     } catch {
-      setError('Network error. Please try again.')
-    } finally {
-      setLoading(false)
+      // Silent failure for poll — don't overwrite existing data
     }
   }
 
+  // FR14: 30s poll while focused (per spec recommendation)
   useEffect(() => {
-    // Load session + dogs for report form
-    fetch('/api/auth/get-session')
-      .then(r => r.json() as Promise<{ user?: unknown } | null>)
-      .then(d => {
-        const isAuthed = !!(d && d.user)
-        setAuthed(isAuthed)
-        if (isAuthed) {
-          fetch('/api/dogs')
-            .then(r => r.json() as Promise<MyDog[]>)
-            .then(setMyDogs)
-            .catch(() => {})
-        }
-      })
-      .catch(() => setAuthed(false))
-
-    loadData()
-
-    // FR14: 30s poll while focused (per spec recommendation)
     function onFocus() { void loadData() }
     window.addEventListener('focus', onFocus)
     intervalRef.current = setInterval(loadData, 30_000)
@@ -229,10 +216,6 @@ function ParkDetailPage() {
     } finally {
       setFavoriting(false)
     }
-  }
-
-  if (loading) {
-    return <PrimaryRouteLayout><LoadingState /></PrimaryRouteLayout>
   }
 
   if (error || !data) {

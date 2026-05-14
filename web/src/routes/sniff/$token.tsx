@@ -4,90 +4,34 @@
 // Logged in → dog picker; POST /api/sniff/:token to create mutual sniff edge (FR7).
 
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
-import { LoadingState } from '~/components/ui'
+import { getSniffData } from '~/lib/sniff/get-sniff-data.server-fn'
+import type { SniffStatus, SniffPageData } from '~/lib/sniff/get-sniff-data.server-fn'
 
 export const Route = createFileRoute('/sniff/$token')({
   head: () => ({ meta: [{ title: 'Sniff request — barkboard.club' }] }),
+  loader: ({ params }) => getSniffData({ data: { token: params.token } }),
   component: SniffPage,
 })
-
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-interface PublicDog {
-  id: string
-  name: string
-  breed: string | null
-  age_years: number | null
-  bio: string | null
-  favorite_toy: string | null
-  favorite_activity: string | null
-  photo_url: string | null
-  created_at: number
-}
-
-interface UserDog {
-  id: string
-  name: string
-  alreadySniffed: boolean
-}
-
-interface SniffStatus {
-  dogs: UserDog[]
-  targetDogId: string
-}
 
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 function SniffPage() {
   const { token } = Route.useParams()
-  const [dog, setDog] = useState<PublicDog | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [notFound, setNotFound] = useState(false)
-  const [authed, setAuthed] = useState<boolean | null>(null)
+  const { dog, notFound, authed, sniffStatus: initialSniffStatus } = Route.useLoaderData() as SniffPageData
 
   // Sniff state (logged-in users)
-  const [sniffStatus, setSniffStatus] = useState<SniffStatus | null>(null)
-  const [selectedDogId, setSelectedDogId] = useState<string | null>(null)
+  const [sniffStatus, setSniffStatus] = useState<SniffStatus | null>(initialSniffStatus)
+  const [selectedDogId, setSelectedDogId] = useState<string | null>(() => {
+    if (!initialSniffStatus) return null
+    const unsniffed = initialSniffStatus.dogs.find(d => !d.alreadySniffed)
+    return unsniffed?.id ?? null
+  })
   const [sniffing, setSniffing] = useState(false)
   const [sniffDone, setSniffDone] = useState<string | null>(null) // dog name that just sniffed
   const [sniffError, setSniffError] = useState<string | null>(null)
-
-  useEffect(() => {
-    // Load target dog from invite token
-    fetch(`/api/invites/${token}`)
-      .then(r => {
-        if (r.status === 404) { setNotFound(true); return null }
-        return r.json() as Promise<PublicDog>
-      })
-      .then(d => { if (d) setDog(d) })
-      .catch(() => setNotFound(true))
-      .finally(() => setLoading(false))
-
-    // Check session
-    fetch('/api/auth/get-session')
-      .then(r => r.json() as Promise<{ user?: unknown } | null>)
-      .then(d => setAuthed(!!(d && d.user)))
-      .catch(() => setAuthed(false))
-  }, [token])
-
-  // Load sniff status once we know user is authed
-  useEffect(() => {
-    if (authed !== true) return
-    fetch(`/api/sniff/${token}/status`, { credentials: 'include' })
-      .then(r => r.ok ? r.json() as Promise<SniffStatus> : null)
-      .then(d => {
-        if (d) {
-          setSniffStatus(d)
-          // Pre-select first un-sniffed dog
-          const unsniffed = d.dogs.find(dog => !dog.alreadySniffed)
-          if (unsniffed) setSelectedDogId(unsniffed.id)
-        }
-      })
-      .catch(() => {})
-  }, [authed, token])
 
   async function handleSniff() {
     if (!selectedDogId) return
@@ -117,10 +61,6 @@ function SniffPage() {
     } finally {
       setSniffing(false)
     }
-  }
-
-  if (loading) {
-    return <LoadingState />
   }
 
   if (notFound || !dog) {
@@ -206,7 +146,7 @@ function SniffPage() {
         {/* CTA footer */}
         <div className="border-t border-[color:var(--color-bone)] px-6 py-5 bg-[color:var(--color-cloud)]">
           {/* Not logged in */}
-          {authed === false && (
+          {!authed && (
             <div className="text-center">
               <p className="text-sm font-semibold text-[color:var(--color-bark)] mb-1">
                 Want to sniff back?
@@ -224,13 +164,8 @@ function SniffPage() {
             </div>
           )}
 
-          {/* Loading auth */}
-          {authed === null && (
-            <LoadingState size="sm" />
-          )}
-
           {/* Logged in — sniff picker */}
-          {authed === true && sniffStatus && (
+          {authed && sniffStatus && (
             <div>
               {sniffDone ? (
                 <div className="text-center">
