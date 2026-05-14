@@ -21,8 +21,6 @@ const KIND_TTL_SECONDS: Record<string, number> = {
   closed: 24 * 60 * 60,
   aggressive_dog: 4 * 60 * 60,
   crowded: 60 * 60,
-  treats: 30 * 60,
-  shady_spot_open: 2 * 60 * 60,
 }
 
 // ─── Schemas ────────────────────────────────────────────────────────────────
@@ -30,7 +28,7 @@ const KIND_TTL_SECONDS: Record<string, number> = {
 const ReportInput = z.object({
   parkId: z.string().min(1),
   reporterDogId: z.string().min(1),
-  kind: z.enum(['flooded', 'closed', 'aggressive_dog', 'crowded', 'treats', 'shady_spot_open']),
+  kind: z.enum(['flooded', 'closed', 'aggressive_dog', 'crowded']),
   note: z.string().max(200).optional(),
   photoUrl: z.string().url().optional(),
 })

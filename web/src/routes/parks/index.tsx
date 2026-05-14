@@ -6,7 +6,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import React from 'react'
-import { Waves, Ban, TriangleAlert, Dog, Bone, Trees, ThumbsUp, MapPin } from 'lucide-react'
+import { Waves, Ban, TriangleAlert, Dog, ThumbsUp, MapPin } from 'lucide-react'
 
 export const Route = createFileRoute('/parks/')({
   component: ParksPage,
@@ -58,8 +58,6 @@ const REPORT_KINDS: Record<string, { Icon: React.ComponentType<{ size?: number; 
   closed: { Icon: Ban, label: 'Closed' },
   aggressive_dog: { Icon: TriangleAlert, label: 'Aggressive dog' },
   crowded: { Icon: Dog, label: 'Crowded' },
-  treats: { Icon: Bone, label: 'Treats spotted' },
-  shady_spot_open: { Icon: Trees, label: 'Shady spot open' },
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────

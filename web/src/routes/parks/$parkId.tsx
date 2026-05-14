@@ -3,7 +3,7 @@
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Waves, Ban, TriangleAlert, Dog, Bone, Trees, MapPin, ArrowLeft, ThumbsUp, Shield, Droplets, Sun, Car, Armchair, Building2 } from 'lucide-react'
+import { Waves, Ban, TriangleAlert, Dog, Trees, MapPin, ArrowLeft, ThumbsUp, Shield, Droplets, Sun, Car, Armchair, Building2 } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
 import { ImageUploader } from '~/lib/upload/ImageUploader'
 import type { IdleSlotProps } from '~/lib/upload/ImageUploader'
@@ -105,8 +105,6 @@ const REPORT_META: Record<string, {
   closed:         { Icon: Ban,           label: 'Closed',         color: 'text-red-600 bg-red-50 border-red-200' },
   aggressive_dog: { Icon: TriangleAlert, label: 'Aggressive dog', color: 'text-amber-600 bg-amber-50 border-amber-200' },
   crowded:        { Icon: Dog,           label: 'Crowded',        color: 'text-orange-600 bg-orange-50 border-orange-200' },
-  treats:         { Icon: Bone,          label: 'Treats spotted', color: 'text-green-600 bg-green-50 border-green-200' },
-  shady_spot_open:{ Icon: Trees,         label: 'Shady spot',     color: 'text-teal-600 bg-teal-50 border-teal-200' },
 }
 
 const ETA_LABELS: Record<string, string> = {
@@ -316,8 +314,6 @@ const REPORT_KINDS_SIMPLE: Record<string, string> = {
   closed: 'Closed',
   aggressive_dog: 'Aggressive dog',
   crowded: 'Crowded',
-  treats: 'Treats spotted',
-  shady_spot_open: 'Shady spot',
 }
 
 interface InlineReportFormProps {
