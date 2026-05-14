@@ -7,6 +7,7 @@
 import { z } from 'zod'
 import type { Auth } from '~/lib/auth'
 import { moderateImage, R2_PUBLIC_PREFIX } from '~/lib/upload/api/moderate'
+import { getDropWindowMs } from '~/lib/conditions/registry'
 
 export interface Env {
   BARK_DB: D1Database
@@ -14,21 +15,35 @@ export interface Env {
   BARK_PHOTOS: R2Bucket
 }
 
-// ─── Kind → TTL (seconds) ────────────────────────────────────────────────────
-
-const KIND_TTL_SECONDS: Record<string, number> = {
-  flooded: 6 * 60 * 60,
-  closed: 24 * 60 * 60,
-  aggressive_dog: 4 * 60 * 60,
-  crowded: 60 * 60,
-}
-
 // ─── Schemas ────────────────────────────────────────────────────────────────
+// TTL computation delegated to CONDITION_TTL_REGISTRY (~/lib/conditions/registry).
+// Add new condition types here AND to the registry to keep them in sync.
+
+const CONDITION_KINDS = [
+  // Safety
+  'aggressive_dog',
+  // Authority
+  'park_ranger',
+  // Traffic
+  'high_traffic',
+  'crowded',
+  // Weather / environmental
+  'mud',
+  'ice',
+  'excessive_heat',
+  'flooded',
+  // Structural
+  'no_water',
+  'no_fence',
+  'broken_gate',
+  'broken_equipment',
+  'closed',
+] as const
 
 const ReportInput = z.object({
   parkId: z.string().min(1),
   reporterDogId: z.string().min(1),
-  kind: z.enum(['flooded', 'closed', 'aggressive_dog', 'crowded']),
+  kind: z.enum(CONDITION_KINDS),
   note: z.string().max(200).optional(),
   photoUrl: z.string().url().optional(),
 })
@@ -171,7 +186,7 @@ export async function handleReportsRoute(
     }
 
     // No active report — create a new one
-    const ttlMs = KIND_TTL_SECONDS[kind] * 1000
+    const ttlMs = getDropWindowMs(kind)
     const id = crypto.randomUUID()
 
     await db
