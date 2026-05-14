@@ -120,6 +120,7 @@ const FEATURE_META: Record<string, {
   label: string
 }> = {
   fenced:          { Icon: Shield,    label: 'Fenced' },
+  leash_off:       { Icon: Dog,       label: 'Off-leash' },
   water:           { Icon: Droplets,  label: 'Water' },
   shade:           { Icon: Trees,     label: 'Shade' },
   lighting:        { Icon: Sun,       label: 'Lit' },
@@ -716,7 +717,7 @@ function ParkDetailPage() {
 
         {authed === false && (
           <p className="text-xs text-[color:var(--color-mud)]">
-            <Link to="/signin" className="underline hover:text-[color:var(--color-bark)] transition-colors">Sign in</Link>{' '}
+            <Link to="/signin" search={{ redirect: undefined }} className="underline hover:text-[color:var(--color-bark)] transition-colors">Sign in</Link>{' '}
             to report a park condition.
           </p>
         )}
@@ -748,6 +749,7 @@ function ParkDetailPage() {
             </p>
             <Link
               to="/signin"
+              search={{ redirect: undefined }}
               className="inline-flex px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
             >
               Sign in
