@@ -1,5 +1,10 @@
-// Dog API route handler — FR3 (multi-dog households)
-// Handles: GET /api/dogs, POST /api/dogs, PATCH /api/dogs/:id, POST /api/dogs/:id/archive
+// Dog API route handler — FR3 (multi-dog households) + FR4 (dog-first social surface)
+// Handles:
+//   GET  /api/dogs/:dogId          — public dog profile (no auth, no user data)
+//   GET  /api/dogs                 — list user's dogs (auth required)
+//   POST /api/dogs                 — create dog (auth required)
+//   PATCH /api/dogs/:id            — update dog (auth required)
+//   POST /api/dogs/:id/archive     — archive dog (auth required)
 
 import { z } from 'zod'
 import type { Auth } from '~/lib/auth'
@@ -37,6 +42,27 @@ export async function handleDogsRoute(
 ): Promise<Response> {
   const url = new URL(request.url)
   const path = url.pathname
+  const db = env.BARK_DB
+
+  // ─── Public routes (no auth required) ──────────────────────────────────────
+
+  // GET /api/dogs/:dogId — public dog profile (FR4: no user fields returned)
+  const dogIdMatch = path.match(/^\/api\/dogs\/([^/]+)$/)
+  if (dogIdMatch && request.method === 'GET') {
+    const dogId = dogIdMatch[1]
+    const dog = await db
+      .prepare(`
+        SELECT id, name, breed, age_years, bio, favorite_stick, nemesis, photo_url, created_at
+        FROM dogs
+        WHERE id = ? AND archived = 0
+      `)
+      .bind(dogId)
+      .first()
+    if (!dog) return json({ error: 'Not found' }, 404)
+    return json(dog)
+  }
+
+  // ─── Auth-gated routes ──────────────────────────────────────────────────────
 
   // Authenticate
   const session = await auth.api.getSession({ headers: request.headers })
@@ -45,7 +71,6 @@ export async function handleDogsRoute(
   }
 
   const userId = session.user.id
-  const db = env.BARK_DB
 
   // POST /api/dogs/:dogId/archive
   const archiveMatch = path.match(/^\/api\/dogs\/([^/]+)\/archive$/)
@@ -64,9 +89,9 @@ export async function handleDogsRoute(
   }
 
   // PATCH /api/dogs/:dogId
-  const dogIdMatch = path.match(/^\/api\/dogs\/([^/]+)$/)
-  if (dogIdMatch && request.method === 'PATCH') {
-    const dogId = dogIdMatch[1]
+  const patchDogIdMatch = path.match(/^\/api\/dogs\/([^/]+)$/)
+  if (patchDogIdMatch && request.method === 'PATCH') {
+    const dogId = patchDogIdMatch[1]
     let body: unknown
     try { body = await request.json() } catch { return json({ error: 'Invalid JSON' }, 400) }
     const parsed = CreateDogSchema.partial().safeParse(body)

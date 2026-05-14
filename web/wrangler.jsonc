@@ -27,5 +27,5 @@
   ]
   // Secrets managed via wrangler CLI:
   //   wrangler secret put BETTER_AUTH_SECRET
-  //   wrangler secret put RESEND_API_KEY (or CF Email routing token)
+  //   wrangler secret put MANDRILL_API_KEY
 }

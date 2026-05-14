@@ -11,7 +11,7 @@ export interface Env {
   BARK_DB: D1Database
   BARK_PHOTOS: R2Bucket
   BETTER_AUTH_SECRET?: string
-  RESEND_API_KEY?: string
+  MANDRILL_API_KEY?: string
 }
 
 declare global {
@@ -26,7 +26,7 @@ export default {
     globalThis.__env__ = env
 
     const url = new URL(request.url)
-    const auth = createAuth(env.BARK_DB, env.BETTER_AUTH_SECRET, env.RESEND_API_KEY)
+    const auth = createAuth(env.BARK_DB, env.BETTER_AUTH_SECRET, env.MANDRILL_API_KEY)
 
     // Route /api/auth/* to better-auth
     if (url.pathname.startsWith('/api/auth')) {
