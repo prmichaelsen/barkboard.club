@@ -11,8 +11,26 @@ import { useImageUpload } from '~/lib/upload/useImageUpload'
 import { ACHIEVEMENT_COPY, ACHIEVEMENTS_SECTION_HEADER, ACHIEVEMENTS_EMPTY_STATE } from '~/lib/achievements/copy'
 import { relativeTime } from '~/lib/utils/relativeTime'
 
+function DogProfileError() {
+  return (
+    <div className="max-w-lg mx-auto px-4 py-24 text-center">
+      <p className="text-4xl mb-4" aria-hidden>🐾</p>
+      <h1 className="text-2xl font-display font-extrabold text-[color:var(--color-bark)] mb-2">
+        Couldn&rsquo;t load profile
+      </h1>
+      <p className="text-sm text-[color:var(--color-mud)] mb-6">
+        Something went wrong fetching this dog&rsquo;s profile. Try refreshing.
+      </p>
+      <Link to="/" className="text-[color:var(--color-paw)] underline text-sm">
+        Back to barkboard
+      </Link>
+    </div>
+  )
+}
+
 export const Route = createFileRoute('/dogs/$dogId')({
   component: DogProfilePage,
+  errorComponent: DogProfileError,
 })
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -658,6 +676,7 @@ function DogProfilePage() {
     fetch(`/api/dogs/${dogId}`)
       .then(res => {
         if (res.status === 404) { setNotFound(true); return null }
+        if (!res.ok) { setNotFound(true); return null }
         return res.json() as Promise<PublicDog>
       })
       .then(data => { if (data) setDog(data) })
