@@ -52,6 +52,39 @@ export async function handleReportsRoute(
   const path = url.pathname
   const db = env.BARK_DB
 
+  // GET /api/parks/:parkId/reports — public, active reports at a park (FR9)
+  const parkReportsMatch = path.match(/^\/api\/parks\/([^/]+)\/reports$/)
+  if (parkReportsMatch && request.method === 'GET') {
+    const parkId = parkReportsMatch[1]
+    const nowSec = Math.floor(Date.now() / 1000)
+
+    const result = await db
+      .prepare(
+        `SELECT r.id, r.park_id, r.kind, r.note, r.photo_url, r.created_at,
+                r.expires_at, r.upvotes, d.name as reporter_dog_name
+         FROM reports r
+         JOIN dogs d ON r.reporter_dog_id = d.id
+         WHERE r.park_id = ?
+           AND r.cleared_at IS NULL
+           AND (r.expires_at / 1000) > ?
+         ORDER BY r.upvotes DESC, r.created_at DESC`,
+      )
+      .bind(parkId, nowSec)
+      .all<{
+        id: string
+        park_id: string
+        kind: string
+        note: string | null
+        photo_url: string | null
+        created_at: number
+        expires_at: number
+        upvotes: number
+        reporter_dog_name: string
+      }>()
+
+    return json(result.results)
+  }
+
   const session = await auth.api.getSession({ headers: request.headers })
   if (!session?.user) return json({ error: 'Unauthorized' }, 401)
   const userId = session.user.id

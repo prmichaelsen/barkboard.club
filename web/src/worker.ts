@@ -49,6 +49,11 @@ export default {
       return handleCheckinsRoute(request, env, auth)
     }
 
+    // Route /api/parks/:parkId/reports to reports handler (FR9) — must come before parks catch-all
+    if (url.pathname.match(/^\/api\/parks\/[^/]+\/reports/)) {
+      return handleReportsRoute(request, env, auth)
+    }
+
     // Route /api/parks/* to parks handler
     if (url.pathname.startsWith('/api/parks')) {
       return handleParksRoute(request, env, auth)

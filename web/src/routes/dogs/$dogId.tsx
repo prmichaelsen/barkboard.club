@@ -1,8 +1,8 @@
-// /dogs/:dogId — Public dog profile (FR4)
+// /dogs/:dogId — Public dog profile (FR4) + bark-board posts (FR10)
 // Social attribution is by dog only — no user name or email on this page.
 
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 export const Route = createFileRoute('/dogs/$dogId')({
   component: DogProfilePage,
@@ -22,6 +22,235 @@ interface PublicDog {
   created_at: number
 }
 
+interface Post {
+  id: string
+  dog_id: string
+  text: string
+  photo_url: string | null
+  park_id: string | null
+  created_at: number
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function relativeTime(ts: number): string {
+  const diff = Date.now() - ts
+  const mins = Math.floor(diff / 60_000)
+  if (mins < 1) return 'just now'
+  if (mins < 60) return `${mins}m ago`
+  const hrs = Math.floor(mins / 60)
+  if (hrs < 24) return `${hrs}h ago`
+  return `${Math.floor(hrs / 24)}d ago`
+}
+
+// ─── BarkboardSection ────────────────────────────────────────────────────────
+
+interface BarkboardSectionProps {
+  dog: PublicDog
+  isOwner: boolean
+}
+
+function BarkboardSection({ dog, isOwner }: BarkboardSectionProps) {
+  const [posts, setPosts] = useState<Post[] | null>(null)
+  const [loadingPosts, setLoadingPosts] = useState(true)
+  const [text, setText] = useState('')
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    fetch(`/api/dogs/${dog.id}/posts`)
+      .then(r => r.json() as Promise<Post[]>)
+      .then(setPosts)
+      .catch(() => setPosts([]))
+      .finally(() => setLoadingPosts(false))
+  }, [dog.id])
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0] ?? null
+    setPhotoFile(file)
+    if (file) {
+      const url = URL.createObjectURL(file)
+      setPhotoPreview(url)
+    } else {
+      setPhotoPreview(null)
+    }
+  }
+
+  async function uploadPhoto(file: File): Promise<string> {
+    // Step 1: get signed upload URL
+    const meta = await fetch('/api/photos/upload-url', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contentType: file.type, sizeBytes: file.size }),
+    })
+    if (!meta.ok) throw new Error('Could not get upload URL')
+    const { uploadUrl, photoUrl } = await meta.json() as { uploadUrl: string; photoUrl: string }
+
+    // Step 2: PUT file to signed URL
+    const upload = await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': file.type },
+      body: file,
+    })
+    if (!upload.ok) throw new Error('Photo upload failed')
+    return photoUrl
+  }
+
+  async function handlePost(e: React.FormEvent) {
+    e.preventDefault()
+    if (!text.trim()) return
+    setSubmitting(true)
+    setSubmitError(null)
+    try {
+      let photoUrl: string | undefined
+      if (photoFile) {
+        photoUrl = await uploadPhoto(photoFile)
+      }
+      const res = await fetch('/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          dogId: dog.id,
+          text: text.trim(),
+          photoUrl,
+        }),
+      })
+      if (!res.ok) {
+        const err = await res.json() as { error: unknown }
+        setSubmitError(typeof err.error === 'string' ? err.error : 'Failed to post.')
+        return
+      }
+      const updated = await fetch(`/api/dogs/${dog.id}/posts`).then(r => r.json() as Promise<Post[]>)
+      setPosts(updated)
+      setText('')
+      setPhotoFile(null)
+      setPhotoPreview(null)
+      if (fileRef.current) fileRef.current.value = ''
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Something went wrong.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function handleDelete(postId: string) {
+    setDeletingId(postId)
+    try {
+      await fetch(`/api/posts/${postId}`, { method: 'DELETE' })
+      setPosts(prev => prev?.filter(p => p.id !== postId) ?? null)
+    } catch {
+      // silent
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
+  return (
+    <div className="mt-6">
+      <h2 className="text-base font-display font-bold text-[color:var(--color-bark)] mb-4 flex items-center gap-2">
+        🦴 Bark-board
+      </h2>
+
+      {/* Post composer (owner only) */}
+      {isOwner && (
+        <form onSubmit={handlePost} className="mb-5 bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl p-4 space-y-3">
+          <textarea
+            value={text}
+            onChange={e => setText(e.target.value.slice(0, 1000))}
+            placeholder={`What's ${dog.name} up to? 🐾`}
+            rows={3}
+            className="w-full resize-none rounded-xl border border-[color:var(--color-bone)] bg-white px-3 py-2 text-sm text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+          />
+          {/* Photo preview */}
+          {photoPreview && (
+            <div className="relative w-24 h-24">
+              <img src={photoPreview} alt="Preview" className="w-24 h-24 object-cover rounded-xl border border-[color:var(--color-bone)]" />
+              <button
+                type="button"
+                onClick={() => { setPhotoFile(null); setPhotoPreview(null); if (fileRef.current) fileRef.current.value = '' }}
+                className="absolute -top-1.5 -right-1.5 bg-white border border-[color:var(--color-bone)] rounded-full w-5 h-5 flex items-center justify-center text-[10px] text-[color:var(--color-mud)] hover:text-red-500"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+          <div className="flex items-center gap-3">
+            <label className="cursor-pointer text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)] transition-colors flex items-center gap-1">
+              📷 Photo
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                className="sr-only"
+                onChange={handleFileChange}
+              />
+            </label>
+            <span className="text-xs text-[color:var(--color-mud)] opacity-40 flex-1 text-right">
+              {text.length}/1000
+            </span>
+            <button
+              type="submit"
+              disabled={submitting || !text.trim()}
+              className="px-5 py-1.5 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity disabled:opacity-40"
+            >
+              {submitting ? 'Posting…' : 'Post'}
+            </button>
+          </div>
+          {submitError && <p className="text-xs text-red-500">{submitError}</p>}
+        </form>
+      )}
+
+      {/* Posts list */}
+      {loadingPosts ? (
+        <p className="text-sm text-[color:var(--color-mud)] text-center py-6">Loading…</p>
+      ) : !posts || posts.length === 0 ? (
+        <div className="text-center py-8 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
+          <p className="text-2xl mb-2" aria-hidden>🐾</p>
+          <p className="text-sm text-[color:var(--color-mud)]">
+            {isOwner ? `${dog.name} hasn't posted yet. Be the first!` : `${dog.name} hasn't barked yet.`}
+          </p>
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {posts.map(post => (
+            <li key={post.id} className="bg-[color:var(--color-air)] border border-[color:var(--color-bone)] rounded-2xl p-4">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-sm text-[color:var(--color-bark)] leading-relaxed whitespace-pre-wrap flex-1">
+                  {post.text}
+                </p>
+                {isOwner && (
+                  <button
+                    onClick={() => handleDelete(post.id)}
+                    disabled={deletingId === post.id}
+                    className="shrink-0 text-[10px] text-[color:var(--color-mud)] hover:text-red-500 transition-colors disabled:opacity-50"
+                    title="Delete post"
+                  >
+                    {deletingId === post.id ? '…' : '✕'}
+                  </button>
+                )}
+              </div>
+              {post.photo_url && (
+                <img
+                  src={post.photo_url}
+                  alt="Post photo"
+                  className="mt-3 rounded-xl w-full max-h-64 object-cover border border-[color:var(--color-bone)]"
+                />
+              )}
+              <p className="mt-2 text-[10px] text-[color:var(--color-mud)] opacity-60">
+                {relativeTime(post.created_at)}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 function DogProfilePage() {
@@ -29,6 +258,7 @@ function DogProfilePage() {
   const [dog, setDog] = useState<PublicDog | null>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+  const [isOwner, setIsOwner] = useState(false)
 
   useEffect(() => {
     fetch(`/api/dogs/${dogId}`)
@@ -39,6 +269,20 @@ function DogProfilePage() {
       .then(data => { if (data) setDog(data) })
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false))
+
+    // Check if viewer owns this dog (best-effort, non-blocking)
+    fetch('/api/auth/get-session')
+      .then(r => r.json() as Promise<{ user?: unknown } | null>)
+      .then(d => {
+        if (d?.user) {
+          return fetch('/api/dogs').then(r => r.json() as Promise<{ id: string }[]>)
+        }
+        return null
+      })
+      .then(dogs => {
+        if (dogs) setIsOwner(dogs.some(d => d.id === dogId))
+      })
+      .catch(() => {})
   }, [dogId])
 
   if (loading) {
@@ -137,19 +381,24 @@ function DogProfilePage() {
           )}
         </div>
 
-        {/* Footer CTA */}
-        <div className="border-t border-[color:var(--color-bone)] px-6 py-4 text-center">
-          <p className="text-xs text-[color:var(--color-mud)] mb-3">
-            Want to sniff {dog.name}? Get your dog on barkboard.
-          </p>
-          <Link
-            to="/signin"
-            className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
-          >
-            🐾 Join barkboard
-          </Link>
-        </div>
+        {/* Footer CTA (non-owners only) */}
+        {!isOwner && (
+          <div className="border-t border-[color:var(--color-bone)] px-6 py-4 text-center">
+            <p className="text-xs text-[color:var(--color-mud)] mb-3">
+              Want to sniff {dog.name}? Get your dog on barkboard.
+            </p>
+            <Link
+              to="/signin"
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
+            >
+              🐾 Join barkboard
+            </Link>
+          </div>
+        )}
       </div>
+
+      {/* Bark-board posts */}
+      <BarkboardSection dog={dog} isOwner={isOwner} />
     </div>
   )
 }
