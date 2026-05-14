@@ -9,6 +9,7 @@
 import { z } from 'zod'
 import type { Auth } from '~/lib/auth'
 import { computeAchievements } from '~/lib/achievements/compute'
+import { extractExifGpsFromUrl } from '~/lib/upload/api/extract-exif'
 
 export interface Env {
   BARK_DB: D1Database
@@ -24,6 +25,8 @@ const CheckinInput = z.object({
   // FR18: optional reported coordinates for geolocation verification
   reportedLat: z.number().min(-90).max(90).optional(),
   reportedLng: z.number().min(-180).max(180).optional(),
+  // FR18: optional uploaded photo URL for EXIF GPS verification (preferred over geolocation)
+  photoUrl: z.string().url().optional(),
 })
 
 // ─── Haversine distance (meters) ─────────────────────────────────────────────
@@ -119,7 +122,7 @@ export async function handleCheckinsRoute(
     const parsed = CheckinInput.safeParse(body)
     if (!parsed.success) return json({ error: parsed.error.flatten() }, 400)
 
-    const { parkId, dogIds, etaLabel, vibeNote, reportedLat, reportedLng } = parsed.data
+    const { parkId, dogIds, etaLabel, vibeNote, reportedLat, reportedLng, photoUrl } = parsed.data
 
     // Verify all dogIds belong to the session user
     const placeholders = dogIds.map(() => '?').join(',')
@@ -142,26 +145,43 @@ export async function handleCheckinsRoute(
     if (!park) return json({ error: 'Park not found' }, 404)
 
     // ── FR18: compute verification stamp ────────────────────────────────────
+    // Priority: EXIF GPS (harder to spoof) > browser geolocation > unverified
     let verifiedAt: number | null = null
     let verificationSource: string | null = null
     let verifiedDistanceM: number | null = null
 
-    if (
-      reportedLat != null &&
-      reportedLng != null &&
-      park.lat != null &&
-      park.lng != null
-    ) {
-      const distM = haversineMeters(reportedLat, reportedLng, park.lat, park.lng)
-      if (distM <= 200) {
-        verifiedAt = Date.now()
-        verificationSource = 'geolocation'
-        verifiedDistanceM = Math.round(distM * 10) / 10
-      } else {
-        // Log the miss for debugging — no raw coords stored
-        console.log(
-          `[fr18] geo-verify miss park=${parkId} distance=${Math.round(distM)}m threshold=200m`,
-        )
+    if (park.lat != null && park.lng != null) {
+      // Try EXIF path first (if a photo was uploaded with the check-in)
+      if (photoUrl) {
+        const exifGps = await extractExifGpsFromUrl(photoUrl)
+        if (exifGps != null) {
+          const distM = haversineMeters(exifGps.lat, exifGps.lng, park.lat, park.lng)
+          if (distM <= 200) {
+            verifiedAt = Date.now()
+            verificationSource = 'exif'
+            verifiedDistanceM = Math.round(distM * 10) / 10
+          } else {
+            console.log(
+              `[fr18] exif-verify miss park=${parkId} distance=${Math.round(distM)}m threshold=200m`,
+            )
+          }
+        }
+        // If EXIF GPS absent (null), fall through to geolocation path below
+      }
+
+      // Geolocation path — only used when EXIF didn't verify
+      if (verifiedAt == null && reportedLat != null && reportedLng != null) {
+        const distM = haversineMeters(reportedLat, reportedLng, park.lat, park.lng)
+        if (distM <= 200) {
+          verifiedAt = Date.now()
+          verificationSource = 'geolocation'
+          verifiedDistanceM = Math.round(distM * 10) / 10
+        } else {
+          // Log the miss for debugging — no raw coords stored
+          console.log(
+            `[fr18] geo-verify miss park=${parkId} distance=${Math.round(distM)}m threshold=200m`,
+          )
+        }
       }
     }
 

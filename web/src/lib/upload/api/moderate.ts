@@ -92,6 +92,17 @@ export async function moderateImage(
   }
 
   const bytes = await r2Object.arrayBuffer()
+
+  // Anthropic vision: 5MB per-image limit. Reject before encoding to avoid a wasted 400.
+  const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+  if (bytes.byteLength > MAX_IMAGE_BYTES) {
+    return {
+      safe: false,
+      categories: [],
+      reason: `image too large for moderation (${Math.round(bytes.byteLength / 1024)}KB — max 5MB)`,
+    }
+  }
+
   const u8 = new Uint8Array(bytes)
   let binary = ''
   for (let i = 0; i < u8.length; i += 0x8000) {
@@ -122,6 +133,18 @@ export async function moderateImage(
   })
 
   if (!response.ok) {
+    const errorBody = await response.text().catch(() => '<unreadable>')
+    console.error(
+      JSON.stringify({
+        event: 'anthropic_api_error',
+        status: response.status,
+        body: errorBody.slice(0, 500),
+        photoKey,
+        mediaType,
+        imageSizeBytes: bytes.byteLength,
+        base64SizeBytes: base64.length,
+      }),
+    )
     throw new Error(`Anthropic API error: HTTP ${response.status}`)
   }
 
