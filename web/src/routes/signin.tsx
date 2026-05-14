@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import React, { useState } from 'react'
+import { Mail } from 'lucide-react'
 
 export const Route = createFileRoute('/signin')({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -44,7 +45,7 @@ function SignIn() {
   if (sent) {
     return (
       <div className="max-w-md mx-auto px-4 py-16 text-center">
-        <p className="text-4xl mb-4" aria-hidden>📬</p>
+        <Mail size={40} className="mx-auto mb-4 text-[color:var(--color-paw)]" />
         <h1 className="text-2xl font-display font-extrabold text-[color:var(--color-bark)] mb-3">
           Check your email
         </h1>
