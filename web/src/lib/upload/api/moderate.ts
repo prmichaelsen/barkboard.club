@@ -2,7 +2,7 @@
 // Canonical home for moderateImage after commit 4 refactor.
 // Also exported as a TanStack Start server fn for use by the upload hook.
 //
-// Cost: ~$0.80/1M input + $4/1M output tokens (~$0.0003–0.0006 per check).
+// Cost: ~$0.80/1M input + $4/1M output tokens (~$0.0003–$0.0006 per check).
 // Logged via console for daily cost auditing.
 
 import { createServerFn } from '@tanstack/react-start'
@@ -10,7 +10,7 @@ import { z } from 'zod'
 import type { Env } from '~/worker'
 import type { ModerationStrictness } from '../types'
 
-// ─── Core moderation function (canonical after refactor from moderation/image.ts) ─
+// ─── Prompts ──────────────────────────────────────────────────────────────────
 
 const STRICT_PROMPT = `Classify this image for a dog park social app. Respond with ONLY valid JSON — no markdown, no commentary.
 
@@ -48,6 +48,8 @@ Set safe=true for: dogs, parks, outdoor scenes, weather conditions, flooded path
 
 "reason": brief explanation ONLY when safe=false, otherwise null.`
 
+// ─── Core moderation function ─────────────────────────────────────────────────
+
 export interface ModerationResult {
   safe: boolean
   categories: string[]
@@ -66,6 +68,7 @@ type AnthropicResponse = {
  * Returns { safe: false } when the response is unparseable (fail-closed).
  *
  * @param strictness  'strict' for avatar/post uploads; 'lenient' for condition reports.
+ *                    Defaults to 'strict' — existing callers that omit it get strict behavior.
  */
 export async function moderateImage(
   photoUrl: string,
@@ -120,6 +123,7 @@ export async function moderateImage(
   const text = data.content.find((c) => c.type === 'text')?.text ?? ''
 
   try {
+    // Strip any markdown fences the model might emit
     const clean = text.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim()
     const parsed = JSON.parse(clean) as {
       safe?: boolean
@@ -144,19 +148,29 @@ const ModerateInput = z.object({
   strictness: z.enum(['strict', 'lenient'] as [ModerationStrictness, ...ModerationStrictness[]]),
 })
 
+type ModerateData = z.infer<typeof ModerateInput>
+
 export interface ModerateResult {
   safe: boolean
   reason?: string
 }
 
-export const moderate = createServerFn({ method: 'POST' })
-  .validator((data: unknown) => ModerateInput.parse(data))
-  .handler(async ({ data }): Promise<ModerateResult> => {
+export const moderate = createServerFn({ method: 'POST' }).handler(
+  async ({ data }: { data: ModerateData }): Promise<ModerateResult> => {
+    const parsed = ModerateInput.safeParse(data)
+    if (!parsed.success) throw new Error('Invalid moderate input')
+
     const env = globalThis.__env__ as Env | undefined
     if (!env?.ANTHROPIC_API_KEY) {
       // Fail closed when API key absent — don't let unmoderated content through
       throw new Error('ANTHROPIC_API_KEY not configured')
     }
-    const result = await moderateImage(data.photoUrl, { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY }, data.strictness)
+
+    const result = await moderateImage(
+      parsed.data.photoUrl,
+      { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY },
+      parsed.data.strictness,
+    )
     return { safe: result.safe, reason: result.reason }
-  })
+  },
+)

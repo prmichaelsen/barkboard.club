@@ -391,6 +391,10 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
       {/* Posts list */}
       {loadingPosts ? (
         <p className="text-sm text-[color:var(--color-mud)] text-center py-6">Loading…</p>
+      ) : accessDenied && !isOwner ? (
+        <p className="text-sm text-center text-[color:var(--color-mud)] py-8">
+          Sniff {dog.name} to see their bark history.
+        </p>
       ) : !posts || posts.length === 0 ? (
         <div className="text-center py-8 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
           <p className="text-2xl mb-2" aria-hidden>🐾</p>
@@ -401,130 +405,14 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
       ) : (
         <ul className="space-y-3">
           {posts.map(post => (
-            <li key={post.id} className="bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl p-4">
-              {/* Rebark header — shows for rebarks without quote text */}
-              {post.kind === 'rebark' && (
-                <p className="text-[10px] text-[color:var(--color-mud)] opacity-60 mb-2 flex items-center gap-1">
-                  ↩ rebarked
-                </p>
-              )}
-
-              {/* Yip header */}
-              {post.kind === 'yip' && (
-                <p className="text-[10px] text-[color:var(--color-mud)] opacity-60 mb-2">
-                  ↩ yipped
-                </p>
-              )}
-
-              {/* Post body: quote-rebarks and plain barks/yips show their own text */}
-              {(post.kind === 'bark' || post.kind === 'yip' || post.kind === 'quote_rebark') && post.text && (
-                <div className="flex items-start justify-between gap-2">
-                  <MentionText
-                    text={post.text}
-                    className="text-sm text-[color:var(--color-bark)] leading-relaxed whitespace-pre-wrap flex-1"
-                  />
-                  {isOwner && (
-                    <button
-                      onClick={() => handleDelete(post.id)}
-                      disabled={deletingId === post.id}
-                      className="shrink-0 text-[color:var(--color-mud)] hover:text-red-500 transition-colors disabled:opacity-50"
-                      title="Delete bark"
-                    >
-                      {deletingId === post.id ? '…' : <X size={14} aria-hidden />}
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {/* Delete button for rebarks (no text body) */}
-              {post.kind === 'rebark' && isOwner && (
-                <div className="flex justify-end">
-                  <button
-                    onClick={() => handleDelete(post.id)}
-                    disabled={deletingId === post.id}
-                    className="text-[color:var(--color-mud)] hover:text-red-500 transition-colors disabled:opacity-50"
-                    title="Delete rebark"
-                  >
-                    {deletingId === post.id ? '…' : <X size={14} aria-hidden />}
-                  </button>
-                </div>
-              )}
-
-              {/* Photo (own) */}
-              {post.photo_url && (
-                <img
-                  src={post.photo_url}
-                  alt="Bark photo"
-                  className="mt-3 rounded-xl w-full max-h-64 object-cover border border-[color:var(--color-bone)]"
-                />
-              )}
-
-              {/* Embedded original for rebarks / quote-rebarks */}
-              {(post.kind === 'rebark' || post.kind === 'quote_rebark') && post.original_post && (
-                <div className="mt-3">
-                  {post.original_post.locked ? (
-                    <LockedRebarkCard dog={post.original_post.dog} />
-                  ) : (
-                    <div className="border border-[color:var(--color-bone)] rounded-xl p-3 bg-white/60">
-                      <div className="flex items-center gap-2 mb-1.5">
-                        <div className="w-5 h-5 rounded-full bg-[color:var(--color-bone)] overflow-hidden flex items-center justify-center shrink-0">
-                          {post.original_post.dog.photo_url ? (
-                            <img
-                              src={post.original_post.dog.photo_url}
-                              alt={post.original_post.dog.name}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <DogSilhouette size={12} aria-hidden />
-                          )}
-                        </div>
-                        <Link
-                          to="/dogs/$dogId"
-                          params={{ dogId: post.original_post.dog.id }}
-                          className="text-xs font-semibold text-[color:var(--color-bark)] hover:underline"
-                        >
-                          {post.original_post.dog.name}
-                        </Link>
-                        <span className="text-[10px] text-[color:var(--color-mud)] opacity-50">
-                          {relativeTime(post.original_post.created_at)}
-                        </span>
-                      </div>
-                      {post.original_post.text && (
-                        <MentionText
-                          text={post.original_post.text}
-                          className="text-xs text-[color:var(--color-bark)] leading-relaxed"
-                        />
-                      )}
-                      {post.original_post.photo_url && (
-                        <img
-                          src={post.original_post.photo_url}
-                          alt="Original bark photo"
-                          className="mt-2 rounded-lg w-full max-h-40 object-cover border border-[color:var(--color-bone)]"
-                        />
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <p className="mt-2 text-[10px] text-[color:var(--color-mud)] opacity-60">
-                {relativeTime(post.created_at)}
-              </p>
-
-              {/* Social controls — only shown when we have counts from barkboard endpoint */}
-              {hasSocialCounts && (
-                <SocialControls
-                  postId={post.id}
-                  viewerDogId={viewerDogId}
-                  initialWoofed={post.is_woofed_by_viewer ?? false}
-                  initialWoofCount={post.woof_count ?? 0}
-                  yipCount={post.yip_count ?? 0}
-                  rebarkCount={post.rebark_count ?? 0}
-                  allowRebarks={(post.allow_rebarks ?? 1) !== 0}
-                  onAction={loadPosts}
-                />
-              )}
-            </li>
+            <BarkCard
+              key={post.id}
+              post={post}
+              viewerDogId={viewerDogId}
+              isOwner={isOwner}
+              onDelete={() => handleDelete(post.id)}
+              deletingId={deletingId}
+            />
           ))}
         </ul>
       )}
@@ -540,6 +428,7 @@ function DogProfilePage() {
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [isOwner, setIsOwner] = useState(false)
+  const [viewerDogId, setViewerDogId] = useState<string | null>(null)
 
   useEffect(() => {
     fetch(`/api/dogs/${dogId}`)
@@ -561,7 +450,10 @@ function DogProfilePage() {
         return null
       })
       .then(dogs => {
-        if (dogs) setIsOwner(dogs.some(d => d.id === dogId))
+        if (dogs) {
+          setIsOwner(dogs.some(d => d.id === dogId))
+          if (dogs.length > 0) setViewerDogId(dogs[0].id)
+        }
       })
       .catch(() => {})
   }, [dogId])
@@ -679,7 +571,7 @@ function DogProfilePage() {
       </div>
 
       {/* Bark-board posts */}
-      <BarkboardSection dog={dog} isOwner={isOwner} />
+      <BarkboardSection dog={dog} isOwner={isOwner} viewerDogId={viewerDogId} />
 
       {/* Bark buddies (FR16) — owner only */}
       {isOwner && <BarkBuddySection dog={dog} />}
