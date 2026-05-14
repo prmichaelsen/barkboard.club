@@ -4,6 +4,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Flame, MapPin, Moon, Sunrise, Zap, Users } from 'lucide-react'
+import { LoadingState } from '~/components/ui'
 
 export const Route = createFileRoute('/dogs/$dogId_/achievements')({
   head: () => ({ meta: [{ title: 'Achievements — barkboard.club' }] }),
@@ -65,8 +66,6 @@ function AchievementsPage() {
       .finally(() => setLoading(false))
   }, [dogId])
 
-  if (loading) return null
-
   return (
     <div className="max-w-lg mx-auto px-4 sm:px-6 py-12">
       {/* Back link */}
@@ -82,7 +81,9 @@ function AchievementsPage() {
         Achievements
       </h1>
 
-      {!awards || awards.length === 0 ? (
+      {loading ? (
+        <LoadingState />
+      ) : !awards || awards.length === 0 ? (
         <div className="text-center py-16 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
           <p className="text-4xl mb-3" aria-hidden>🐾</p>
           <p className="text-sm text-[color:var(--color-mud)]">

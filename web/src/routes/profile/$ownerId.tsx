@@ -100,8 +100,8 @@ function OwnerProfilePage() {
         <div className="space-y-8">
           {/* Owner header */}
           <div>
-            <h1 className="text-2xl font-display font-extrabold text-[color:var(--color-bark)] flex items-center gap-2">
-              🐾 {profile.owner.display_name}
+            <h1 className="text-2xl font-display font-extrabold text-[color:var(--color-bark)]">
+              {profile.owner.display_name}
             </h1>
             <p className="text-sm text-[color:var(--color-mud)] mt-1">
               {profile.owner.dog_count} {profile.owner.dog_count === 1 ? 'dog' : 'dogs'}&nbsp;·&nbsp;{profile.owner.buddy_count} {profile.owner.buddy_count === 1 ? 'buddy' : 'buddies'}
