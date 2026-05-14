@@ -560,7 +560,7 @@ function DogProfilePage() {
         to="/"
         className="inline-flex items-center gap-1.5 text-sm text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)] mb-6 transition-colors"
       >
-        <ArrowLeft size={14} /> Back
+        <ArrowLeft size={14} /> barkboard
       </Link>
 
       {/* Profile card */}
