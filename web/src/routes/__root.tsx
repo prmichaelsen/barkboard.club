@@ -7,7 +7,6 @@ import {
   Outlet,
   Scripts,
   createRootRoute,
-  useRouterState,
 } from '@tanstack/react-router'
 import { Home, Trees, Dog, LogIn, Menu, X } from 'lucide-react'
 import { getAuthSession } from '~/lib/auth/server-fn'
@@ -137,7 +136,11 @@ function RootLayout() {
           </Link>
         </div>
       </header>
-      <main id="main-content" className="flex-1 pb-24">
+      <main
+        id="main-content"
+        className="flex-1"
+        style={{ paddingBottom: 'calc(4rem + env(safe-area-inset-bottom, 0px))' }}
+      >
         <Outlet />
       </main>
       <footer className="border-t border-[color:var(--color-bone)]">

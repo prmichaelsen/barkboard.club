@@ -81,6 +81,41 @@ export async function handleBarkBuddiesRoute(
     return json(rows.results)
   }
 
+  // ── GET /api/bark-buddies/eligible ────────────────────────────────────────
+  // Returns mutual-sniff friends of broadcasterDogId not already in bark_buddies.
+  // Used by the "Add listener" flow on the dog profile page.
+  if (request.method === 'GET' && path === '/api/bark-buddies/eligible') {
+    const broadcasterDogId = url.searchParams.get('broadcasterDogId')
+    if (!broadcasterDogId) return json({ error: 'broadcasterDogId required' }, 400)
+
+    // Verify ownership
+    const myDog = await db
+      .prepare('SELECT id FROM dogs WHERE id = ? AND owner_user_id = ? AND archived = 0')
+      .bind(broadcasterDogId, userId)
+      .first()
+    if (!myDog) return json({ error: 'Dog not found or not yours' }, 404)
+
+    const rows = await db
+      .prepare(
+        `SELECT d.id, d.name, d.photo_url
+         FROM sniffs s
+         JOIN dogs d ON d.id = CASE
+           WHEN s.dog_a_id = ? THEN s.dog_b_id
+           ELSE s.dog_a_id
+         END
+         WHERE (s.dog_a_id = ? OR s.dog_b_id = ?)
+           AND s.status = 'mutual'
+           AND d.archived = 0
+           AND d.id NOT IN (
+             SELECT audience_dog_id FROM bark_buddies WHERE broadcaster_dog_id = ?
+           )`,
+      )
+      .bind(broadcasterDogId, broadcasterDogId, broadcasterDogId, broadcasterDogId)
+      .all<{ id: string; name: string; photo_url: string | null }>()
+
+    return json({ eligible: rows.results })
+  }
+
   // ── GET /api/bark-buddies ──────────────────────────────────────────────────
   // Returns two lists:
   //   as_broadcaster: rows where my dog is the broadcaster (I granted visibility)
