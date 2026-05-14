@@ -5,6 +5,7 @@ import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
+import { LoadingState } from '~/components/ui'
 import {
   ETA_CHIP_LABELS,
   confirmHereNow,
@@ -295,7 +296,7 @@ function CheckInPage() {
               At the park now
             </p>
             {loadingCheckins ? (
-              <p className="text-xs text-[color:var(--color-mud)]">Loading…</p>
+              <LoadingState size="sm" />
             ) : checkins && checkins.length > 0 ? (
               <ul className="space-y-1.5">
                 {checkins.map(c => {

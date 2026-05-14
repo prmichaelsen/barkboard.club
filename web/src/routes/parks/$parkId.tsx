@@ -10,6 +10,7 @@ import type { IdleSlotProps } from '~/lib/upload/ImageUploader'
 import { relativeTime } from '~/lib/utils/relativeTime'
 import { HEATMAP_HERE_NOW, HEATMAP_ON_THE_WAY, ETA_CHIP_LABELS } from '~/lib/checkin/copy'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
+import { LoadingState } from '~/components/ui'
 import {
   CONDITION_STALE_CHIP,
   CONDITION_CLEAR_LABEL,
@@ -651,7 +652,7 @@ function ParkDetailPage() {
   if (loading) {
     return (
       <PrimaryRouteLayout>
-        <div className="text-center py-16 text-[color:var(--color-mud)] text-sm">Loading…</div>
+        <LoadingState />
       </PrimaryRouteLayout>
     )
   }

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { relativeTime } from '~/lib/utils/relativeTime'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
+import { LoadingState } from '~/components/ui'
 
 export const Route = createFileRoute('/')({
   component: Home,
@@ -99,7 +100,7 @@ function BuddyFeed() {
 
       {/* Feed */}
       {loading ? (
-        <p className="text-sm text-[color:var(--color-mud)] text-center py-12">Loading…</p>
+        <LoadingState />
       ) : !checkins || checkins.length === 0 ? (
         <div className="text-center py-12 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
           <p className="text-3xl mb-3" aria-hidden>🐾</p>

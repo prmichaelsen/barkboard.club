@@ -172,7 +172,7 @@ function ReportsPanel({ park, authed, myDogs }: ReportsPanelProps) {
 
       {/* Active reports list */}
       {loading ? (
-        <p className="text-xs text-[color:var(--color-mud)]">Loading…</p>
+        <LoadingState size="sm" />
       ) : reports && reports.length > 0 ? (
         <ul className="space-y-1.5">
           {reports.map(r => {
