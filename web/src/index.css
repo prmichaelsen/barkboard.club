@@ -60,3 +60,8 @@
     font-size: max(16px, 1rem);
   }
 }
+
+/* Leaflet: keep attribution above iOS Safari bottom chrome */
+.leaflet-bottom {
+  bottom: 0.5rem;
+}
