@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import React, { useState } from 'react'
+import React from 'react'
 import {
   HeadContent,
   isRedirect,
@@ -8,7 +8,7 @@ import {
   Scripts,
   createRootRoute,
 } from '@tanstack/react-router'
-import { Home, Trees, Dog, LogIn, Menu, X, HeartHandshake, Trophy, ChevronRight } from 'lucide-react'
+import { Home, Trees, Dog, LogIn, HeartHandshake, Trophy } from 'lucide-react'
 import { getAuthSession } from '~/lib/auth/server-fn'
 import appCss from '~/index.css?url'
 
@@ -24,114 +24,79 @@ function NotFound() {
 
 // ─── BottomNav ────────────────────────────────────────────────────────────────
 
-const TAB_BASE_CLS = 'flex flex-col items-center gap-0.5 text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)] transition-colors px-4 py-1'
+const TAB_BASE_CLS = 'flex flex-col items-center gap-0.5 text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)] transition-colors px-2 py-1 min-w-0'
 const TAB_ACTIVE_CLS = 'text-[color:var(--color-paw)]'
 
 function BottomNav({ user }: { user: unknown | null }) {
-  const [menuOpen, setMenuOpen] = useState(false)
-
   return (
-    <>
-      {/* Hamburger popover — authenticated overflow: Achievements + Sign out */}
-      {menuOpen && user && (
-        <div className="fixed inset-0 z-[60]" onClick={() => setMenuOpen(false)}>
-          <div
-            className="absolute bottom-[4.5rem] right-4 bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl shadow-lg py-2 min-w-[180px]"
-            onClick={e => e.stopPropagation()}
-          >
+    <nav
+      aria-label="Primary navigation"
+      className="fixed bottom-0 inset-x-0 z-50 border-t border-[color:var(--color-bone)] bg-[color:var(--color-cloud)]/95 backdrop-blur-sm"
+      style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
+    >
+      <div className="max-w-2xl mx-auto flex items-center justify-around px-2 py-2">
+        <Link
+          to="/"
+          activeOptions={{ exact: true }}
+          className={TAB_BASE_CLS}
+          activeProps={{ className: TAB_ACTIVE_CLS }}
+        >
+          <Home size={20} />
+          <span className="text-[10px] font-medium">Barkboard</span>
+        </Link>
+        <Link
+          to="/parks"
+          activeOptions={{ exact: false }}
+          className={TAB_BASE_CLS}
+          activeProps={{ className: TAB_ACTIVE_CLS }}
+        >
+          <Trees size={20} />
+          <span className="text-[10px] font-medium">Parks</span>
+        </Link>
+        {user ? (
+          <>
+            <Link
+              to="/me/sniffs"
+              activeOptions={{ exact: false }}
+              className={TAB_BASE_CLS}
+              activeProps={{ className: TAB_ACTIVE_CLS }}
+            >
+              <HeartHandshake size={20} />
+              <span className="text-[10px] font-medium">Sniffs</span>
+            </Link>
+            <Link
+              to="/me/dogs"
+              activeOptions={{ exact: false }}
+              className={TAB_BASE_CLS}
+              activeProps={{ className: TAB_ACTIVE_CLS }}
+            >
+              <Dog size={20} />
+              <span className="text-[10px] font-medium">My Dogs</span>
+            </Link>
             <Link
               to="/me/achievements"
-              onClick={() => setMenuOpen(false)}
-              className="flex items-center justify-between px-4 py-2.5 text-sm text-[color:var(--color-bark)] hover:bg-[color:var(--color-bone)]/60 rounded-xl mx-1 gap-3"
+              activeOptions={{ exact: false }}
+              className={TAB_BASE_CLS}
+              activeProps={{ className: TAB_ACTIVE_CLS }}
             >
-              <span className="flex items-center gap-2">
-                <Trophy size={16} className="text-[color:var(--color-mud)]" />
-                Achievements
-              </span>
-              <ChevronRight size={14} className="text-[color:var(--color-mud)]" />
+              <Trophy size={20} />
+              <span className="text-[10px] font-medium">Achievements</span>
             </Link>
-            <div className="h-px bg-[color:var(--color-bone)] mx-4 my-1" />
-            <a
-              href="/api/auth/sign-out"
-              className="block px-4 py-2.5 text-sm text-[color:var(--color-bark)] hover:bg-[color:var(--color-bone)]/60 rounded-xl mx-1"
-            >
-              Sign out
-            </a>
-          </div>
-        </div>
-      )}
-
-      {/* Bottom tab bar */}
-      <nav
-        aria-label="Primary navigation"
-        className="fixed bottom-0 inset-x-0 z-50 border-t border-[color:var(--color-bone)] bg-[color:var(--color-cloud)]/95 backdrop-blur-sm"
-        style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
-      >
-        <div className="max-w-2xl mx-auto flex items-center justify-around px-4 py-2">
+          </>
+        ) : (
           <Link
-            to="/"
+            to="/signin"
+            search={{ redirect: undefined }}
             activeOptions={{ exact: true }}
             className={TAB_BASE_CLS}
             activeProps={{ className: TAB_ACTIVE_CLS }}
           >
-            <Home size={20} />
-            <span className="text-[10px] font-medium">Feed</span>
+            <LogIn size={20} />
+            <span className="text-[10px] font-medium">Sign in</span>
           </Link>
-          <Link
-            to="/parks"
-            activeOptions={{ exact: false }}
-            className={TAB_BASE_CLS}
-            activeProps={{ className: TAB_ACTIVE_CLS }}
-          >
-            <Trees size={20} />
-            <span className="text-[10px] font-medium">Parks</span>
-          </Link>
-          {user ? (
-            <>
-              <Link
-                to="/me/sniffs"
-                activeOptions={{ exact: false }}
-                className={TAB_BASE_CLS}
-                activeProps={{ className: TAB_ACTIVE_CLS }}
-              >
-                <HeartHandshake size={20} />
-                <span className="text-[10px] font-medium">Sniffs</span>
-              </Link>
-              <Link
-                to="/me/dogs"
-                activeOptions={{ exact: false }}
-                className={TAB_BASE_CLS}
-                activeProps={{ className: TAB_ACTIVE_CLS }}
-              >
-                <Dog size={20} />
-                <span className="text-[10px] font-medium">My Dogs</span>
-              </Link>
-              <button
-                aria-label="More options"
-                aria-expanded={menuOpen}
-                aria-haspopup="menu"
-                onClick={() => setMenuOpen(v => !v)}
-                className={`${TAB_BASE_CLS} ${menuOpen ? TAB_ACTIVE_CLS : ''}`}
-              >
-                {menuOpen ? <X size={20} /> : <Menu size={20} />}
-                <span className="text-[10px] font-medium">More</span>
-              </button>
-            </>
-          ) : (
-            <Link
-              to="/signin"
-              search={{ redirect: undefined }}
-              activeOptions={{ exact: true }}
-              className={TAB_BASE_CLS}
-              activeProps={{ className: TAB_ACTIVE_CLS }}
-            >
-              <LogIn size={20} />
-              <span className="text-[10px] font-medium">Sign in</span>
-            </Link>
-          )}
-        </div>
-      </nav>
-    </>
+        )}
+      </div>
+    </nav>
   )
 }
 
