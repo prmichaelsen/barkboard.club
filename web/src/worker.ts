@@ -7,6 +7,7 @@ import serverEntry from '@tanstack/react-start/server-entry'
 import { createAuth } from '~/lib/auth'
 import { handleDogsRoute } from '~/lib/api/dogs'
 import { handleParksRoute } from '~/lib/api/parks'
+import { handleSniffRoute } from '~/lib/api/sniff-handler'
 
 export interface Env {
   BARK_DB: D1Database
@@ -42,6 +43,11 @@ export default {
     // Route /api/parks/* to parks handler
     if (url.pathname.startsWith('/api/parks')) {
       return handleParksRoute(request, env, auth)
+    }
+
+    // Route /api/sniff/* to sniff handler (FR7)
+    if (url.pathname.startsWith('/api/sniff')) {
+      return handleSniffRoute(request, env, auth)
     }
 
     return serverEntry.fetch(request)

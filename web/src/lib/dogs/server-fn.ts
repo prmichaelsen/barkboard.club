@@ -1,0 +1,37 @@
+// Server functions for dog data — SSR-safe, used by route loaders.
+
+import { createServerFn } from '@tanstack/react-start'
+import { getWebRequest } from '@tanstack/react-start/server'
+import { createAuth } from '~/lib/auth'
+import type { Env } from '~/worker'
+
+export interface Dog {
+  id: string
+  name: string
+  breed: string | null
+  age_years: number | null
+  bio: string | null
+  favorite_stick: string | null
+  nemesis: string | null
+  photo_url: string | null
+  archived: 0 | 1
+  created_at: number
+}
+
+export const getDogs = createServerFn({ method: 'GET' }).handler(
+  async (): Promise<Dog[]> => {
+    const env = globalThis.__env__ as Env | undefined
+    if (!env?.BARK_DB) return []
+    const auth = createAuth(env.BARK_DB, env.BETTER_AUTH_SECRET, env.MANDRILL_API_KEY)
+    const request = getWebRequest()
+    const session = await auth.api.getSession({ headers: request.headers })
+    if (!session?.user) return []
+    const result = await env.BARK_DB
+      .prepare(
+        'SELECT * FROM dogs WHERE owner_user_id = ? AND archived = 0 ORDER BY created_at ASC'
+      )
+      .bind(session.user.id)
+      .all()
+    return result.results as Dog[]
+  }
+)
