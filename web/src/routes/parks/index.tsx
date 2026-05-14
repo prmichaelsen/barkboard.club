@@ -6,7 +6,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import React from 'react'
-import { Waves, Ban, TriangleAlert, Dog, ThumbsUp, MapPin, Shield, Star } from 'lucide-react'
+import { Waves, Ban, TriangleAlert, Dog, ThumbsUp, MapPin, Shield, Star, Droplets, Droplet, Snowflake, Flame } from 'lucide-react'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 import { LoadingState, EmptyState } from '~/components/ui'
 
@@ -59,11 +59,24 @@ const ETA_LABELS: Record<string, string> = {
 }
 
 const REPORT_KINDS: Record<string, { Icon: React.ComponentType<{ size?: number; className?: string }>; label: string }> = {
-  aggressive_dog: { Icon: TriangleAlert, label: 'Aggressive dog' },
-  park_ranger:    { Icon: Shield,        label: 'Park ranger spotted' },
-  flooded:        { Icon: Waves,         label: 'Flooded' },
-  closed:         { Icon: Ban,           label: 'Closed' },
-  crowded:        { Icon: Dog,           label: 'Crowded' },
+  // Safety
+  aggressive_dog:   { Icon: TriangleAlert, label: 'Aggressive dog' },
+  // Authority / official
+  park_ranger:      { Icon: Shield,        label: 'Park ranger spotted' },
+  // Traffic / crowd
+  high_traffic:     { Icon: Dog,           label: 'High traffic' },
+  crowded:          { Icon: Dog,           label: 'Crowded' },          // legacy alias
+  // Weather / environmental
+  mud:              { Icon: Droplets,      label: 'Muddy' },
+  ice:              { Icon: Snowflake,     label: 'Icy' },
+  excessive_heat:   { Icon: Flame,         label: 'Excessive heat' },
+  flooded:          { Icon: Waves,         label: 'Flooded' },          // legacy
+  // Structural
+  no_water:         { Icon: Droplet,       label: 'No water' },
+  no_fence:         { Icon: Ban,           label: 'No fence' },
+  broken_gate:      { Icon: TriangleAlert, label: 'Broken gate' },
+  broken_equipment: { Icon: TriangleAlert, label: 'Broken equipment' },
+  closed:           { Icon: Ban,           label: 'Closed' },           // legacy
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -571,9 +584,9 @@ function ParkListItem({ park, authed, myDogs, isExpanded, onToggle }: ParkListIt
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 function ParksPage() {
+  const { initialUser } = Route.useRouteContext()
   const [parks, setParks] = useState<Park[]>([])
   const [loading, setLoading] = useState(true)
-  const [authed, setAuthed] = useState<boolean | null>(null)
   const [myDogs, setMyDogs] = useState<Dog[]>([])
 
   // Per-park expanded state
@@ -588,22 +601,14 @@ function ParksPage() {
       .catch(() => {})
       .finally(() => setLoading(false))
 
-    // Check session (best-effort)
-    fetch('/api/auth/get-session')
-      .then(r => r.json() as Promise<{ user?: unknown } | null>)
-      .then(d => {
-        const isAuthed = !!(d && d.user)
-        setAuthed(isAuthed)
-        if (isAuthed) {
-          // Load my dogs for check-in form
-          fetch('/api/dogs')
-            .then(r => r.json() as Promise<Dog[]>)
-            .then(setMyDogs)
-            .catch(() => {})
-        }
-      })
-      .catch(() => setAuthed(false))
-  }, [])
+    // Load my dogs for check-in form if authenticated (no session fetch — context-driven)
+    if (initialUser) {
+      fetch('/api/dogs')
+        .then(r => r.json() as Promise<Dog[]>)
+        .then(setMyDogs)
+        .catch(() => {})
+    }
+  }, [initialUser])
 
   function togglePark(parkId: string) {
     setExpandedParkId(prev => (prev === parkId ? null : parkId))
@@ -626,7 +631,7 @@ function ParksPage() {
       </div>
 
       {/* Favorites filter — only show when authed (is_favorited only populated for auth'd users) */}
-      {authed && (
+      {!!initialUser && (
         <div className="flex gap-2 mb-4">
           <button
             onClick={() => setFilterFavorites(false)}
@@ -664,7 +669,7 @@ function ParksPage() {
             <ParkListItem
               key={park.id}
               park={park}
-              authed={authed === true}
+              authed={!!initialUser}
               myDogs={myDogs}
               isExpanded={expandedParkId === park.id}
               onToggle={togglePark}
