@@ -167,14 +167,17 @@ export function SocialControls({
               ? 'text-[color:var(--color-paw)] font-semibold'
               : 'text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)]'
           } disabled:opacity-40 pt-2`}
+          aria-label={woofed ? 'Un-woof' : 'Woof'}
           title={woofed ? 'Un-woof' : 'Woof'}
         >
           <Bone
             size={14}
             color={woofed ? 'var(--color-paw)' : 'currentColor'}
             strokeWidth={woofed ? 2.5 : 2}
+            aria-hidden
           />
-          {woofCount > 0 && <span>{woofCount}</span>}
+          {woofCount > 0 && <span aria-hidden>{woofCount}</span>}
+          <span className="sr-only">{woofCount > 0 ? `${woofCount} woofs` : ''}</span>
         </button>
 
         {/* Yip */}
@@ -182,10 +185,11 @@ export function SocialControls({
           onClick={() => { setShowYipComposer(v => !v); setYipError(null) }}
           disabled={disabled}
           className="flex items-center gap-1.5 text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)] transition-colors disabled:opacity-40 pt-2"
+          aria-label={`Yip${yipCount > 0 ? `, ${yipCount} yips` : ''}`}
           title="Yip"
         >
           <MessageCircle size={14} aria-hidden />
-          {yipCount > 0 && <span>{yipCount}</span>}
+          {yipCount > 0 && <span aria-hidden>{yipCount}</span>}
         </button>
 
         {/* Rebark */}
@@ -196,6 +200,7 @@ export function SocialControls({
             }}
             disabled={disabled || !allowRebarks}
             className="flex items-center gap-1.5 text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)] transition-colors disabled:opacity-30"
+            aria-label={allowRebarks ? `Rebark${rebarkCount > 0 ? `, ${rebarkCount} rebarks` : ''}` : 'Rebarks disabled by author'}
             title={allowRebarks ? 'Rebark' : 'Rebarks disabled by author'}
           >
             <Repeat2 size={14} aria-hidden />
@@ -233,6 +238,7 @@ export function SocialControls({
             onChange={e => setYipText(e.target.value.slice(0, 1000))}
             placeholder="Yip back…"
             rows={2}
+            aria-label="Write a yip"
             className="w-full resize-none rounded-lg border border-[color:var(--color-bone)] bg-white px-3 py-2 text-xs text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
             autoFocus
           />
@@ -267,6 +273,7 @@ export function SocialControls({
             onChange={e => setQuoteText(e.target.value.slice(0, 1000))}
             placeholder="Add your bark…"
             rows={2}
+            aria-label="Quote rebark text"
             className="w-full resize-none rounded-lg border border-[color:var(--color-bone)] bg-white px-3 py-2 text-xs text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
             autoFocus
           />

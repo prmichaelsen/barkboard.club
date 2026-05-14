@@ -352,7 +352,7 @@ function CheckInPage() {
 
               {/* ETA selector */}
               <select
-                aria-label="Arrival time"
+                aria-label="When are you arriving"
                 value={etaLabel}
                 onChange={e => setEtaLabel(e.target.value)}
                 className="w-full rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-3 py-1.5 text-xs text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"

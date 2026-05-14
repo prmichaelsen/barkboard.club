@@ -403,6 +403,7 @@ function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps)
       <div className="flex gap-2 flex-wrap">
         {myDogs.length > 1 && (
           <select
+            aria-label="Reporting dog"
             value={selectedDogId}
             onChange={e => setSelectedDogId(e.target.value)}
             className="flex-1 min-w-[120px] rounded-xl border border-[color:var(--color-bone)] bg-white px-2 py-1.5 text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
@@ -411,6 +412,7 @@ function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps)
           </select>
         )}
         <select
+          aria-label="Condition type"
           value={kind}
           onChange={e => setKind(e.target.value)}
           className="flex-1 min-w-[120px] rounded-xl border border-[color:var(--color-bone)] bg-white px-2 py-1.5 text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
@@ -422,6 +424,7 @@ function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps)
       </div>
       <input
         type="text"
+        aria-label="Condition note (optional)"
         value={note}
         onChange={e => setNote(e.target.value.slice(0, 200))}
         placeholder="Note (optional)"
@@ -446,10 +449,11 @@ function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps)
               <img src={photoUrl} alt="Evidence" className="w-20 h-20 object-cover rounded-lg border border-[color:var(--color-bone)]" />
               <button
                 type="button"
+                aria-label="Remove photo"
                 onClick={() => { setReportPhotoUrl(null); onReset() }}
                 className="absolute -top-1 -right-1 bg-white border border-[color:var(--color-bone)] rounded-full w-4 h-4 flex items-center justify-center text-[color:var(--color-mud)] hover:text-red-500 text-[10px]"
               >
-                ✕
+                <span aria-hidden>✕</span>
               </button>
             </div>
           )}

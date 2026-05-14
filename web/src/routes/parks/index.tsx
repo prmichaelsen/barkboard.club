@@ -229,6 +229,7 @@ function ReportsPanel({ park, authed, myDogs }: ReportsPanelProps) {
             {/* Dog picker */}
             {myDogs.length > 1 && (
               <select
+                aria-label="Reporting dog"
                 value={selectedDogId}
                 onChange={e => setSelectedDogId(e.target.value)}
                 className="flex-1 rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-2 py-1.5 text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
@@ -240,6 +241,7 @@ function ReportsPanel({ park, authed, myDogs }: ReportsPanelProps) {
             )}
             {/* Kind picker */}
             <select
+              aria-label="Condition type"
               value={selectedKind}
               onChange={e => setSelectedKind(e.target.value)}
               className="flex-1 rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-2 py-1.5 text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
@@ -251,6 +253,7 @@ function ReportsPanel({ park, authed, myDogs }: ReportsPanelProps) {
           </div>
           <input
             type="text"
+            aria-label="Condition note (optional)"
             value={note}
             onChange={e => setNote(e.target.value.slice(0, 200))}
             placeholder="Note (optional, 200 chars)"
@@ -444,6 +447,7 @@ function CheckinPanel({ park, authed, myDogs }: CheckinPanelProps) {
           </div>
           {/* ETA selector */}
           <select
+            aria-label="When are you arriving"
             value={etaLabel}
             onChange={e => setEtaLabel(e.target.value)}
             className="w-full rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-3 py-1.5 text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
@@ -457,6 +461,7 @@ function CheckinPanel({ park, authed, myDogs }: CheckinPanelProps) {
           {/* Vibe note */}
           <input
             type="text"
+            aria-label="Vibe note (optional)"
             value={vibeNote}
             onChange={e => setVibeNote(e.target.value.slice(0, 140))}
             placeholder="Vibe note (optional, 140 chars)"

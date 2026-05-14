@@ -99,6 +99,7 @@ export function BarkCard({ post, viewerDogId, isOwner, onDelete, deletingId }: B
               disabled={deletingId === post.id}
               className="shrink-0 text-[color:var(--color-mud)] hover:text-red-500 transition-colors disabled:opacity-50"
               title="Delete bark"
+              aria-label="Delete bark"
             >
               {deletingId === post.id ? '…' : <X size={14} aria-hidden />}
             </button>
@@ -114,6 +115,7 @@ export function BarkCard({ post, viewerDogId, isOwner, onDelete, deletingId }: B
             disabled={deletingId === post.id}
             className="text-[color:var(--color-mud)] hover:text-red-500 transition-colors disabled:opacity-50"
             title="Delete rebark"
+            aria-label="Delete rebark"
           >
             {deletingId === post.id ? '…' : <X size={14} aria-hidden />}
           </button>
