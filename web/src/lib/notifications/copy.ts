@@ -64,7 +64,7 @@ export const CONDITION_CLEARED_NOTIFICATION_TEMPLATE =
 
 /** /notifications route — user has zero notifications */
 export const NOTIFICATIONS_EMPTY_STATE =
-  "Nothing yet. When buddies check in or park conditions change, you'll see it here."
+  'No notifications yet. Listen to a buddy or favorite a park to start getting updates.'
 
 /** Mark-all-read affordance label */
 export const NOTIFICATIONS_MARK_ALL_READ = 'Mark all read'

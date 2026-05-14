@@ -6,6 +6,7 @@ import { Bell } from 'lucide-react'
 import { relativeTime } from '~/lib/utils/relativeTime'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 import { EmptyState, Spinner } from '~/components/ui'
+import { NOTIFICATIONS_EMPTY_STATE } from '~/lib/notifications/copy'
 
 export const Route = createFileRoute('/notifications')({
   head: () => ({ meta: [{ title: 'Notifications — barkboard.club' }] }),
@@ -129,7 +130,7 @@ function NotificationsPage() {
         <EmptyState
           icon={<Bell size={40} />}
           title="No notifications yet."
-          body="Check back after your next park visit."
+          body={NOTIFICATIONS_EMPTY_STATE}
         />
       ) : (
         <ul className="space-y-2">

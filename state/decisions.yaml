@@ -185,12 +185,12 @@ decisions:
       - sign-out only
       - sign-out + support email + about panel
       - sign-out + support + about + legal pages
-    chosen: sign-out-support-about-legal-gap-noted
+    chosen: about-only-support-folded-in
     chosen_at: 2026-05-14
     rationale: >
-      Overflow: Sign Out + Support (mailto:support@barkboard.club) + About.
-      About panel: v0.1.0, support email, "Terms & Privacy coming soon" placeholder.
-      Legal pages (terms.tsx, privacy.tsx) do not exist yet — gap noted for future work.
+      Originator correction 2026-05-14: separate Support item removed; About already
+      surfaces support@barkboard.club. Overflow: Achievements, Sign Out, Settings, About.
+      About panel has a prominent Support section with mailto: link.
     canonical_example: web/src/routes/__root.tsx
     applies_to:
       - routes/__root.tsx (OverflowMenu)
@@ -384,3 +384,21 @@ decisions:
     applies_to:
       - web/src/lib/api/checkins.ts
       - web/src/lib/utils/haversine.ts
+
+  - slug: popover-backdrop-close
+    question: How should popovers and overflow menus dismiss when the user taps/clicks outside?
+    options_considered:
+      - mousedown-only (misses iOS touchstart)
+      - click-only (fires after touch-to-click conversion, universal)
+      - mousedown-plus-touchstart-plus-escape (belt-and-suspenders)
+    chosen: mousedown-plus-touchstart-plus-escape
+    chosen_at: 2026-05-14
+    rationale: >
+      mousedown alone misses iOS Safari touchstart events. Fix: listen on both
+      mousedown and touchstart (passive) for outside-click/tap, plus keydown
+      Escape for desktop keyboard nav. Canonical implementation in OverflowMenu.
+      Radix-based modals (ConfirmModal, ParkMap) already handle this at the
+      library level; only ad-hoc popovers need the manual pattern.
+    canonical_example: web/src/routes/__root.tsx (OverflowMenu useEffect)
+    applies_to:
+      - any ad-hoc popover/dropdown that doesn't use Radix Dialog
