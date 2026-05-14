@@ -13,9 +13,11 @@ export interface ParkListItemProps {
   myDogs: ParkDog[]
   isExpanded: boolean
   onToggle: (parkId: string) => void
+  /** Distance from user in miles (undefined = location not available) */
+  distance?: number
 }
 
-export function ParkListItem({ park, authed, myDogs, isExpanded, onToggle }: ParkListItemProps) {
+export function ParkListItem({ park, authed, myDogs, isExpanded, onToggle, distance }: ParkListItemProps) {
   return (
     <li
       className="bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl px-5 py-4"
@@ -38,6 +40,11 @@ export function ParkListItem({ park, authed, myDogs, isExpanded, onToggle }: Par
             {park.active_report_count > 0 && (
               <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold bg-amber-50 text-amber-600 rounded-full px-2 py-0.5 border border-amber-200">
                 {park.active_report_count} condition{park.active_report_count !== 1 ? 's' : ''}
+              </span>
+            )}
+            {distance != null && (
+              <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold bg-blue-50 text-blue-600 rounded-full px-2 py-0.5 border border-blue-200">
+                {distance < 0.1 ? '< 0.1' : distance.toFixed(1)} mi
               </span>
             )}
           </div>
