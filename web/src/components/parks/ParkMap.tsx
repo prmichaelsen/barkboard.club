@@ -83,12 +83,17 @@ function MapFullscreenModal({
   name: string
   onClose: () => void
 }) {
-  // Prevent body scroll while modal is open
+  // Prevent body scroll while modal is open; Escape key closes
   useEffect(() => {
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = prev }
-  }, [])
+    const handleEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', handleEscape)
+    return () => {
+      document.body.style.overflow = prev
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [onClose])
 
   return (
     <div
