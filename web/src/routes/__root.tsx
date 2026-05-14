@@ -8,7 +8,7 @@ import {
   Scripts,
   createRootRoute,
 } from '@tanstack/react-router'
-import { Home, Trees, Dog, LogIn, Menu, X } from 'lucide-react'
+import { Home, Trees, Dog, LogIn, Menu, X, HeartHandshake, Trophy, ChevronRight } from 'lucide-react'
 import { getAuthSession } from '~/lib/auth/server-fn'
 import appCss from '~/index.css?url'
 
@@ -32,21 +32,31 @@ function BottomNav({ user }: { user: unknown | null }) {
 
   return (
     <>
-      {/* Hamburger popover */}
-      {menuOpen && (
+      {/* Hamburger popover — authenticated overflow: Achievements + Sign out */}
+      {menuOpen && user && (
         <div className="fixed inset-0 z-[60]" onClick={() => setMenuOpen(false)}>
           <div
-            className="absolute bottom-[4.5rem] right-4 bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl shadow-lg py-2 min-w-[160px]"
+            className="absolute bottom-[4.5rem] right-4 bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl shadow-lg py-2 min-w-[180px]"
             onClick={e => e.stopPropagation()}
           >
-            {user ? (
-              <a
-                href="/api/auth/sign-out"
-                className="block px-4 py-2.5 text-sm text-[color:var(--color-bark)] hover:bg-[color:var(--color-bone)]/60 rounded-xl mx-1"
-              >
-                Sign out
-              </a>
-            ) : null}
+            <Link
+              to="/me/achievements"
+              onClick={() => setMenuOpen(false)}
+              className="flex items-center justify-between px-4 py-2.5 text-sm text-[color:var(--color-bark)] hover:bg-[color:var(--color-bone)]/60 rounded-xl mx-1 gap-3"
+            >
+              <span className="flex items-center gap-2">
+                <Trophy size={16} className="text-[color:var(--color-mud)]" />
+                Achievements
+              </span>
+              <ChevronRight size={14} className="text-[color:var(--color-mud)]" />
+            </Link>
+            <div className="h-px bg-[color:var(--color-bone)] mx-4 my-1" />
+            <a
+              href="/api/auth/sign-out"
+              className="block px-4 py-2.5 text-sm text-[color:var(--color-bark)] hover:bg-[color:var(--color-bone)]/60 rounded-xl mx-1"
+            >
+              Sign out
+            </a>
           </div>
         </div>
       )}
@@ -77,15 +87,36 @@ function BottomNav({ user }: { user: unknown | null }) {
             <span className="text-[10px] font-medium">Parks</span>
           </Link>
           {user ? (
-            <Link
-              to="/me/dogs"
-              activeOptions={{ exact: false }}
-              className={TAB_BASE_CLS}
-              activeProps={{ className: TAB_ACTIVE_CLS }}
-            >
-              <Dog size={20} />
-              <span className="text-[10px] font-medium">My Dogs</span>
-            </Link>
+            <>
+              <Link
+                to="/me/sniffs"
+                activeOptions={{ exact: false }}
+                className={TAB_BASE_CLS}
+                activeProps={{ className: TAB_ACTIVE_CLS }}
+              >
+                <HeartHandshake size={20} />
+                <span className="text-[10px] font-medium">Sniffs</span>
+              </Link>
+              <Link
+                to="/me/dogs"
+                activeOptions={{ exact: false }}
+                className={TAB_BASE_CLS}
+                activeProps={{ className: TAB_ACTIVE_CLS }}
+              >
+                <Dog size={20} />
+                <span className="text-[10px] font-medium">My Dogs</span>
+              </Link>
+              <button
+                aria-label="More options"
+                aria-expanded={menuOpen}
+                aria-haspopup="menu"
+                onClick={() => setMenuOpen(v => !v)}
+                className={`${TAB_BASE_CLS} ${menuOpen ? TAB_ACTIVE_CLS : ''}`}
+              >
+                {menuOpen ? <X size={20} /> : <Menu size={20} />}
+                <span className="text-[10px] font-medium">More</span>
+              </button>
+            </>
           ) : (
             <Link
               to="/signin"
@@ -98,16 +129,6 @@ function BottomNav({ user }: { user: unknown | null }) {
               <span className="text-[10px] font-medium">Sign in</span>
             </Link>
           )}
-          <button
-            aria-label="More options"
-            aria-expanded={menuOpen}
-            aria-haspopup="menu"
-            onClick={() => setMenuOpen(v => !v)}
-            className={`${TAB_BASE_CLS} ${menuOpen ? TAB_ACTIVE_CLS : ''}`}
-          >
-            {menuOpen ? <X size={20} /> : <Menu size={20} />}
-            <span className="text-[10px] font-medium">More</span>
-          </button>
         </div>
       </nav>
     </>

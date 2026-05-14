@@ -12,7 +12,7 @@
 //   <ImageUploader kind="post" Idle={MyIdleWidget} Done={MyDoneWidget} onUploaded={...} />
 
 import { useState, useCallback } from 'react'
-import { Camera, Loader2, AlertTriangle } from 'lucide-react'
+import { Camera, AlertTriangle } from 'lucide-react'
 import { useImageUpload } from './useImageUpload'
 import type { UploadConfig } from './types'
 
@@ -178,7 +178,7 @@ function DefaultUploading({ progress }: UploadingSlotProps) {
       aria-live="polite"
       aria-label={`Uploading ${pct}%`}
     >
-      <Loader2 size={32} className="animate-spin text-amber-500" />
+      <span className="text-3xl" aria-hidden>🐾</span>
       <div className="w-3/4">
         <div className="h-2 w-full overflow-hidden rounded-full bg-stone-200">
           <div
@@ -199,7 +199,7 @@ function DefaultModerating(_props: ModeratingSlotProps) {
       aria-live="polite"
       aria-label="Checking photo"
     >
-      <Loader2 size={32} className="animate-spin text-stone-400" />
+      <span className="animate-spin text-3xl" aria-hidden>🐾</span>
       <span className="text-sm font-medium text-stone-500">Checking…</span>
     </div>
   )
