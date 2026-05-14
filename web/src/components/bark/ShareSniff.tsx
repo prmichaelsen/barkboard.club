@@ -123,6 +123,7 @@ export function ShareSniff({ dog, onClose, showDogHeader = true }: ShareSniffPro
             <div className="flex items-center gap-2">
               <input
                 readOnly
+                aria-label="Invite link"
                 value={inviteUrl}
                 className="flex-1 min-w-0 px-2 py-1.5 text-base bg-white border border-[color:var(--color-bone)] rounded-lg text-[color:var(--color-bark)] truncate select-all"
                 onClick={e => (e.target as HTMLInputElement).select()}
