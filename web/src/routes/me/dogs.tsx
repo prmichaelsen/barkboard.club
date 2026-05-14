@@ -4,6 +4,7 @@
 // Data: loader calls getDogs() server fn; mutations refresh via /api/dogs.
 
 import { createFileRoute, redirect, Link, useRouter } from '@tanstack/react-router'
+import { EmptyState } from '~/components/ui'
 import { getDogs, type Dog } from '~/lib/dogs/server-fn'
 import { useState } from 'react'
 import { Dog as DogIcon } from 'lucide-react'
@@ -303,19 +304,20 @@ function DogsPage() {
 
       {/* Dog list */}
       {dogs.length === 0 && !showAdd ? (
-        <div className="text-center py-16 border-2 border-dashed border-[color:var(--color-bone)] rounded-xl">
-          <div className="flex justify-center mb-3" aria-hidden><DogIcon size={40} /></div>
-          <p className="font-semibold text-[color:var(--color-bark)] mb-1">No dogs yet</p>
-          <p className="text-sm text-[color:var(--color-mud)] mb-4">
-            Add your first dog to get started.
-          </p>
-          <button
-            onClick={() => setShowAdd(true)}
-            className="px-6 py-2.5 rounded-full bg-[color:var(--color-paw)] text-white text-sm font-semibold hover:opacity-90 transition-opacity"
-          >
-            Add your first dog
-          </button>
-        </div>
+        <EmptyState
+          bordered
+          icon={<DogIcon size={40} />}
+          title="No dogs yet"
+          body="Add your first dog to get started."
+          action={
+            <button
+              onClick={() => setShowAdd(true)}
+              className="px-6 py-2.5 rounded-full bg-[color:var(--color-paw)] text-white text-sm font-semibold hover:opacity-90 transition-opacity"
+            >
+              Add your first dog
+            </button>
+          }
+        />
       ) : (
         <div className="space-y-3">
           {dogs.map(dog =>

@@ -9,12 +9,18 @@ interface EmptyStateProps {
   title: string
   body?: string
   action?: ReactNode
+  /** Adds dashed-border box styling — matches the inline bordered empty-state pattern. */
+  bordered?: boolean
   className?: string
 }
 
-export function EmptyState({ icon, title, body, action, className }: EmptyStateProps) {
+export function EmptyState({ icon, title, body, action, bordered = false, className }: EmptyStateProps) {
   return (
-    <div className={clsx('text-center py-16 px-4', className)}>
+    <div className={clsx(
+      'text-center py-16 px-4',
+      bordered && 'border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl',
+      className,
+    )}>
       {icon && (
         <div className="flex justify-center mb-3 text-[color:var(--color-mud)]" aria-hidden>
           {icon}

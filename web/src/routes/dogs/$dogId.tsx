@@ -10,6 +10,7 @@ import { BarkCard, type SocialPost } from '~/components/bark/BarkCard'
 import { useImageUpload } from '~/lib/upload/useImageUpload'
 import { ACHIEVEMENT_COPY, ACHIEVEMENTS_SECTION_HEADER, ACHIEVEMENTS_EMPTY_STATE } from '~/lib/achievements/copy'
 import { relativeTime } from '~/lib/utils/relativeTime'
+import { LoadingState } from '~/components/ui'
 
 function DogProfileError() {
   return (
@@ -56,6 +57,8 @@ interface BarkBuddyBroadcastRow {
   audience_muted: boolean
   audience_dog_name: string
   audience_dog_photo_url: string | null
+  audience_owner_id: string | null
+  audience_owner_display_name: string | null
 }
 
 interface BarkBuddyAudienceRow {
@@ -64,6 +67,8 @@ interface BarkBuddyAudienceRow {
   audience_muted: boolean
   broadcaster_dog_name: string
   broadcaster_dog_photo_url: string | null
+  broadcaster_owner_id: string | null
+  broadcaster_owner_display_name: string | null
 }
 
 interface BarkBuddyData {
@@ -170,7 +175,7 @@ function BarkBuddySection({ dog }: BarkBuddySectionProps) {
       </h2>
 
       {loading ? (
-        <p className="text-sm text-[color:var(--color-mud)] text-center py-6">Loading…</p>
+        <LoadingState size="sm" />
       ) : (
         <div className="space-y-5">
           {actionError && (
@@ -198,9 +203,20 @@ function BarkBuddySection({ dog }: BarkBuddySectionProps) {
                         ? <img src={row.audience_dog_photo_url} alt={row.audience_dog_name} className="w-full h-full object-cover" />
                         : <DogSilhouette size={14} aria-hidden />}
                     </div>
-                    <span className="text-sm text-[color:var(--color-bark)] flex-1 font-medium">
-                      {row.audience_dog_name}
-                    </span>
+                    <div className="flex-1 min-w-0">
+                      <span className="text-sm text-[color:var(--color-bark)] font-medium block truncate">
+                        {row.audience_dog_name}
+                      </span>
+                      {row.audience_owner_id && row.audience_owner_display_name && (
+                        <Link
+                          to="/profile/$ownerId"
+                          params={{ ownerId: row.audience_owner_id }}
+                          className="text-[10px] text-[color:var(--color-paw)] hover:underline truncate"
+                        >
+                          {row.audience_owner_display_name}
+                        </Link>
+                      )}
+                    </div>
                     <button
                       onClick={() => handleToggleMute(row.audience_dog_id, row.audience_muted)}
                       className="text-xs px-2 py-1 rounded-full border border-[color:var(--color-bone)] text-[color:var(--color-mud)] hover:border-[color:var(--color-paw)] hover:text-[color:var(--color-paw)] transition-colors"
@@ -273,9 +289,20 @@ function BarkBuddySection({ dog }: BarkBuddySectionProps) {
                         ? <img src={row.broadcaster_dog_photo_url} alt={row.broadcaster_dog_name} className="w-full h-full object-cover" />
                         : <DogSilhouette size={14} aria-hidden />}
                     </div>
-                    <span className="text-sm text-[color:var(--color-bark)] flex-1 font-medium">
-                      {row.broadcaster_dog_name}
-                    </span>
+                    <div className="flex-1 min-w-0">
+                      <span className="text-sm text-[color:var(--color-bark)] font-medium block truncate">
+                        {row.broadcaster_dog_name}
+                      </span>
+                      {row.broadcaster_owner_id && row.broadcaster_owner_display_name && (
+                        <Link
+                          to="/profile/$ownerId"
+                          params={{ ownerId: row.broadcaster_owner_id }}
+                          className="text-[10px] text-[color:var(--color-paw)] hover:underline truncate"
+                        >
+                          {row.broadcaster_owner_display_name}
+                        </Link>
+                      )}
+                    </div>
                     {row.audience_muted && (
                       <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[color:var(--color-bone)] text-[color:var(--color-mud)] opacity-70">
                         muted
@@ -325,7 +352,7 @@ function CheckinHistorySection({ dogId }: { dogId: string }) {
       </h2>
 
       {loading ? (
-        <p className="text-sm text-[color:var(--color-mud)] text-center py-4">Loading…</p>
+        <LoadingState className="py-4" />
       ) : !history || history.length === 0 ? (
         <div className="text-center py-6 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
           <p className="text-sm text-[color:var(--color-mud)]">No check-ins yet.</p>
@@ -561,7 +588,7 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
   }
 
   function renderPostsList() {
-    if (loadingPosts) return <p className="text-sm text-[color:var(--color-mud)] text-center py-6">Loading…</p>
+    if (loadingPosts) return <LoadingState size="sm" />
     if (accessDenied && !isOwner) return (
       <p className="text-sm text-center text-[color:var(--color-mud)] py-8">
         Sniff {dog.name} to see their bark history.

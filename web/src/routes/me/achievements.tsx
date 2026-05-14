@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { Flame, MapPin, Moon, Sunrise, Zap, Users, Trophy } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
+import { LoadingState } from '~/components/ui'
 
 export const Route = createFileRoute('/me/achievements')({
   head: () => ({ meta: [{ title: 'Achievements — barkboard.club' }] }),
@@ -100,7 +101,7 @@ function AchievementsPage() {
       </h1>
 
       {loading ? (
-        <p className="text-sm text-[color:var(--color-mud)] text-center py-12">Loading…</p>
+        <LoadingState />
       ) : authed === false ? (
         <div className="text-center py-16 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
           <p className="text-4xl mb-4" aria-hidden>🐾</p>

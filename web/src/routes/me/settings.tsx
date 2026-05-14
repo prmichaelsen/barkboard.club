@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
+import { LoadingState } from '~/components/ui'
 
 export const Route = createFileRoute('/me/settings')({
   head: () => ({ meta: [{ title: 'Settings — barkboard.club' }] }),
@@ -79,7 +80,7 @@ function SettingsPage() {
       </div>
 
       {loading ? (
-        <div className="text-center py-16 text-[color:var(--color-mud)] text-sm">Loading…</div>
+        <LoadingState />
       ) : (
         <div className="space-y-6">
           <section>

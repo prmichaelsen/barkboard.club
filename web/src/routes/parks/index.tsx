@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import React from 'react'
 import { Waves, Ban, TriangleAlert, Dog, ThumbsUp, MapPin, Shield, Star } from 'lucide-react'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
+import { LoadingState } from '~/components/ui'
 
 export const Route = createFileRoute('/parks/')({
   head: () => ({ meta: [{ title: 'Parks — barkboard.club' }] }),
@@ -640,7 +641,7 @@ function ParksPage() {
 
       {/* Park list */}
       {loading ? (
-        <div className="text-center py-16 text-[color:var(--color-mud)] text-sm">Loading…</div>
+        <LoadingState />
       ) : parks.length === 0 ? (
         <div className="text-center py-16">
           <p className="text-sm text-[color:var(--color-mud)]">No parks listed yet — check back soon.</p>

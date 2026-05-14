@@ -6,6 +6,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 import { ShareSniff } from '~/components/bark/ShareSniff'
+import { LoadingState } from '~/components/ui'
 
 export const Route = createFileRoute('/me/sniffs')({
   head: () => ({ meta: [{ title: 'Sniff friends — barkboard.club' }] }),
@@ -62,7 +63,7 @@ function SniffsPage() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-[color:var(--color-mud)] text-center py-12">Loading…</p>
+        <LoadingState />
       ) : authed === false ? (
         <div className="text-center py-16 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
           <p className="text-4xl mb-4" aria-hidden>🐾</p>
