@@ -26,6 +26,7 @@
   --color-mud:   var(--color-muted);
   --color-cloud: var(--color-mist);
   --color-bone:  var(--color-border);
+  --color-ink:   var(--color-bark);
 
   /* ─── Typography ─────────────────────────────────────────────────────────── */
   --font-display: "ui-serif", "Georgia", "Times New Roman", serif;
