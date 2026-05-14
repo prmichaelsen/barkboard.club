@@ -9,7 +9,7 @@ import {
   createRootRoute,
   useRouterState,
 } from '@tanstack/react-router'
-import { Home, Trees, Dog, LogIn, HeartHandshake, UserCircle2, Bell, Copy, Check } from 'lucide-react'
+import { Home, Trees, Dog, LogIn, HeartHandshake, MoreHorizontal, Bell, Copy, Check } from 'lucide-react'
 import { getAuthSession } from '~/lib/auth/server-fn'
 import appCss from '~/index.css?url'
 
@@ -90,13 +90,13 @@ function OverflowMenu() {
   return (
     <div ref={menuRef} className="relative flex flex-col items-center">
       <button
-        aria-label="Account menu"
+        aria-label="More options"
         aria-expanded={open}
         onClick={() => setOpen(v => !v)}
         className={`${TAB_BASE_CLS} ${open ? TAB_ACTIVE_CLS : ''}`}
       >
-        <UserCircle2 size={20} />
-        <span className="text-[10px] font-medium">Account</span>
+        <MoreHorizontal size={20} />
+        <span className="text-[10px] font-medium">More</span>
       </button>
 
       {open && (
@@ -118,14 +118,18 @@ function OverflowMenu() {
           <div className="my-1 border-t border-[color:var(--color-bone)]" role="separator" />
 
           {/* Account actions */}
-          <a
-            href="/api/auth/sign-out"
+          {/* better-auth sign-out requires POST — use fetch, not <a href> (GET won't clear session) */}
+          <button
             role="menuitem"
             className="block w-full text-left px-4 py-2.5 text-sm text-[color:var(--color-bark)] hover:bg-[color:var(--color-bone)]/40 transition-colors"
-            onClick={() => setOpen(false)}
+            onClick={async () => {
+              setOpen(false)
+              await fetch('/api/auth/sign-out', { method: 'POST' })
+              window.location.href = '/'
+            }}
           >
             Sign out
-          </a>
+          </button>
 
           {/* Divider */}
           <div className="my-1 border-t border-[color:var(--color-bone)]" role="separator" />

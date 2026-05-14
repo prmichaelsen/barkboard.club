@@ -403,6 +403,40 @@ decisions:
     applies_to:
       - any ad-hoc popover/dropdown that doesn't use Radix Dialog
 
+  - slug: nav-overflow-label
+    question: What label and icon should the 5th nav slot (overflow trigger) use?
+    options_considered:
+      - "Account" with UserCircle2 icon (original)
+      - "More" with MoreHorizontal (⋯) icon
+      - unlabeled icon only
+    chosen: more-with-morehorizontal-icon
+    chosen_at: 2026-05-14
+    rationale: >
+      "Account" was misleading — the menu holds Achievements, Settings, Support,
+      About, Sign Out (not just account-level actions). "More" is accurate and
+      universally understood mobile convention. MoreHorizontal (⋯) reads as
+      overflow; avoids silhouette/person glyph (same misleading frame as "Account").
+      aria-label="More options" for screen readers.
+    canonical_example: web/src/routes/__root.tsx (OverflowMenu button)
+    applies_to:
+      - routes/__root.tsx (nav overflow slot)
+
+  - slug: woof-icon-final
+    question: Which woof SVG variant to use for the woof button?
+    options_considered:
+      - 03-side-sound (side-profile dog head with 3-dot sound cluster)
+      - other brand/icons/woof/ candidates (01–05)
+      - lucide Bone placeholder (original)
+    chosen: 03-side-sound
+    chosen_at: 2026-05-14
+    rationale: >
+      Sound dots convey active barking — more on-brand than a plain dog head for
+      a reaction button. Recommended in brand/icons/woof/notes.md. Inline SVG as
+      WoofIcon React component with fill="currentColor" for color inheritance.
+    canonical_example: web/src/components/icons/WoofIcon.tsx
+    applies_to:
+      - woof button in SocialControls.tsx
+
   - slug: fr12-moderation-deferred
     question: Should photo moderation (moderateImage) be active at MVP?
     options_considered:

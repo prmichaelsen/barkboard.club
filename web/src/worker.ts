@@ -15,7 +15,7 @@ import { handlePhotosRoute, handlePhotosServeRoute } from '~/lib/api/photos'
 import { handleBarkBuddiesRoute } from '~/lib/api/bark-buddies'
 import { handleSocialRoute } from '~/lib/api/social'
 import { handleAchievementsRoute } from '~/lib/api/achievements'
-import { handleSmoketestRoute } from '~/lib/api/smoketest'
+import { handleSmoketestRoute, handleSeedDogRoute } from '~/lib/api/smoketest'
 import { handleNotificationsRoute } from '~/lib/api/notifications'
 import { handleParkFavoritesRoute } from '~/lib/api/park-favorites'
 import { handleMeRoute } from '~/lib/api/me'
@@ -135,6 +135,9 @@ export default {
     }
 
     // Route /api/_smoketest/* — secret-gated test auth endpoint (no production users affected)
+    if (url.pathname === '/api/_smoketest/seed-dog') {
+      return handleSeedDogRoute(request, env, auth)
+    }
     if (url.pathname.startsWith('/api/_smoketest')) {
       return handleSmoketestRoute(request, env)
     }

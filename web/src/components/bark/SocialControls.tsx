@@ -1,10 +1,10 @@
 // SocialControls — woof / yip / rebark action row for a bark card (FR17).
 // Manages its own interaction state; parent supplies initial counts + viewer context.
-// No emoji in code; uses custom Bone icon + lucide MessageCircle + Repeat2.
+// No emoji in code; uses custom WoofIcon + lucide MessageCircle + Repeat2.
 
 import { useState } from 'react'
 import { MessageCircle, Repeat2 } from 'lucide-react'
-import { Bone } from '~/components/icons'
+import { WoofIcon } from '~/components/icons'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -170,11 +170,9 @@ export function SocialControls({
           aria-label={woofed ? 'Un-woof' : 'Woof'}
           title={woofed ? 'Un-woof' : 'Woof'}
         >
-          <Bone
+          <WoofIcon
             size={14}
-            color={woofed ? 'var(--color-paw)' : 'currentColor'}
-            strokeWidth={woofed ? 2.5 : 2}
-            aria-hidden
+            className={woofed ? 'text-[color:var(--color-paw)]' : undefined}
           />
           {woofCount > 0 && <span aria-hidden>{woofCount}</span>}
           <span className="sr-only">{woofCount > 0 ? `${woofCount} woofs` : ''}</span>
