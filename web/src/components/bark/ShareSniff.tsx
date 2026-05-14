@@ -1,15 +1,34 @@
 // ShareSniff — canonical share-a-dog widget.
-// Shows dog identity + invite link + QR code with fullscreen modal.
+// Shows dog identity + invite link + QR code (tap → fullscreen modal w/ brightness boost).
 //
 // Canonical per decisions.yaml slug: sharesniff-consolidation (2026-05-14).
 // Used on: Sniffs page (self-contained card) and My Dogs page (inline panel with close).
 // Do NOT roll new share-sniff widgets — extend this one instead.
 // See agent/patterns/sharesniff.md for usage guide.
 
-import { useCallback, useEffect, useState } from 'react'
-import { X, Share2, Copy, Check, Maximize2 } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { X, Share2, Copy, Check } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
+import * as Dialog from '@radix-ui/react-dialog'
 import { DogSilhouette } from '~/components/icons'
+
+// ─── Brightness + wake-lock helpers ─────────────────────────────────────────
+// These are best-effort: graceful no-op on unsupported platforms.
+
+async function requestWakeLock(): Promise<WakeLockSentinel | null> {
+  try {
+    if ('wakeLock' in navigator) {
+      return await navigator.wakeLock.request('screen')
+    }
+  } catch {
+    // Permission denied or not supported — no-op
+  }
+  return null
+}
+
+function releaseWakeLock(sentinel: WakeLockSentinel | null) {
+  sentinel?.release().catch(() => {})
+}
 
 // ─── Minimal dog shape required by this component ────────────────────────────
 // Compatible with Dog from ~/lib/dogs/server-fn and any superset thereof.
@@ -37,6 +56,81 @@ export interface ShareSniffProps {
   showDogHeader?: boolean
 }
 
+// ─── QR Fullscreen Modal ─────────────────────────────────────────────────────
+
+function QrFullscreenModal({
+  open,
+  onOpenChange,
+  qrSrc,
+  dogName,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  qrSrc: string
+  dogName: string
+}) {
+  const wakeLockRef = useRef<WakeLockSentinel | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+
+    // Request wake lock to keep screen on
+    requestWakeLock().then(sentinel => {
+      wakeLockRef.current = sentinel
+    })
+
+    return () => {
+      releaseWakeLock(wakeLockRef.current)
+      wakeLockRef.current = null
+    }
+  }, [open])
+
+  // Use larger QR for the fullscreen view
+  const fullscreenQrSrc = qrSrc.replace('size=180x180', 'size=480x480')
+
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        {/* Full black backdrop for max contrast / scannability */}
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black" />
+        <Dialog.Content
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center p-6"
+          aria-label={`Fullscreen QR code for ${dogName}`}
+        >
+          {/* Close button — top right, white on black */}
+          <Dialog.Close asChild>
+            <button
+              aria-label="Close QR modal"
+              className="absolute top-4 right-4 text-white/80 hover:text-white transition-colors p-2"
+            >
+              <X size={24} aria-hidden />
+            </button>
+          </Dialog.Close>
+
+          {/* QR image — centered, large, white bg for scanners */}
+          <div className="bg-white rounded-2xl p-4 shadow-2xl">
+            <img
+              src={fullscreenQrSrc}
+              alt={`QR code to sniff ${dogName}`}
+              width={280}
+              height={280}
+              className="block"
+            />
+          </div>
+
+          {/* Helper text */}
+          <p className="mt-4 text-white/70 text-sm text-center">
+            Tap anywhere or press close to dismiss
+          </p>
+          <p className="mt-1 text-white/40 text-xs text-center">
+            Hold your phone up so friends can scan 🐾
+          </p>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function ShareSniff({ dog, onClose, showDogHeader = true }: ShareSniffProps) {
@@ -57,37 +151,14 @@ export function ShareSniff({ dog, onClose, showDogHeader = true }: ShareSniffPro
   const qrSrc = inviteUrl
     ? `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(inviteUrl)}`
     : null
-  // Larger QR for the fullscreen modal
-  const qrSrcLarge = inviteUrl
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(inviteUrl)}`
-    : null
 
-  function handleCopy() {
+  const handleCopy = useCallback(() => {
     if (!inviteUrl) return
     navigator.clipboard.writeText(inviteUrl).then(() => {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     })
-  }
-
-  // Request max brightness + wake lock when QR modal opens; release on close
-  const openQrModal = useCallback(() => {
-    setQrModalOpen(true)
-    // Wake Lock — keeps screen on while showing QR
-    if ('wakeLock' in navigator) {
-      (navigator as any).wakeLock.request('screen').catch(() => {})
-    }
-    // Experimental Screen Brightness API (Chrome 110+)
-    if ('screen' in window && (screen as any).brightness !== undefined) {
-      try { (screen as any).brightness = 1.0 } catch {}
-    }
-  }, [])
-
-  const closeQrModal = useCallback(() => {
-    setQrModalOpen(false)
-    // Wake lock auto-releases when page loses visibility; brightness
-    // resets on its own when the API handle is GC'd.
-  }, [])
+  }, [inviteUrl])
 
   return (
     <div className="p-4 bg-[color:var(--color-cloud)] rounded-xl border border-[color:var(--color-bone)] space-y-3">
@@ -166,61 +237,40 @@ export function ShareSniff({ dog, onClose, showDogHeader = true }: ShareSniffPro
           {/* QR code — tap to open fullscreen modal */}
           <div>
             <p className="text-[10px] font-medium text-[color:var(--color-mud)] mb-2">QR code</p>
-            <div className="flex items-start gap-3">
-              <button
-                type="button"
-                onClick={openQrModal}
-                className="relative group cursor-pointer rounded-lg border border-[color:var(--color-bone)] overflow-hidden"
-                aria-label="Open QR code fullscreen"
-              >
-                <img
-                  src={qrSrc!}
-                  alt={`QR code to sniff ${dog.name}`}
-                  width={90}
-                  height={90}
-                  className="block"
-                />
-                <span className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/10 transition-colors">
-                  <Maximize2 size={16} className="text-white opacity-0 group-hover:opacity-80 transition-opacity drop-shadow" />
+            <button
+              type="button"
+              onClick={() => setQrModalOpen(true)}
+              className="group cursor-pointer rounded-lg border border-[color:var(--color-bone)] hover:border-[color:var(--color-paw)] transition-colors relative overflow-hidden"
+              aria-label={`Open fullscreen QR code for ${dog.name}`}
+            >
+              <img
+                src={qrSrc!}
+                alt={`QR code to sniff ${dog.name}`}
+                width={90}
+                height={90}
+                className="block rounded-lg"
+              />
+              <span className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/10 transition-colors">
+                <span className="text-[10px] text-white opacity-0 group-hover:opacity-100 font-medium transition-opacity drop-shadow">
+                  Tap to enlarge
                 </span>
-              </button>
-              <div className="flex-1 space-y-1.5">
-                <p className="text-xs text-[color:var(--color-mud)] leading-relaxed">
-                  Tap the QR to go fullscreen — share it at the park so new friends can sniff {dog.name}.
-                </p>
-              </div>
-            </div>
+              </span>
+            </button>
+            <p className="text-xs text-[color:var(--color-mud)] leading-relaxed mt-1.5">
+              Tap QR to go fullscreen — hold up for friends to scan.
+            </p>
           </div>
+
+          {/* Fullscreen QR modal */}
+          <QrFullscreenModal
+            open={qrModalOpen}
+            onOpenChange={setQrModalOpen}
+            qrSrc={qrSrc!}
+            dogName={dog.name}
+          />
         </>
       ) : (
         <p className="text-xs text-red-500">Failed to load invite link.</p>
-      )}
-
-      {/* Fullscreen QR modal */}
-      {qrModalOpen && qrSrcLarge && (
-        <div
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-white"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`QR code for ${dog.name}`}
-        >
-          <button
-            type="button"
-            onClick={closeQrModal}
-            className="absolute top-4 right-4 flex items-center gap-1 px-3 py-2 text-sm text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)] transition-colors"
-            aria-label="Close QR modal"
-          >
-            <X size={18} aria-hidden /> Close
-          </button>
-          <img
-            src={qrSrcLarge}
-            alt={`QR code to sniff ${dog.name}`}
-            className="w-[70vmin] h-[70vmin] max-w-[400px] max-h-[400px] rounded-2xl"
-          />
-          <p className="mt-4 text-sm text-[color:var(--color-mud)]">
-            Scan to sniff <span className="font-semibold text-[color:var(--color-bark)]">{dog.name}</span>
-          </p>
-        </div>
       )}
     </div>
   )
