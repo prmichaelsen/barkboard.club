@@ -3,8 +3,8 @@
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
-import { Camera, Dog, X, Zap } from 'lucide-react'
-import { Bone, Stick } from '~/components/icons'
+import { Bone, Camera, Flame, X } from 'lucide-react'
+import { DogSilhouette, Stick } from '~/components/icons'
 
 export const Route = createFileRoute('/dogs/$dogId')({
   component: DogProfilePage,
@@ -164,7 +164,7 @@ function BarkBuddySection({ dog }: BarkBuddySectionProps) {
                     <div className="w-6 h-6 rounded-full bg-[color:var(--color-bone)] border border-white shadow overflow-hidden flex items-center justify-center shrink-0">
                       {row.audience_dog_photo_url
                         ? <img src={row.audience_dog_photo_url} alt={row.audience_dog_name} className="w-full h-full object-cover" />
-                        : <Dog size={14} aria-hidden />}
+                        : <DogSilhouette size={14} aria-hidden />}
                     </div>
                     <span className="text-sm text-[color:var(--color-bark)] flex-1 font-medium">
                       {row.audience_dog_name}
@@ -209,7 +209,7 @@ function BarkBuddySection({ dog }: BarkBuddySectionProps) {
                     <div className="w-6 h-6 rounded-full bg-[color:var(--color-bone)] border border-white shadow overflow-hidden flex items-center justify-center shrink-0">
                       {row.broadcaster_dog_photo_url
                         ? <img src={row.broadcaster_dog_photo_url} alt={row.broadcaster_dog_name} className="w-full h-full object-cover" />
-                        : <Dog size={14} aria-hidden />}
+                        : <DogSilhouette size={14} aria-hidden />}
                     </div>
                     <span className="text-sm text-[color:var(--color-bark)] flex-1 font-medium">
                       {row.broadcaster_dog_name}
@@ -508,7 +508,7 @@ function DogProfilePage() {
           <div className="w-24 h-24 rounded-full bg-[color:var(--color-bone)] border-4 border-white shadow flex items-center justify-center overflow-hidden">
             {dog.photo_url
               ? <img src={dog.photo_url} alt={dog.name} className="w-full h-full object-cover" />
-              : <Dog size={48} aria-hidden />}
+              : <DogSilhouette size={48} aria-hidden />}
           </div>
           <div className="text-center">
             <h1 className="text-3xl font-display font-extrabold text-[color:var(--color-bark)]">
@@ -555,7 +555,7 @@ function DogProfilePage() {
               )}
               {dog.nemesis && (
                 <div className="bg-[color:var(--color-cloud)] rounded-xl p-4">
-                  <div className="mb-1" aria-hidden><Zap size={18} /></div>
+                  <div className="mb-1" aria-hidden><Flame size={18} /></div>
                   <p className="text-xs font-semibold text-[color:var(--color-mud)] opacity-60 mb-0.5">
                     Nemesis
                   </p>

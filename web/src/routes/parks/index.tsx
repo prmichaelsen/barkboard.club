@@ -5,7 +5,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import React from 'react'
-import { Waves, Lock, AlertTriangle, Users, Gift, TreePine, ThumbsUp, MapPin } from 'lucide-react'
+import { Waves, Ban, TriangleAlert, Dog, Bone, Trees, ThumbsUp, MapPin } from 'lucide-react'
 
 export const Route = createFileRoute('/parks/')({
   component: ParksPage,
@@ -54,11 +54,11 @@ const ETA_LABELS: Record<string, string> = {
 
 const REPORT_KINDS: Record<string, { Icon: React.ComponentType<{ size?: number; className?: string }>; label: string }> = {
   flooded: { Icon: Waves, label: 'Flooded' },
-  closed: { Icon: Lock, label: 'Closed' },
-  aggressive_dog: { Icon: AlertTriangle, label: 'Aggressive dog' },
-  crowded: { Icon: Users, label: 'Crowded' },
-  treats: { Icon: Gift, label: 'Treats spotted' },
-  shady_spot_open: { Icon: TreePine, label: 'Shady spot open' },
+  closed: { Icon: Ban, label: 'Closed' },
+  aggressive_dog: { Icon: TriangleAlert, label: 'Aggressive dog' },
+  crowded: { Icon: Dog, label: 'Crowded' },
+  treats: { Icon: Bone, label: 'Treats spotted' },
+  shady_spot_open: { Icon: Trees, label: 'Shady spot open' },
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -181,7 +181,7 @@ function ReportsPanel({ park, authed, myDogs }: ReportsPanelProps) {
       ) : reports && reports.length > 0 ? (
         <ul className="space-y-1.5">
           {reports.map(r => {
-            const kind = REPORT_KINDS[r.kind] ?? { Icon: AlertTriangle, label: r.kind }
+            const kind = REPORT_KINDS[r.kind] ?? { Icon: TriangleAlert, label: r.kind }
             const KindIcon = kind.Icon
             return (
               <li key={r.id} className="flex items-start justify-between gap-2 text-xs">

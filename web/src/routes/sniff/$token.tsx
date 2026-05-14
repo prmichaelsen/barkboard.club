@@ -5,8 +5,8 @@
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { Check, Dog, Zap } from 'lucide-react'
-import { Stick } from '~/components/icons'
+import { Check, Flame } from 'lucide-react'
+import { DogSilhouette, Stick } from '~/components/icons'
 
 export const Route = createFileRoute('/sniff/$token')({
   component: SniffPage,
@@ -160,7 +160,7 @@ function SniffPage() {
           <div className="w-24 h-24 rounded-full bg-[color:var(--color-bone)] border-4 border-white shadow flex items-center justify-center overflow-hidden">
             {dog.photo_url
               ? <img src={dog.photo_url} alt={dog.name} className="w-full h-full object-cover" />
-              : <Dog size={48} aria-hidden />}
+              : <DogSilhouette size={48} aria-hidden />}
           </div>
           <div className="text-center">
             <h1 className="text-3xl font-display font-extrabold text-[color:var(--color-bark)]">
@@ -200,7 +200,7 @@ function SniffPage() {
               )}
               {dog.nemesis && (
                 <div className="bg-[color:var(--color-cloud)] rounded-xl p-4">
-                  <div className="mb-1" aria-hidden><Zap size={18} /></div>
+                  <div className="mb-1" aria-hidden><Flame size={18} /></div>
                   <p className="text-xs font-semibold text-[color:var(--color-mud)] opacity-60 mb-0.5">Nemesis</p>
                   <p className="text-sm font-medium text-[color:var(--color-bark)]">{dog.nemesis}</p>
                 </div>
