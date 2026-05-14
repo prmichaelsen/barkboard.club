@@ -239,7 +239,7 @@ export function SocialControls({
             placeholder="Yip back…"
             rows={2}
             aria-label="Write a yip"
-            className="w-full resize-none rounded-lg border border-[color:var(--color-bone)] bg-white px-3 py-2 text-xs text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+            className="w-full resize-none rounded-lg border border-[color:var(--color-bone)] bg-white px-3 py-2 text-base text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
             autoFocus
           />
           {yipError && <p className="text-xs text-red-500">{yipError}</p>}
@@ -274,7 +274,7 @@ export function SocialControls({
             placeholder="Add your bark…"
             rows={2}
             aria-label="Quote rebark text"
-            className="w-full resize-none rounded-lg border border-[color:var(--color-bone)] bg-white px-3 py-2 text-xs text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+            className="w-full resize-none rounded-lg border border-[color:var(--color-bone)] bg-white px-3 py-2 text-base text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
             autoFocus
           />
           {rebarkError && <p className="text-xs text-red-500">{rebarkError}</p>}

@@ -124,7 +124,7 @@ export function ShareSniff({ dog, onClose, showDogHeader = true }: ShareSniffPro
               <input
                 readOnly
                 value={inviteUrl}
-                className="flex-1 min-w-0 px-2 py-1.5 text-xs bg-white border border-[color:var(--color-bone)] rounded-lg text-[color:var(--color-bark)] truncate select-all"
+                className="flex-1 min-w-0 px-2 py-1.5 text-base bg-white border border-[color:var(--color-bone)] rounded-lg text-[color:var(--color-bark)] truncate select-all"
                 onClick={e => (e.target as HTMLInputElement).select()}
               />
               <button

@@ -236,7 +236,7 @@ function ReportsPanel({ park, authed, myDogs }: ReportsPanelProps) {
               aria-label="Condition type"
               value={selectedKind}
               onChange={e => setSelectedKind(e.target.value)}
-              className="flex-1 rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-2 py-1.5 text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+              className="flex-1 rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-2 py-1.5 text-base text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
             >
               {Object.entries(REPORT_KINDS).map(([val, { label }]) => (
                 <option key={val} value={val}>{label}</option>

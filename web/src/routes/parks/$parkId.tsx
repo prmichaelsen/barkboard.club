@@ -467,7 +467,7 @@ function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps)
           aria-label="Condition type"
           value={kind}
           onChange={e => setKind(e.target.value)}
-          className="flex-1 min-w-[120px] rounded-xl border border-[color:var(--color-bone)] bg-white px-2 py-1.5 text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+          className="flex-1 min-w-[120px] rounded-xl border border-[color:var(--color-bone)] bg-white px-2 py-1.5 text-base text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
         >
           {Object.entries(REPORT_KINDS_SIMPLE).map(([v, l]) => (
             <option key={v} value={v}>{l}</option>
