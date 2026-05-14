@@ -5,6 +5,8 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { Waves, Ban, TriangleAlert, Dog, Bone, Trees, MapPin, ArrowLeft, RefreshCw, ThumbsUp, Shield, Droplets, Sun, Car, Armchair, Building2 } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
+import { ImageUploader } from '~/lib/upload/ImageUploader'
+import type { IdleSlotProps } from '~/lib/upload/ImageUploader'
 
 export const Route = createFileRoute('/parks/$parkId')({
   component: ParkDetailPage,
@@ -341,6 +343,7 @@ function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps)
   const [note, setNote] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [reportPhotoUrl, setReportPhotoUrl] = useState<string | null>(null)
 
   // sync selectedDogId when myDogs loads
   useEffect(() => {
@@ -361,6 +364,7 @@ function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps)
           reporterDogId: selectedDogId,
           kind,
           note: note.trim() || undefined,
+          photoUrl: reportPhotoUrl || undefined,
         }),
       })
       if (!res.ok) {
@@ -370,6 +374,7 @@ function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps)
       }
       setOpen(false)
       setNote('')
+      setReportPhotoUrl(null)
       onReported()
     } catch {
       setError('Network error.')
@@ -421,6 +426,35 @@ function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps)
         placeholder="Note (optional)"
         className="w-full rounded-xl border border-[color:var(--color-bone)] bg-white px-3 py-1.5 text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
       />
+      {/* Photo evidence (optional) */}
+      <div>
+        <ImageUploader
+          kind="report"
+          optional
+          Idle={({ onSelect }: IdleSlotProps) => (
+            <button
+              type="button"
+              onClick={onSelect}
+              className="text-xs text-[color:var(--color-mud)] underline hover:text-[color:var(--color-bark)] transition-colors"
+            >
+              + Add photo evidence (optional)
+            </button>
+          )}
+          Done={({ photoUrl, onReset }) => (
+            <div className="relative w-20 h-20">
+              <img src={photoUrl} alt="Evidence" className="w-20 h-20 object-cover rounded-lg border border-[color:var(--color-bone)]" />
+              <button
+                type="button"
+                onClick={() => { setReportPhotoUrl(null); onReset() }}
+                className="absolute -top-1 -right-1 bg-white border border-[color:var(--color-bone)] rounded-full w-4 h-4 flex items-center justify-center text-[color:var(--color-mud)] hover:text-red-500 text-[10px]"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+          onUploaded={({ photoUrl }) => setReportPhotoUrl(photoUrl)}
+        />
+      </div>
       {error && <p className="text-[10px] text-red-500">{error}</p>}
       <div className="flex gap-2">
         <button
