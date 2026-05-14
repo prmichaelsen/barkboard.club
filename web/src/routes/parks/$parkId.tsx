@@ -261,7 +261,7 @@ function ReportBadge({
           <p className="text-xs mt-0.5 opacity-80">{report.note}</p>
         )}
         {isStale && (
-          <span className="inline-block text-[10px] font-medium bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded mt-0.5">
+          <span className="inline-block text-[10px] font-medium bg-[color:var(--color-bone)] text-[color:var(--color-mud)] px-1.5 py-0.5 rounded mt-0.5">
             {CONDITION_STALE_CHIP}
           </span>
         )}
@@ -460,7 +460,7 @@ function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps)
             aria-label="Reporting dog"
             value={selectedDogId}
             onChange={e => setSelectedDogId(e.target.value)}
-            className="flex-1 min-w-[120px] rounded-xl border border-[color:var(--color-bone)] bg-white px-2 py-1.5 text-base text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+            className="flex-1 min-w-[120px] rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-2 py-1.5 text-base text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
           >
             {myDogs.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
@@ -469,7 +469,7 @@ function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps)
           aria-label="Condition type"
           value={kind}
           onChange={e => setKind(e.target.value)}
-          className="flex-1 min-w-[120px] rounded-xl border border-[color:var(--color-bone)] bg-white px-2 py-1.5 text-base text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+          className="flex-1 min-w-[120px] rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-2 py-1.5 text-base text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
         >
           {Object.entries(REPORT_KINDS_SIMPLE).map(([v, l]) => (
             <option key={v} value={v}>{l}</option>
@@ -482,7 +482,7 @@ function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps)
         value={note}
         onChange={e => setNote(e.target.value.slice(0, 200))}
         placeholder="Note (optional)"
-        className="w-full rounded-xl border border-[color:var(--color-bone)] bg-white px-3 py-1.5 text-base text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+        className="w-full rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-3 py-1.5 text-base text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
       />
       {/* Photo evidence (optional) */}
       <div>

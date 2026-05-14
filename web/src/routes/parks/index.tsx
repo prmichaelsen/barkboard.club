@@ -636,7 +636,7 @@ function ParksPage() {
           </button>
           <button
             onClick={() => setFilterFavorites(true)}
-            className={`inline-flex items-center gap-1 text-xs font-semibold px-4 py-1.5 rounded-full border transition-colors ${filterFavorites ? 'bg-amber-500 text-white border-amber-500' : 'border-[color:var(--color-bone)] text-[color:var(--color-mud)] hover:bg-[color:var(--color-bone)]/40'}`}
+            className={`inline-flex items-center gap-1 text-xs font-semibold px-4 py-1.5 rounded-full border transition-colors ${filterFavorites ? 'bg-[color:var(--color-paw)] text-white border-[color:var(--color-paw)]' : 'border-[color:var(--color-bone)] text-[color:var(--color-mud)] hover:bg-[color:var(--color-bone)]/40'}`}
           >
             <Star size={12} className={filterFavorites ? 'fill-white' : ''} />
             Favorites
