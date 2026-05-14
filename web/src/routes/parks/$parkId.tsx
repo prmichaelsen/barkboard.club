@@ -3,7 +3,7 @@
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
-import { Waves, Ban, TriangleAlert, Dog, Bone, Trees, MapPin, ArrowLeft, RefreshCw, ThumbsUp } from 'lucide-react'
+import { Waves, Ban, TriangleAlert, Dog, Bone, Trees, MapPin, ArrowLeft, RefreshCw, ThumbsUp, Shield, Droplets, Sun, Car, Armchair, Building2 } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
 
 export const Route = createFileRoute('/parks/$parkId')({
@@ -20,6 +20,8 @@ interface Park {
   lng: number | null
   notes: string | null
   created_at: number
+  google_maps_url?: string | null
+  features?: string | null  // JSON: { fenced?: boolean, water?: boolean, shade?: boolean, ... }
 }
 
 interface HeatmapDog {
@@ -106,6 +108,52 @@ const ETA_LABELS: Record<string, string> = {
   in_15min:  'In 15 min',
   in_30min:  'In 30 min',
   in_1hour:  'In ~1 hour',
+}
+
+// ─── Feature meta ─────────────────────────────────────────────────────────────
+
+const FEATURE_META: Record<string, {
+  Icon: React.ComponentType<{ size?: number; className?: string }>
+  label: string
+}> = {
+  fenced:          { Icon: Shield,    label: 'Fenced' },
+  water:           { Icon: Droplets,  label: 'Water' },
+  shade:           { Icon: Trees,     label: 'Shade' },
+  lighting:        { Icon: Sun,       label: 'Lit' },
+  parking:         { Icon: Car,       label: 'Parking' },
+  benches:         { Icon: Armchair,  label: 'Benches' },
+  small_dog_area:  { Icon: Dog,       label: 'Small dog area' },
+  restrooms:       { Icon: Building2, label: 'Restrooms' },
+}
+
+function FeatureBadges({ featuresJson }: { featuresJson: string | null | undefined }) {
+  if (!featuresJson) return null
+  let parsed: Record<string, boolean> = {}
+  try {
+    parsed = JSON.parse(featuresJson) as Record<string, boolean>
+  } catch {
+    return null
+  }
+  const active = Object.entries(parsed).filter(([, v]) => v === true)
+  if (active.length === 0) return null
+  return (
+    <div className="flex flex-wrap gap-1.5 mt-2">
+      {active.map(([key]) => {
+        const meta = FEATURE_META[key]
+        if (!meta) return null
+        const { Icon, label } = meta
+        return (
+          <span
+            key={key}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[color:var(--color-bone)]/60 text-[color:var(--color-bark)] border border-[color:var(--color-bone)]"
+          >
+            <Icon size={11} />
+            {label}
+          </span>
+        )
+      })}
+    </div>
+  )
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -351,7 +399,7 @@ function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps)
           <select
             value={selectedDogId}
             onChange={e => setSelectedDogId(e.target.value)}
-            className="flex-1 min-w-[120px] rounded-xl border border-[color:var(--color-bone)] bg-white px-2 py-1.5 text-xs text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+            className="flex-1 min-w-[120px] rounded-xl border border-[color:var(--color-bone)] bg-white px-2 py-1.5 text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
           >
             {myDogs.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
@@ -359,7 +407,7 @@ function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps)
         <select
           value={kind}
           onChange={e => setKind(e.target.value)}
-          className="flex-1 min-w-[120px] rounded-xl border border-[color:var(--color-bone)] bg-white px-2 py-1.5 text-xs text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+          className="flex-1 min-w-[120px] rounded-xl border border-[color:var(--color-bone)] bg-white px-2 py-1.5 text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
         >
           {Object.entries(REPORT_KINDS_SIMPLE).map(([v, l]) => (
             <option key={v} value={v}>{l}</option>
@@ -371,7 +419,7 @@ function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps)
         value={note}
         onChange={e => setNote(e.target.value.slice(0, 200))}
         placeholder="Note (optional)"
-        className="w-full rounded-xl border border-[color:var(--color-bone)] bg-white px-3 py-1.5 text-xs text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+        className="w-full rounded-xl border border-[color:var(--color-bone)] bg-white px-3 py-1.5 text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
       />
       {error && <p className="text-[10px] text-red-500">{error}</p>}
       <div className="flex gap-2">
@@ -521,6 +569,7 @@ function ParkDetailPage() {
                 {park.notes}
               </p>
             )}
+            <FeatureBadges featuresJson={park.features} />
           </div>
           <div className="flex flex-col items-end gap-2 shrink-0">
             <Link
@@ -540,6 +589,21 @@ function ParkDetailPage() {
             </button>
           </div>
         </div>
+
+        {/* Google Maps Embed — rendered when bark-park-researcher has populated google_maps_url */}
+        {park.google_maps_url && (
+          <div className="mt-4 rounded-2xl overflow-hidden border border-[color:var(--color-bone)]">
+            <iframe
+              src={park.google_maps_url}
+              width="100%"
+              height="320"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              title={`Map of ${park.name}`}
+              className="block"
+            />
+          </div>
+        )}
       </div>
 
       {/* ── Heatmap ── */}
