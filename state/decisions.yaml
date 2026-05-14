@@ -223,3 +223,79 @@ decisions:
     canonical_example: web/src/routes/parks/index.tsx
     applies_to:
       - routes/parks/index.tsx (ParkListItem)
+
+  - slug: notification-bell-placement
+    question: Where does the notification bell live in the app shell?
+    options_considered:
+      - sticky top header bar (app-wide)
+      - bottom nav tab
+      - fixed-position floating button top-right
+    chosen: fixed-position-top-right
+    chosen_at: 2026-05-14
+    rationale: >
+      Fixed top-2 right-2 floating button avoids adding a persistent header bar (which
+      conflicts with top-header-scoping:auth-only decision) and avoids crowding the
+      bottom nav (already at 6 items). Amber badge overlays the bell icon. Hides on
+      unauthenticated routes. Clears badge locally on /notifications navigate.
+    canonical_example: web/src/routes/__root.tsx (NotificationBell)
+    applies_to:
+      - routes/__root.tsx
+
+  - slug: notification-unread-poll
+    question: How to keep notification unread count fresh?
+    options_considered:
+      - SSE / websocket real-time
+      - polling every 5 minutes
+    chosen: 5-minute-poll
+    chosen_at: 2026-05-14
+    rationale: >
+      Directive specified polling (app-open + every 5 min), not SSE. Simpler infra;
+      acceptable latency for this app. SSE deferred per spec decision.
+    canonical_example: web/src/routes/__root.tsx (useUnreadCount)
+    applies_to:
+      - routes/__root.tsx
+
+  - slug: park-favorites-affordance
+    question: How does a user favorite/unfavorite a park?
+    options_considered:
+      - heart icon
+      - star icon with filled/unfilled state
+    chosen: star-filled-unfilled
+    chosen_at: 2026-05-14
+    rationale: >
+      Directive specified star (⭐). Star icon from lucide-react; filled via
+      fill-amber-400 CSS when favorited. Optimistic UI — toggle state immediately,
+      revert on error. Auth-gated (disabled + tooltip for unauthed).
+    canonical_example: web/src/routes/parks/$parkId.tsx (star button)
+    applies_to:
+      - routes/parks/$parkId.tsx
+      - routes/parks/index.tsx
+
+  - slug: parks-favorites-filter
+    question: How does a user filter the parks list to favorites?
+    options_considered:
+      - separate /me/favorites route
+      - toggle at top of parks list (All | Favorites)
+    chosen: toggle-at-top-of-parks-list
+    chosen_at: 2026-05-14
+    rationale: >
+      Directive specified filter toggle at top of Parks index. Only shown to authed users
+      (is_favorited only populated for auth'd). Empty state when no favorites favorited.
+    canonical_example: web/src/routes/parks/index.tsx (filterFavorites state)
+    applies_to:
+      - routes/parks/index.tsx
+
+  - slug: email-settings-location
+    question: Where do email notification opt-out toggles live?
+    options_considered:
+      - in-line in overflow menu
+      - dedicated /me/settings route linked from overflow menu
+    chosen: dedicated-settings-route
+    chosen_at: 2026-05-14
+    rationale: >
+      Toggle controls need space + labels; inline in overflow menu is too cramped.
+      /me/settings is a standard UX pattern. Settings link added to Account overflow menu.
+    canonical_example: web/src/routes/me/settings.tsx
+    applies_to:
+      - routes/me/settings.tsx
+      - routes/__root.tsx (OverflowMenu)
