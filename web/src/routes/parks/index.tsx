@@ -199,6 +199,7 @@ function ReportsPanel({ park, authed, myDogs }: ReportsPanelProps) {
                     <button
                       onClick={() => handleUpvote(r.id)}
                       disabled={upvoting === r.id}
+                      aria-label={upvoting === r.id ? `Upvoting ${kind.label}…` : `Upvote: ${kind.label}`}
                       className="text-[10px] font-semibold text-[color:var(--color-mud)] border border-[color:var(--color-bone)] rounded-full px-2 py-0.5 hover:bg-[color:var(--color-cloud)] transition-colors disabled:opacity-50"
                     >
                       {upvoting === r.id ? '…' : '+1'}
@@ -403,6 +404,7 @@ function CheckinPanel({ park, authed, myDogs }: CheckinPanelProps) {
                   <button
                     onClick={() => handleDepart(c.id)}
                     disabled={departing === c.id}
+                    aria-label={departing === c.id ? `Leaving ${c.dogName}…` : `Leave — ${c.dogName}`}
                     className="shrink-0 text-[10px] font-semibold text-[color:var(--color-mud)] border border-[color:var(--color-bone)] rounded-full px-2 py-0.5 hover:bg-[color:var(--color-cloud)] transition-colors disabled:opacity-50"
                   >
                     {departing === c.id ? '…' : 'Leave'}
@@ -429,6 +431,7 @@ function CheckinPanel({ park, authed, myDogs }: CheckinPanelProps) {
                 key={dog.id}
                 type="button"
                 onClick={() => toggleDog(dog.id)}
+                aria-pressed={selectedDogIds.includes(dog.id)}
                 className={`text-xs rounded-full px-3 py-1 border transition-colors ${
                   selectedDogIds.includes(dog.id)
                     ? 'bg-[color:var(--color-paw)] text-white border-[color:var(--color-paw)]'
@@ -538,6 +541,8 @@ function ParkListItem({ park, authed, myDogs, isExpanded, onToggle }: ParkListIt
         </div>
         <button
           onClick={() => onToggle(park.id)}
+          aria-label={isExpanded ? `Close ${park.name}` : `Check in at ${park.name}`}
+          aria-expanded={isExpanded}
           className="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border border-[color:var(--color-bone)] text-[color:var(--color-bark)] hover:bg-[color:var(--color-cloud)] transition-colors"
         >
           {isExpanded ? 'Close' : 'Check in'}

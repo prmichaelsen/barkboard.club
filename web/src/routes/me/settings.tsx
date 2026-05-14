@@ -98,7 +98,7 @@ function SettingsPage() {
               {/* Bark buddy check-ins */}
               <div className="flex items-center justify-between gap-4 px-4 py-4">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[color:var(--color-bark)]">Bark buddy check-ins</p>
+                  <p id="label-buddy-checkins" className="text-sm font-semibold text-[color:var(--color-bark)]">Bark buddy check-ins</p>
                   <p className="text-xs text-[color:var(--color-mud)] mt-0.5">
                     Email me when bark buddies check in at a park
                   </p>
@@ -106,6 +106,7 @@ function SettingsPage() {
                 <button
                   role="switch"
                   aria-checked={prefs.email_buddy_checkins}
+                  aria-labelledby="label-buddy-checkins"
                   onClick={() => void handleToggle('email_buddy_checkins')}
                   disabled={saving}
                   className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)] focus:ring-offset-2 disabled:opacity-50 ${prefs.email_buddy_checkins ? 'bg-[color:var(--color-paw)]' : 'bg-[color:var(--color-bone)]'}`}
@@ -117,7 +118,7 @@ function SettingsPage() {
               {/* Park conditions */}
               <div className="flex items-center justify-between gap-4 px-4 py-4">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[color:var(--color-bark)]">Park conditions</p>
+                  <p id="label-park-conditions" className="text-sm font-semibold text-[color:var(--color-bark)]">Park conditions</p>
                   <p className="text-xs text-[color:var(--color-mud)] mt-0.5">
                     Email me about conditions at my favorite parks
                   </p>
@@ -125,6 +126,7 @@ function SettingsPage() {
                 <button
                   role="switch"
                   aria-checked={prefs.email_park_conditions}
+                  aria-labelledby="label-park-conditions"
                   onClick={() => void handleToggle('email_park_conditions')}
                   disabled={saving}
                   className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)] focus:ring-offset-2 disabled:opacity-50 ${prefs.email_park_conditions ? 'bg-[color:var(--color-paw)]' : 'bg-[color:var(--color-bone)]'}`}
