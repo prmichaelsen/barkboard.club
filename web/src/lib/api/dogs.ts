@@ -10,13 +10,10 @@
 
 import { z } from 'zod'
 import type { Auth } from '~/lib/auth'
-import { moderateImage, extractPhotoKey } from '~/lib/upload/api/moderate'
 import { computeAchievements } from '~/lib/achievements/compute'
 
 export interface Env {
   BARK_DB: D1Database
-  ANTHROPIC_API_KEY?: string
-  BARK_PHOTOS: R2Bucket
 }
 
 // ─── Zod schemas ────────────────────────────────────────────────────────────
@@ -168,22 +165,6 @@ export async function handleDogsRoute(
 
     const d = parsed.data
 
-    // Moderate photo if updating photo_url (FR12)
-    if (d.photoUrl) {
-      if (!env.ANTHROPIC_API_KEY) return json({ error: 'Image moderation unavailable' }, 503)
-      const photoKey = extractPhotoKey(d.photoUrl)
-      if (!photoKey) return json({ error: 'Invalid photo URL' }, 422)
-      let modResult
-      try {
-        modResult = await moderateImage(photoKey, { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, BARK_PHOTOS: env.BARK_PHOTOS })
-      } catch {
-        return json({ error: 'Image moderation service unavailable, please try again' }, 503)
-      }
-      if (!modResult.safe) {
-        return json({ error: 'Image rejected by content check', reason: modResult.reason }, 422)
-      }
-    }
-
     const now = Date.now()
     // Only update provided fields; COALESCE keeps existing values for nulls.
     // allow_rebarks is a boolean field — only update when explicitly provided.
@@ -237,22 +218,6 @@ export async function handleDogsRoute(
     if (!parsed.success) return json({ error: parsed.error.flatten() }, 400)
 
     const d = parsed.data
-
-    // Moderate photo if provided (FR12)
-    if (d.photoUrl) {
-      if (!env.ANTHROPIC_API_KEY) return json({ error: 'Image moderation unavailable' }, 503)
-      const photoKey = extractPhotoKey(d.photoUrl)
-      if (!photoKey) return json({ error: 'Invalid photo URL' }, 422)
-      let modResult
-      try {
-        modResult = await moderateImage(photoKey, { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, BARK_PHOTOS: env.BARK_PHOTOS })
-      } catch {
-        return json({ error: 'Image moderation service unavailable, please try again' }, 503)
-      }
-      if (!modResult.safe) {
-        return json({ error: 'Image rejected by content check', reason: modResult.reason }, 422)
-      }
-    }
 
     const id = crypto.randomUUID()
     const now = Date.now()

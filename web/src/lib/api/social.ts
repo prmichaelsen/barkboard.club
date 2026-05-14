@@ -10,12 +10,9 @@
 
 import { z } from 'zod'
 import type { Auth } from '~/lib/auth'
-import { moderateImage, extractPhotoKey } from '~/lib/upload/api/moderate'
 
 export interface Env {
   BARK_DB: D1Database
-  ANTHROPIC_API_KEY?: string
-  BARK_PHOTOS: R2Bucket
 }
 
 // ─── Schemas ────────────────────────────────────────────────────────────────
@@ -317,22 +314,6 @@ export async function handleSocialRoute(
       return json({ error: 'This dog does not allow rebarks' }, 403)
     }
 
-    // Moderate photo if provided
-    if (photoUrl) {
-      if (!env.ANTHROPIC_API_KEY) return json({ error: 'Image moderation unavailable' }, 503)
-      const photoKey = extractPhotoKey(photoUrl)
-      if (!photoKey) return json({ error: 'Invalid photo URL' }, 422)
-      let modResult
-      try {
-        modResult = await moderateImage(photoKey, { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, BARK_PHOTOS: env.BARK_PHOTOS })
-      } catch {
-        return json({ error: 'Image moderation service unavailable, please try again' }, 503)
-      }
-      if (!modResult.safe) {
-        return json({ error: 'Image rejected by content check', reason: modResult.reason }, 422)
-      }
-    }
-
     const id = crypto.randomUUID()
     const now = Date.now()
     await db
@@ -373,22 +354,6 @@ export async function handleSocialRoute(
     const mutualSniff = await isMutualSniff(db, dogId, original.dog_id)
     if (!mutualSniff && dogId !== original.dog_id) {
       return json({ error: 'Not found' }, 404)
-    }
-
-    // Moderate photo if provided
-    if (photoUrl) {
-      if (!env.ANTHROPIC_API_KEY) return json({ error: 'Image moderation unavailable' }, 503)
-      const photoKey = extractPhotoKey(photoUrl)
-      if (!photoKey) return json({ error: 'Invalid photo URL' }, 422)
-      let modResult
-      try {
-        modResult = await moderateImage(photoKey, { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, BARK_PHOTOS: env.BARK_PHOTOS })
-      } catch {
-        return json({ error: 'Image moderation service unavailable, please try again' }, 503)
-      }
-      if (!modResult.safe) {
-        return json({ error: 'Image rejected by content check', reason: modResult.reason }, 422)
-      }
     }
 
     const id = crypto.randomUUID()
