@@ -19,6 +19,8 @@ interface QuerySpec {
   first?: Row | null
   /** Array for .all().results. Defaults to []. */
   all?: Row[]
+  /** meta.changes returned by .run(). Defaults to 0 (ignored / no-op INSERT OR IGNORE). Set to 1 to simulate a successful insert. */
+  changes?: number
 }
 
 export interface MockDb {
@@ -64,8 +66,9 @@ export function createMockD1(specs: QuerySpec[]): MockDb {
         },
         async run() {
           calls.push({ sql, args: [...boundArgs] })
+          const spec = matchSpec(specs, sql)
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          return { success: true as const, meta: {} as any }
+          return { success: true as const, meta: { changes: spec?.changes ?? 0 } as any }
         },
       }
       return stmt
