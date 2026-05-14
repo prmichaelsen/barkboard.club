@@ -539,12 +539,13 @@ function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps)
 
 function ParkDetailPage() {
   const { parkId } = Route.useParams()
+  const { initialUser } = Route.useRouteContext()
   const [data, setData] = useState<ParkDetailData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [authed, setAuthed] = useState<boolean | null>(null)
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const [myDogs, setMyDogs] = useState<MyDog[]>([])
+  const [dogsLoading, setDogsLoading] = useState(!!initialUser)
   const [upvoting, setUpvoting] = useState<string | null>(null)
   const [clearing, setClearing] = useState<string | null>(null)
   const [isFavorited, setIsFavorited] = useState<boolean>(false)
@@ -582,21 +583,17 @@ function ParkDetailPage() {
   }
 
   useEffect(() => {
-    // Load session + dogs for report form
-    fetch('/api/auth/get-session')
-      .then(r => r.json() as Promise<{ user?: unknown } | null>)
-      .then(d => {
-        const isAuthed = !!(d && d.user)
-        setAuthed(isAuthed)
-        if (isAuthed) {
-          fetch('/api/dogs')
-            .then(r => r.json() as Promise<MyDog[]>)
-            .then(setMyDogs)
-            .catch(() => {})
-        }
-      })
-      .catch(() => setAuthed(false))
+    // Load dogs for condition report form — skip session call; auth known from context
+    if (initialUser) {
+      setDogsLoading(true)
+      fetch('/api/dogs')
+        .then(r => r.json() as Promise<MyDog[]>)
+        .then(dogs => { setMyDogs(dogs); setDogsLoading(false) })
+        .catch(() => setDogsLoading(false))
+    }
+  }, [parkId, !!initialUser]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
     loadData()
 
     // FR14: 30s poll while focused (per spec recommendation)
@@ -704,9 +701,9 @@ function ParkDetailPage() {
           <div className="shrink-0 flex items-center gap-2">
             <button
               onClick={() => { void handleFavorite() }}
-              disabled={favoriting || !authed}
+              disabled={favoriting || !initialUser}
               aria-label={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
-              title={!authed ? 'Sign in to favorite parks' : undefined}
+              title={!initialUser ? 'Sign in to favorite parks' : undefined}
               className="flex items-center gap-1 px-3 py-2 rounded-full border border-[color:var(--color-bone)] text-[color:var(--color-mud)] hover:text-amber-500 hover:border-amber-300 transition-colors disabled:opacity-40 text-xs font-medium"
             >
               <Star
@@ -865,9 +862,9 @@ function ParkDetailPage() {
               <ReportBadge
                 key={report.id}
                 report={report}
-                onUpvote={authed ? handleUpvote : undefined}
+                onUpvote={initialUser ? handleUpvote : undefined}
                 upvoting={upvoting}
-                onClear={authed ? handleClear : undefined}
+                onClear={initialUser ? handleClear : undefined}
                 clearing={clearing}
               />
             ))}
@@ -880,19 +877,19 @@ function ParkDetailPage() {
           </div>
         )}
 
-        {authed === false && (
+        {!initialUser && (
           <p className="text-xs text-[color:var(--color-mud)]">
             <Link to="/signin" search={{ redirect: undefined }} className="underline hover:text-[color:var(--color-bark)] transition-colors">Sign in</Link>{' '}
             to report a park condition.
           </p>
         )}
-        {authed === true && myDogs.length === 0 && (
+        {!!initialUser && !dogsLoading && myDogs.length === 0 && (
           <p className="text-xs text-[color:var(--color-mud)]">
             <Link to="/me/dogs" className="underline hover:text-[color:var(--color-bark)] transition-colors">Add a dog</Link>{' '}
             to report conditions.
           </p>
         )}
-        {authed === true && myDogs.length > 0 && (
+        {!!initialUser && !dogsLoading && myDogs.length > 0 && (
           <InlineReportForm
             parkId={parkId}
             myDogs={myDogs}
@@ -907,7 +904,7 @@ function ParkDetailPage() {
           Recent activity
         </h2>
 
-        {authed === false && (
+        {!initialUser && (
           <div className="bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl px-5 py-6 text-center">
             <p className="text-sm text-[color:var(--color-mud)] mb-3">
               Sign in to see activity from your sniff friends at this park.
@@ -922,7 +919,7 @@ function ParkDetailPage() {
           </div>
         )}
 
-        {authed === true && recentFeed.length === 0 && (
+        {!!initialUser && recentFeed.length === 0 && (
           <div className="bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl px-5 py-6 text-center">
             <p className="text-sm text-[color:var(--color-mud)]">
               No recent activity from your sniff friends here yet.
@@ -930,7 +927,7 @@ function ParkDetailPage() {
           </div>
         )}
 
-        {authed === true && recentFeed.length > 0 && (
+        {!!initialUser && recentFeed.length > 0 && (
           <div className="bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl px-5 py-2">
             {recentFeed.map(item => (
               <FeedCard key={`${item.type}-${item.id}`} item={item} />

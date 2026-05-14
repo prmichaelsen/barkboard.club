@@ -179,7 +179,7 @@ function BarkBuddySection({ dog }: BarkBuddySectionProps) {
       ) : (
         <div className="space-y-5">
           {actionError && (
-            <p className="text-xs text-red-500">{actionError}</p>
+            <p role="alert" className="text-xs text-red-500">{actionError}</p>
           )}
 
           {/* My Listeners — dogs we granted visibility */}
@@ -666,7 +666,7 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
               </span>
             )}
             {photoUpload.state.status === 'error' && (
-              <span className="text-xs text-red-500">{photoUpload.state.error}</span>
+              <span role="alert" className="text-xs text-red-500">{photoUpload.state.error}</span>
             )}
             <span className="text-xs text-[color:var(--color-mud)] opacity-40 flex-1 text-right">
               {text.length}/1000
@@ -693,6 +693,7 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
 
 function DogProfilePage() {
   const { dogId } = Route.useParams()
+  const { initialUser } = Route.useRouteContext()
   const [dog, setDog] = useState<PublicDog | null>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
@@ -718,22 +719,16 @@ function DogProfilePage() {
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false))
 
-    // Check if viewer owns this dog (best-effort, non-blocking)
-    fetch('/api/auth/get-session')
-      .then(r => r.json() as Promise<{ user?: unknown } | null>)
-      .then(d => {
-        if (d?.user) {
-          return fetch('/api/dogs').then(r => r.json() as Promise<{ id: string }[]>)
-        }
-        return null
-      })
-      .then(dogs => {
-        if (dogs) {
+    // Check if viewer owns this dog (best-effort, non-blocking) — skip session call; auth known from context
+    if (initialUser) {
+      fetch('/api/dogs')
+        .then(r => r.json() as Promise<{ id: string }[]>)
+        .then(dogs => {
           setIsOwner(dogs.some(d => d.id === dogId))
           if (dogs.length > 0) setViewerDogId(dogs[0].id)
-        }
-      })
-      .catch(() => {})
+        })
+        .catch(() => {})
+    }
   }, [dogId])
 
   if (loading) {
