@@ -15,6 +15,7 @@ import { handlePhotosRoute, handlePhotosServeRoute } from '~/lib/api/photos'
 import { handleBarkBuddiesRoute } from '~/lib/api/bark-buddies'
 import { handleSocialRoute } from '~/lib/api/social'
 import { handleAchievementsRoute } from '~/lib/api/achievements'
+import { handleSmoketestRoute } from '~/lib/api/smoketest'
 
 export interface Env {
   BARK_DB: D1Database
@@ -22,6 +23,7 @@ export interface Env {
   BETTER_AUTH_SECRET?: string
   MANDRILL_API_KEY?: string
   ANTHROPIC_API_KEY?: string
+  SMOKETEST_SECRET?: string
 }
 
 declare global {
@@ -120,6 +122,11 @@ export default {
     // Route /api/bark-buddies/* to bark-buddies handler (FR16)
     if (url.pathname.startsWith('/api/bark-buddies')) {
       return handleBarkBuddiesRoute(request, env, auth)
+    }
+
+    // Route /api/_smoketest/* — secret-gated test auth endpoint (no production users affected)
+    if (url.pathname.startsWith('/api/_smoketest')) {
+      return handleSmoketestRoute(request, env)
     }
 
     return serverEntry.fetch(request)
