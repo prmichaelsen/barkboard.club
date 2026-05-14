@@ -592,7 +592,7 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
           {/* Photo preview (done state — above action bar) */}
           {photoUpload.state.status === 'done' && (
             <div className="relative w-24 h-24">
-              <img src={photoUpload.state.photoUrl} alt="Preview" className="w-24 h-24 object-cover rounded-xl border border-[color:var(--color-bone)]" />
+              <img src={photoUpload.state.localUrl ?? photoUpload.state.photoUrl} alt="Preview" className="w-24 h-24 object-cover rounded-xl border border-[color:var(--color-bone)]" />
               <button
                 type="button"
                 aria-label="Remove photo"

@@ -433,9 +433,9 @@ function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps)
               + Add photo evidence (optional)
             </button>
           )}
-          Done={({ photoUrl, onReset }) => (
+          Done={({ photoUrl, localUrl, onReset }) => (
             <div className="relative w-20 h-20">
-              <img src={photoUrl} alt="Evidence" className="w-20 h-20 object-cover rounded-lg border border-[color:var(--color-bone)]" />
+              <img src={localUrl ?? photoUrl} alt="Evidence" className="w-20 h-20 object-cover rounded-lg border border-[color:var(--color-bone)]" />
               <button
                 type="button"
                 aria-label="Remove photo"
