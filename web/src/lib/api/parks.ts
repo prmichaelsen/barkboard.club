@@ -56,7 +56,6 @@ export async function handleParksRoute(
 
     const nowMs = Date.now()
     const twoHoursAgo = nowMs - 2 * 60 * 60 * 1000
-    const nowSec = Math.floor(nowMs / 1000)
 
     // Heatmap: latest active check-in per dog — includes eta_label + arrived_at for split UI
     const activeDogs = await db
@@ -81,6 +80,7 @@ export async function handleParksRoute(
     }
 
     // Active reports: not cleared, not expired — join dogs for reporter_dog_name
+    // Uses lifecycle filter from migration 0012: expires_at nullable for structural conditions
     const activeReports = await db
       .prepare(
         `SELECT r.*, d.name as reporter_dog_name
@@ -88,10 +88,10 @@ export async function handleParksRoute(
          JOIN dogs d ON r.reporter_dog_id = d.id
          WHERE r.park_id = ?
            AND r.cleared_at IS NULL
-           AND (r.expires_at / 1000) > ?
+           AND (r.expires_at IS NULL OR r.expires_at > ?)
          ORDER BY r.upvotes DESC, r.created_at DESC`,
       )
-      .bind(parkId, nowSec)
+      .bind(parkId, nowMs)
       .all()
 
     // Recent feed: last 30 posts + check-ins from friends of viewer's dogs
