@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { relativeTime } from '~/lib/utils/relativeTime'
+import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 
 export const Route = createFileRoute('/')({
   component: Home,
@@ -85,7 +86,7 @@ function BuddyFeed() {
   }, [])
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12">
+    <PrimaryRouteLayout>
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-[color:var(--color-bark)] mb-2">
@@ -121,7 +122,7 @@ function BuddyFeed() {
           Browse parks →
         </Link>
       </div>
-    </div>
+    </PrimaryRouteLayout>
   )
 }
 
@@ -129,7 +130,8 @@ function BuddyFeed() {
 
 function Landing() {
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-16 text-center">
+    <PrimaryRouteLayout>
+      <div className="text-center">
       <p className="text-6xl mb-6" aria-hidden>🐾</p>
       <h1 className="text-4xl sm:text-5xl font-display font-extrabold text-[color:var(--color-bark)] mb-4">
         barkboard
@@ -154,7 +156,8 @@ function Landing() {
         Already have an account?{' '}
         <Link to="/signin" search={{ redirect: undefined }} className="underline">Sign in</Link>
       </p>
-    </div>
+      </div>
+    </PrimaryRouteLayout>
   )
 }
 

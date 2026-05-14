@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import React, { useEffect } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   HeadContent,
   isRedirect,
@@ -7,8 +7,9 @@ import {
   Outlet,
   Scripts,
   createRootRoute,
+  useRouterState,
 } from '@tanstack/react-router'
-import { Home, Trees, Dog, LogIn, HeartHandshake, Trophy } from 'lucide-react'
+import { Home, Trees, Dog, LogIn, HeartHandshake, Trophy, UserCircle2 } from 'lucide-react'
 import { getAuthSession } from '~/lib/auth/server-fn'
 import appCss from '~/index.css?url'
 
@@ -26,6 +27,55 @@ function NotFound() {
 
 const TAB_BASE_CLS = 'flex flex-col items-center gap-0.5 text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)] transition-colors px-2 py-1 min-w-0'
 const TAB_ACTIVE_CLS = 'text-[color:var(--color-paw)]'
+
+// ─── OverflowMenu ─────────────────────────────────────────────────────────────
+
+function OverflowMenu() {
+  const [open, setOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  // Close on outside click
+  useEffect(() => {
+    if (!open) return
+    function handleClick(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [open])
+
+  return (
+    <div ref={menuRef} className="relative flex flex-col items-center">
+      <button
+        aria-label="Account menu"
+        aria-expanded={open}
+        onClick={() => setOpen(v => !v)}
+        className={`${TAB_BASE_CLS} ${open ? TAB_ACTIVE_CLS : ''}`}
+      >
+        <UserCircle2 size={20} />
+        <span className="text-[10px] font-medium">Account</span>
+      </button>
+
+      {open && (
+        <div
+          className="absolute bottom-full mb-2 right-0 min-w-[10rem] bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-xl shadow-lg py-1 z-50"
+          role="menu"
+        >
+          <a
+            href="/api/auth/sign-out"
+            role="menuitem"
+            className="block w-full text-left px-4 py-2.5 text-sm text-[color:var(--color-bark)] hover:bg-[color:var(--color-bone)]/40 transition-colors"
+            onClick={() => setOpen(false)}
+          >
+            Sign out
+          </a>
+        </div>
+      )}
+    </div>
+  )
+}
 
 function BottomNav({ user }: { user: unknown | null }) {
   return (
@@ -82,6 +132,7 @@ function BottomNav({ user }: { user: unknown | null }) {
               <Trophy size={20} />
               <span className="text-[10px] font-medium">Achievements</span>
             </Link>
+            <OverflowMenu />
           </>
         ) : (
           <Link
@@ -102,8 +153,15 @@ function BottomNav({ user }: { user: unknown | null }) {
 
 // ─── RootLayout ───────────────────────────────────────────────────────────────
 
+// Auth/pre-auth routes that need the barkboard wordmark header.
+function isAuthRoute(pathname: string): boolean {
+  return pathname.startsWith('/signin') || pathname.startsWith('/sniff/')
+}
+
 function RootLayout() {
   const { initialUser } = Route.useRouteContext()
+  const { location } = useRouterState()
+  const showHeader = isAuthRoute(location.pathname)
 
   // Stale-chunk recovery: after a new deploy, cached HTML references old chunk
   // hashes. When those 404, Vite fires 'vite:preloadError'. Auto-reload fetches
@@ -124,14 +182,16 @@ function RootLayout() {
       >
         Skip to main content
       </a>
-      <header className="sticky top-0 z-50 border-b border-[color:var(--color-bone)] bg-[color:var(--color-cloud)]/95 backdrop-blur-sm">
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 py-4">
-          <Link to="/" className="font-display text-lg font-extrabold tracking-tight flex items-center gap-2">
-            <span className="text-2xl" aria-hidden>🐾</span>
-            <span className="text-[color:var(--color-bark)]">barkboard</span>
-          </Link>
-        </div>
-      </header>
+      {showHeader && (
+        <header className="sticky top-0 z-50 border-b border-[color:var(--color-bone)] bg-[color:var(--color-cloud)]/95 backdrop-blur-sm">
+          <div className="max-w-2xl mx-auto px-4 sm:px-6 py-4">
+            <Link to="/" className="font-display text-lg font-extrabold tracking-tight flex items-center gap-2">
+              <span className="text-2xl" aria-hidden>🐾</span>
+              <span className="text-[color:var(--color-bark)]">barkboard</span>
+            </Link>
+          </div>
+        </header>
+      )}
       <main
         id="main-content"
         className="flex-1"
@@ -179,6 +239,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        {/* Stale-chunk recovery: inline script fires before React hydrates,
+            catching errors that happen during initial module load. */}
+        <script dangerouslySetInnerHTML={{
+          __html: `window.addEventListener('vite:preloadError',function(){window.location.reload()});`
+        }} />
         {children}
         <Scripts />
       </body>

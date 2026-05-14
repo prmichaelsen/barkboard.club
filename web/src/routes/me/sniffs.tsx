@@ -6,6 +6,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { Share2, Copy, Check } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
+import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 
 export const Route = createFileRoute('/me/sniffs')({
   component: SniffsPage,
@@ -138,7 +139,7 @@ function SniffsPage() {
   }, [])
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12">
+    <PrimaryRouteLayout>
       <div className="mb-6">
         <h1 className="text-3xl font-display font-extrabold text-[color:var(--color-bark)]">
           Sniffs
@@ -184,6 +185,6 @@ function SniffsPage() {
           ))}
         </div>
       )}
-    </div>
+    </PrimaryRouteLayout>
   )
 }

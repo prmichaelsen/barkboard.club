@@ -9,6 +9,7 @@ import React, { useState, useEffect } from 'react'
 import { Dog as DogIcon, X, Share2 } from 'lucide-react'
 import { ImageUploader } from '~/lib/upload/ImageUploader'
 import { ConfirmModal } from '~/lib/modal/ConfirmModal'
+import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 
 // ─── Invite/Share panel ────────────────────────────────────────────────────────
 
@@ -354,27 +355,19 @@ function DogsPage() {
   }
 
   return (
-    <div className="max-w-lg mx-auto px-4 sm:px-6 py-12">
+    <PrimaryRouteLayout>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-display font-extrabold text-[color:var(--color-bark)]">
           My dogs
         </h1>
-        <div className="flex items-center gap-3">
-          {!showAdd && !editDog && (
-            <button
-              onClick={() => setShowAdd(true)}
-              className="px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-sm font-semibold hover:opacity-90 transition-opacity"
-            >
-              + Add dog
-            </button>
-          )}
-          <a
-            href="/api/auth/sign-out"
-            className="text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)] transition-colors"
+        {!showAdd && !editDog && (
+          <button
+            onClick={() => setShowAdd(true)}
+            className="px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-sm font-semibold hover:opacity-90 transition-opacity"
           >
-            Sign out
-          </a>
-        </div>
+            + Add dog
+          </button>
+        )}
       </div>
 
       {/* Add form */}
@@ -439,6 +432,6 @@ function DogsPage() {
         confirmTone="danger"
         onConfirm={() => { void doArchive() }}
       />
-    </div>
+    </PrimaryRouteLayout>
   )
 }

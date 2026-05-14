@@ -7,6 +7,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import React from 'react'
 import { Waves, Ban, TriangleAlert, Dog, ThumbsUp, MapPin, Shield } from 'lucide-react'
+import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 
 export const Route = createFileRoute('/parks/')({
   component: ParksPage,
@@ -594,7 +595,7 @@ function ParksPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12">
+    <PrimaryRouteLayout>
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-display font-extrabold text-[color:var(--color-bark)]">
@@ -626,6 +627,6 @@ function ParksPage() {
           ))}
         </ul>
       )}
-    </div>
+    </PrimaryRouteLayout>
   )
 }

@@ -3,9 +3,12 @@
 // `window` at module init time and will crash the CF Worker SSR pass.
 // Use React.lazy(() => import('~/components/parks/ParkMap')) at call sites.
 
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
+import { useEffect, useRef, useState } from 'react'
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
+import type { Map as LeafletMap } from 'leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { X, Expand } from 'lucide-react'
 
 // ─── Custom paw marker icon ───────────────────────────────────────────────────
 // Leaflet's default marker images break under Vite due to asset URL rewriting.
@@ -27,17 +30,157 @@ const PAW_ICON = L.divIcon({
   popupAnchor: [0, -42],
 })
 
+// ─── MapInteractionToggle ─────────────────────────────────────────────────────
+// Inner component that disables/enables Leaflet interactions based on `inline`.
+
+function MapInteractionToggle({ disabled }: { disabled: boolean }) {
+  const map = useMap()
+
+  useEffect(() => {
+    if (disabled) {
+      map.dragging.disable()
+      map.scrollWheelZoom.disable()
+      map.doubleClickZoom.disable()
+      map.touchZoom.disable()
+      map.boxZoom.disable()
+      map.keyboard.disable()
+    } else {
+      map.dragging.enable()
+      map.scrollWheelZoom.enable()
+      map.doubleClickZoom.enable()
+      map.touchZoom.enable()
+      map.boxZoom.enable()
+      map.keyboard.enable()
+    }
+  }, [disabled, map])
+
+  return null
+}
+
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 export interface ParkMapProps {
   lat: number
   lng: number
   name: string
+  /**
+   * When true: map is half-vw square, all interactions disabled, tap opens fullscreen modal.
+   * When false (default): full interactive map.
+   */
+  inline?: boolean
+}
+
+// ─── MapFullscreenModal ───────────────────────────────────────────────────────
+
+function MapFullscreenModal({
+  lat,
+  lng,
+  name,
+  onClose,
+}: {
+  lat: number
+  lng: number
+  name: string
+  onClose: () => void
+}) {
+  // Prevent body scroll while modal is open
+  useEffect(() => {
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = prev }
+  }, [])
+
+  return (
+    <div
+      className="fixed inset-0 z-[200] flex flex-col"
+      style={{ backgroundColor: 'rgba(0,0,0,0.85)' }}
+    >
+      {/* Close bar */}
+      <div className="flex items-center justify-between px-4 py-3 bg-[color:var(--color-cloud)] border-b border-[color:var(--color-bone)]">
+        <p className="text-sm font-semibold text-[color:var(--color-bark)] truncate">{name}</p>
+        <button
+          onClick={onClose}
+          aria-label="Close map"
+          className="text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)] transition-colors"
+        >
+          <X size={20} aria-hidden />
+        </button>
+      </div>
+
+      {/* Full-screen map */}
+      <div className="flex-1">
+        <MapContainer
+          center={[lat, lng]}
+          zoom={16}
+          scrollWheelZoom={true}
+          style={{ height: '100%', width: '100%' }}
+        >
+          <TileLayer
+            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+            attribution='&copy; <a href="https://osm.org/copyright">OpenStreetMap</a>'
+          />
+          <Marker position={[lat, lng]} icon={PAW_ICON}>
+            <Popup>{name}</Popup>
+          </Marker>
+        </MapContainer>
+      </div>
+    </div>
+  )
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function ParkMap({ lat, lng, name }: ParkMapProps) {
+export default function ParkMap({ lat, lng, name, inline = false }: ParkMapProps) {
+  const [fullscreen, setFullscreen] = useState(false)
+  const mapRef = useRef<LeafletMap | null>(null)
+
+  if (inline) {
+    return (
+      <>
+        {/* Half-vw 1:1 read-only inline map with tap-to-fullscreen */}
+        <div
+          className="relative cursor-pointer rounded-xl overflow-hidden border border-[color:var(--color-bone)]"
+          style={{ width: '50vw', aspectRatio: '1 / 1', maxWidth: 280 }}
+          onClick={() => setFullscreen(true)}
+          role="button"
+          aria-label={`Open ${name} map fullscreen`}
+          tabIndex={0}
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') setFullscreen(true) }}
+        >
+          <MapContainer
+            center={[lat, lng]}
+            zoom={15}
+            scrollWheelZoom={false}
+            zoomControl={false}
+            attributionControl={false}
+            ref={mapRef}
+            style={{ height: '100%', width: '100%' }}
+          >
+            <TileLayer
+              url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+            />
+            <Marker position={[lat, lng]} icon={PAW_ICON} />
+            <MapInteractionToggle disabled={true} />
+          </MapContainer>
+
+          {/* Tap-to-expand overlay hint */}
+          <div className="absolute bottom-1.5 right-1.5 bg-white/80 backdrop-blur-sm rounded-full p-1 pointer-events-none">
+            <Expand size={14} className="text-[color:var(--color-mud)]" aria-hidden />
+          </div>
+        </div>
+
+        {fullscreen && (
+          <MapFullscreenModal
+            lat={lat}
+            lng={lng}
+            name={name}
+            onClose={() => setFullscreen(false)}
+          />
+        )}
+      </>
+    )
+  }
+
   return (
     <MapContainer
       center={[lat, lng]}

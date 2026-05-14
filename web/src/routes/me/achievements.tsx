@@ -5,6 +5,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { Flame, MapPin, Moon, Sunrise, Zap, Users, Trophy } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
+import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 
 export const Route = createFileRoute('/me/achievements')({
   component: AchievementsPage,
@@ -92,7 +93,7 @@ function AchievementsPage() {
   const totalAchievements = dogs?.reduce((sum, d) => sum + d.awards.length, 0) ?? 0
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12">
+    <PrimaryRouteLayout>
       <h1 className="text-3xl font-display font-extrabold text-[color:var(--color-bark)] mb-6">
         Achievements
       </h1>
@@ -190,6 +191,6 @@ function AchievementsPage() {
           ))}
         </div>
       )}
-    </div>
+    </PrimaryRouteLayout>
   )
 }

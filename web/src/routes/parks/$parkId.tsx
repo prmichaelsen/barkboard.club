@@ -9,6 +9,7 @@ import { ImageUploader } from '~/lib/upload/ImageUploader'
 import type { IdleSlotProps } from '~/lib/upload/ImageUploader'
 import { relativeTime } from '~/lib/utils/relativeTime'
 import { HEATMAP_HERE_NOW, HEATMAP_ON_THE_WAY, ETA_CHIP_LABELS } from '~/lib/checkin/copy'
+import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 
 const ParkMap = lazy(() => import('~/components/parks/ParkMap'))
 
@@ -566,15 +567,15 @@ function ParkDetailPage() {
 
   if (loading) {
     return (
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12">
+      <PrimaryRouteLayout>
         <div className="text-center py-16 text-[color:var(--color-mud)] text-sm">Loading…</div>
-      </div>
+      </PrimaryRouteLayout>
     )
   }
 
   if (error || !data) {
     return (
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12">
+      <PrimaryRouteLayout>
         <Link
           to="/parks"
           className="inline-flex items-center gap-1.5 text-sm text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)] mb-8 transition-colors"
@@ -582,14 +583,14 @@ function ParkDetailPage() {
           <ArrowLeft size={14} /> Parks
         </Link>
         <p className="text-sm text-red-500">{error ?? 'Unknown error.'}</p>
-      </div>
+      </PrimaryRouteLayout>
     )
   }
 
   const { park, heatmap, activeReports, recentFeed } = data
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12" style={{ paddingBottom: 'max(3rem, env(safe-area-inset-bottom))' }}>
+    <PrimaryRouteLayout>
 
       {/* Back link */}
       <Link
@@ -628,35 +629,36 @@ function ParkDetailPage() {
         </div>
 
         {/* Park map — Leaflet + OSM; lazy-loaded to avoid SSR window crash */}
+        {/* inline=true: half-vw 1:1 read-only, tap opens fullscreen modal */}
         {park.lat != null && park.lng != null && (
-          <div className="mt-4 rounded-2xl overflow-hidden border border-[color:var(--color-bone)]">
+          <div className="mt-4">
             <Suspense fallback={
               <div
-                style={{ height: 320 }}
-                className="bg-[color:var(--color-bone)]/40 animate-pulse flex items-center justify-center"
+                className="rounded-xl bg-[color:var(--color-bone)]/40 animate-pulse flex items-center justify-center border border-[color:var(--color-bone)]"
+                style={{ width: '50vw', maxWidth: 280, aspectRatio: '1 / 1' }}
               >
                 <span className="text-sm text-[color:var(--color-mud)]">Loading map…</span>
               </div>
             }>
-              <ParkMap lat={park.lat} lng={park.lng} name={park.name} />
+              <ParkMap lat={park.lat} lng={park.lng} name={park.name} inline />
             </Suspense>
             {/* "Open in Maps" deep-links — no API key, no quota */}
-            <div className="flex gap-3 px-4 py-3 border-t border-[color:var(--color-bone)] bg-[color:var(--color-cloud)]">
+            <div className="flex gap-4 mt-2">
               <a
                 href={`https://www.google.com/maps/search/?api=1&query=${park.lat},${park.lng}`}
                 target="_blank"
                 rel="noreferrer"
-                className="flex-1 text-center text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)] transition-colors underline"
+                className="text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)] transition-colors underline"
               >
-                Open in Google Maps
+                Google Maps
               </a>
               <a
                 href={`https://maps.apple.com/?q=${encodeURIComponent(park.name)}&ll=${park.lat},${park.lng}`}
                 target="_blank"
                 rel="noreferrer"
-                className="flex-1 text-center text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)] transition-colors underline"
+                className="text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)] transition-colors underline"
               >
-                Open in Apple Maps
+                Apple Maps
               </a>
             </div>
           </div>
@@ -833,6 +835,6 @@ function ParkDetailPage() {
         )}
       </section>
 
-    </div>
+    </PrimaryRouteLayout>
   )
 }
