@@ -9,7 +9,7 @@ import {
   createRootRoute,
   useRouterState,
 } from '@tanstack/react-router'
-import { Home, Trees, Dog, LogIn, HeartHandshake, Trophy, UserCircle2, Bell } from 'lucide-react'
+import { Home, Trees, Dog, LogIn, HeartHandshake, UserCircle2, Bell } from 'lucide-react'
 import { getAuthSession } from '~/lib/auth/server-fn'
 import appCss from '~/index.css?url'
 
@@ -84,6 +84,19 @@ function OverflowMenu() {
           className="absolute bottom-full mb-2 right-0 min-w-[12rem] bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-xl shadow-lg py-1 z-50"
           role="menu"
         >
+          {/* Primary destinations */}
+          <Link
+            to="/me/achievements"
+            role="menuitem"
+            className="block w-full text-left px-4 py-2.5 text-sm text-[color:var(--color-bark)] hover:bg-[color:var(--color-bone)]/40 transition-colors"
+            onClick={() => setOpen(false)}
+          >
+            Achievements
+          </Link>
+
+          {/* Divider */}
+          <div className="my-1 border-t border-[color:var(--color-bone)]" role="separator" />
+
           {/* Account actions */}
           <a
             href="/api/auth/sign-out"
@@ -219,15 +232,6 @@ function BottomNav({ user }: { user: unknown | null }) {
             >
               <Dog size={20} />
               <span className="text-[10px] font-medium">My Dogs</span>
-            </Link>
-            <Link
-              to="/me/achievements"
-              activeOptions={{ exact: false }}
-              className={TAB_BASE_CLS}
-              activeProps={{ className: TAB_ACTIVE_CLS }}
-            >
-              <Trophy size={20} />
-              <span className="text-[10px] font-medium">Achievements</span>
             </Link>
             <OverflowMenu />
           </>
