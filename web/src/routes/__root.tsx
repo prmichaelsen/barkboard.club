@@ -11,6 +11,7 @@ import {
 } from '@tanstack/react-router'
 import { Home, Trees, Dog, LogIn, HeartHandshake, MoreHorizontal, Bell, Copy, Check } from 'lucide-react'
 import { getAuthSession } from '~/lib/auth/server-fn'
+import { getUnreadCount } from '~/lib/notifications/get-unread-count.server-fn'
 import appCss from '~/index.css?url'
 
 function NotFound() {
@@ -24,18 +25,19 @@ function NotFound() {
 }
 
 // ─── useUnreadCount ───────────────────────────────────────────────────────────
+// Initial count comes from the loader (SSR); polling refreshes client-side.
 
-function useUnreadCount(authed: boolean) {
-  const [count, setCount] = React.useState(0)
+function useUnreadCount(authed: boolean, initialCount: number) {
+  const [count, setCount] = React.useState(initialCount)
   React.useEffect(() => {
     if (!authed) return
+    // Poll every 5 minutes — initial load already in count via loader
     const refresh = () => {
       fetch('/api/notifications/unread-count')
         .then(r => r.ok ? r.json() as Promise<{ count: number }> : Promise.resolve({ count: 0 }))
         .then(({ count }) => setCount(count))
         .catch(() => {})
     }
-    refresh()
     const id = setInterval(refresh, 5 * 60_000)
     return () => clearInterval(id)
   }, [authed])
@@ -304,10 +306,10 @@ function isAuthRoute(pathname: string): boolean {
 }
 
 function RootLayout() {
-  const { initialUser } = Route.useRouteContext()
+  const { initialUser, initialUnreadCount } = Route.useRouteContext()
   const { location } = useRouterState()
   const showHeader = isAuthRoute(location.pathname)
-  const unreadCount = useUnreadCount(!!initialUser)
+  const unreadCount = useUnreadCount(!!initialUser, initialUnreadCount)
 
   // Stale-chunk recovery: after a new deploy, cached HTML references old chunk
   // hashes. When those 404, Vite fires 'vite:preloadError'. Auto-reload fetches
@@ -370,10 +372,11 @@ export const Route = createRootRoute({
   beforeLoad: async () => {
     try {
       const user = await getAuthSession()
-      return { initialUser: user }
+      const unreadCount = user ? await getUnreadCount() : 0
+      return { initialUser: user, initialUnreadCount: unreadCount }
     } catch (err) {
       if (isRedirect(err)) throw err
-      return { initialUser: null }
+      return { initialUser: null, initialUnreadCount: 0 }
     }
   },
   notFoundComponent: NotFound,
