@@ -128,8 +128,8 @@ interface DogFormData {
   breed: string
   ageYears: string
   bio: string
-  favoriteStick: string
-  nemesis: string
+  favoriteToy: string
+  favoriteActivity: string
   allowRebarks: boolean
   photoUrl?: string
 }
@@ -140,8 +140,8 @@ function DogForm({ initial, onSave, onCancel, saving }: DogFormProps) {
     breed: initial?.breed ?? '',
     ageYears: initial?.age_years?.toString() ?? '',
     bio: initial?.bio ?? '',
-    favoriteStick: initial?.favorite_stick ?? '',
-    nemesis: initial?.nemesis ?? '',
+    favoriteToy: initial?.favorite_toy ?? '',
+    favoriteActivity: initial?.favorite_activity ?? '',
     allowRebarks: initial?.allow_rebarks !== 0,
     photoUrl: initial?.photo_url ?? undefined,
   })
@@ -199,17 +199,15 @@ function DogForm({ initial, onSave, onCancel, saving }: DogFormProps) {
           placeholder="Chief squirrel investigator and tennis-ball enthusiast."
           value={form.bio} onChange={set('bio')} />
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label htmlFor="dog-stick" className={labelClass}>Favorite stick</label>
-          <input id="dog-stick" className={inputClass} maxLength={80}
-            placeholder="The gnarly oak one" value={form.favoriteStick} onChange={set('favoriteStick')} />
-        </div>
-        <div>
-          <label htmlFor="dog-nemesis" className={labelClass}>Nemesis</label>
-          <input id="dog-nemesis" className={inputClass} maxLength={80}
-            placeholder="Squirrels (all of them)" value={form.nemesis} onChange={set('nemesis')} />
-        </div>
+      <div>
+        <label htmlFor="dog-toy" className={labelClass}>Favorite toy</label>
+        <input id="dog-toy" className={inputClass} maxLength={120}
+          placeholder="My favorite toy is..." value={form.favoriteToy} onChange={set('favoriteToy')} />
+      </div>
+      <div>
+        <label htmlFor="dog-activity" className={labelClass}>Favorite thing to do</label>
+        <input id="dog-activity" className={inputClass} maxLength={120}
+          placeholder="My favorite thing to do is..." value={form.favoriteActivity} onChange={set('favoriteActivity')} />
       </div>
       <div>
         <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -305,8 +303,8 @@ function DogsPage() {
           breed: form.breed || undefined,
           ageYears: form.ageYears ? Number(form.ageYears) : undefined,
           bio: form.bio || undefined,
-          favoriteStick: form.favoriteStick || undefined,
-          nemesis: form.nemesis || undefined,
+          favoriteToy: form.favoriteToy || undefined,
+          favoriteActivity: form.favoriteActivity || undefined,
           allowRebarks: form.allowRebarks,
           photoUrl: form.photoUrl || undefined,
         }),
@@ -329,8 +327,8 @@ function DogsPage() {
           breed: form.breed || undefined,
           ageYears: form.ageYears ? Number(form.ageYears) : undefined,
           bio: form.bio || undefined,
-          favoriteStick: form.favoriteStick || undefined,
-          nemesis: form.nemesis || undefined,
+          favoriteToy: form.favoriteToy || undefined,
+          favoriteActivity: form.favoriteActivity || undefined,
           allowRebarks: form.allowRebarks,
           photoUrl: form.photoUrl || undefined,
         }),
