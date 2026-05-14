@@ -4,6 +4,13 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
+import {
+  ETA_CHIP_LABELS,
+  confirmHereNow,
+  confirmHereNowNoBuddies,
+  confirmOnTheWay,
+  confirmOnTheWayNoBuddies,
+} from '~/lib/checkin/copy'
 
 const CheckInSearchSchema = z.object({
   parkId: z.string().optional(),
@@ -41,16 +48,6 @@ interface ActiveCheckin {
   arrivedAt: number
 }
 
-// ─── Constants ────────────────────────────────────────────────────────────────
-
-const ETA_LABELS: Record<string, string> = {
-  here_now: 'Here now',
-  in_5min: 'In 5 min',
-  in_15min: 'In 15 min',
-  in_30min: 'In 30 min',
-  in_1hour: 'In ~1 hour',
-}
-
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 function CheckInPage() {
@@ -62,10 +59,10 @@ function CheckInPage() {
   const [checkins, setCheckins] = useState<ActiveCheckin[] | null>(null)
   const [loadingCheckins, setLoadingCheckins] = useState(false)
   const [selectedDogIds, setSelectedDogIds] = useState<string[]>([])
-  const [etaLabel, setEtaLabel] = useState('here_now')
   const [vibeNote, setVibeNote] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [confirmMsg, setConfirmMsg] = useState<string | null>(null)
   const [departing, setDeparting] = useState<string | null>(null)
   // FR18: geolocation verification opt-in
   const [verifyLocation, setVerifyLocation] = useState(false)
@@ -123,11 +120,12 @@ function CheckInPage() {
   }
 
   // ── Check in ─────────────────────────────────────────────────────────────────
-  async function handleCheckin(e: React.FormEvent) {
-    e.preventDefault()
+  // Called directly by each ETA chip — eta is the selected label value.
+  async function handleCheckin(eta: string) {
     if (selectedDogIds.length === 0 || !selectedParkId) return
     setSubmitting(true)
     setSubmitError(null)
+    setConfirmMsg(null)
 
     // FR18: optionally collect geolocation before submit (never blocks check-in)
     let reportedLat: number | undefined
@@ -157,7 +155,7 @@ function CheckInPage() {
         body: JSON.stringify({
           parkId: selectedParkId,
           dogIds: selectedDogIds,
-          etaLabel,
+          etaLabel: eta,
           vibeNote: vibeNote.trim() || undefined,
           ...(reportedLat != null && reportedLng != null
             ? { reportedLat, reportedLng }
@@ -173,6 +171,17 @@ function CheckInPage() {
         r => r.json() as Promise<ActiveCheckin[]>,
       )
       setCheckins(updated)
+
+      // Post-action confirmation — pick copy by ETA and buddy presence
+      const hasBuddies = updated.some(c => !myDogs.some(d => d.id === c.dogId))
+      const dogName = myDogs.find(d => d.id === selectedDogIds[0])?.name ?? 'Your dog'
+      const park = parks.find(p => p.id === selectedParkId)
+      const parkName = park?.name ?? 'the park'
+      const msg = eta === 'here_now'
+        ? (hasBuddies ? confirmHereNow(dogName, parkName) : confirmHereNowNoBuddies(dogName, parkName))
+        : (hasBuddies ? confirmOnTheWay(dogName, parkName) : confirmOnTheWayNoBuddies(dogName, parkName))
+      setConfirmMsg(msg)
+
       setSelectedDogIds([])
       setVibeNote('')
       setVerifyLocation(false)
@@ -277,7 +286,7 @@ function CheckInPage() {
                           <span className="text-[color:var(--color-mud)]"> ({c.dogBreed})</span>
                         )}{' '}
                         <span className="text-[color:var(--color-mud)]">
-                          — {ETA_LABELS[c.etaLabel] ?? c.etaLabel}
+                          — {ETA_CHIP_LABELS[c.etaLabel] ?? c.etaLabel}
                         </span>
                         {c.vibeNote && (
                           <span className="text-[color:var(--color-mud)] italic">
@@ -323,14 +332,11 @@ function CheckInPage() {
             </p>
           )}
 
-          {/* Check-in form */}
+          {/* Check-in panel */}
           {authed && availableDogsToCheckIn.length > 0 && (
-            <form
-              onSubmit={handleCheckin}
-              className="space-y-3 border-t border-[color:var(--color-bone)] pt-4"
-            >
+            <div className="space-y-3 border-t border-[color:var(--color-bone)] pt-4">
               <p className="text-[10px] font-semibold text-[color:var(--color-mud)] uppercase tracking-wide">
-                Check in your dogs
+                Coming with
               </p>
 
               {/* Dog picker pills */}
@@ -350,20 +356,6 @@ function CheckInPage() {
                   </button>
                 ))}
               </div>
-
-              {/* ETA selector */}
-              <select
-                aria-label="When are you arriving"
-                value={etaLabel}
-                onChange={e => setEtaLabel(e.target.value)}
-                className="w-full rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-3 py-1.5 text-xs text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
-              >
-                {Object.entries(ETA_LABELS).map(([val, label]) => (
-                  <option key={val} value={val}>
-                    {label}
-                  </option>
-                ))}
-              </select>
 
               {/* Vibe note */}
               <input
@@ -391,6 +383,36 @@ function CheckInPage() {
                   <span className="ml-1 opacity-60">(helps unlock achievements)</span>
                 </span>
               </label>
+
+              {/* ETA chip stack — tapping submits immediately */}
+              <div>
+                <p className="text-[10px] font-semibold text-[color:var(--color-mud)] uppercase tracking-wide mb-1.5">
+                  When?
+                </p>
+                <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap">
+                  {Object.entries(ETA_CHIP_LABELS).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      disabled={submitting || selectedDogIds.length === 0}
+                      onClick={() => { void handleCheckin(val) }}
+                      className="w-full sm:w-auto px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity disabled:opacity-40 text-left sm:text-center"
+                    >
+                      {submitting
+                        ? geoStatus === 'requesting'
+                          ? 'Getting location…'
+                          : 'Checking in…'
+                        : label}
+                    </button>
+                  ))}
+                </div>
+                {selectedDogIds.length === 0 && (
+                  <p className="text-[10px] text-[color:var(--color-mud)] opacity-60 mt-1">
+                    Select a dog above to check in.
+                  </p>
+                )}
+              </div>
+
               {geoStatus === 'denied' && (
                 <p className="text-[10px] text-amber-600">
                   Location access denied — check-in succeeded without verification.
@@ -399,18 +421,13 @@ function CheckInPage() {
 
               {submitError && <p className="text-[10px] text-red-500">{submitError}</p>}
 
-              <button
-                type="submit"
-                disabled={submitting || selectedDogIds.length === 0}
-                className="w-full py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity disabled:opacity-40"
-              >
-                {submitting
-                  ? geoStatus === 'requesting'
-                    ? 'Getting location…'
-                    : 'Checking in…'
-                  : 'Check in'}
-              </button>
-            </form>
+              {/* Post-action confirmation */}
+              {confirmMsg && (
+                <p className="text-xs font-medium text-[color:var(--color-paw)] bg-[color:var(--color-paw)]/5 border border-[color:var(--color-paw)]/20 rounded-xl px-4 py-2.5">
+                  {confirmMsg}
+                </p>
+              )}
+            </div>
           )}
         </>
       )}
