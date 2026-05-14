@@ -1,17 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  /* ─── Greens palette (Earthy · Outdoors · Dog-park-ish · Growth) ─────────── */
+  /* ─── Base palette — brand/palette-candidates/05-final/palette.svg ──────── */
   --color-forest: #2D6A4F;
   --color-trail:  #40916C;
   --color-meadow: #52B788;
   --color-clover: #95D5B2;
-  --color-mist:   #D8F3DC;
-  --color-bark:   #1A3528;
-  --color-cloud:  #F8FFF9;
-  --color-fur:    #FEF3C7;
   --color-sky:    #0EA5E9;
+  --color-bark:   #1A3528;
   --color-amber:  #78350F;
+  --color-mud:    #73867C;
+  --color-fur:    #FEF3C7;
+  --color-bone:   #DDE7E0;
+  --color-cloud:  #F8FFF9;
 
   /* ─── Semantic aliases ──────────────────────────────────────────────────── */
   --color-bg:            var(--color-cloud);
@@ -20,15 +21,12 @@
   --color-primary-hover: var(--color-trail);
   --color-secondary:     var(--color-meadow);
   --color-accent:        var(--color-clover);
-  --color-surface:       var(--color-mist);
-  --color-muted:         color-mix(in srgb, var(--color-bark) 55%, var(--color-cloud));
-  --color-border:        color-mix(in srgb, var(--color-bark) 12%, var(--color-cloud));
+  --color-muted:         var(--color-mud);
+  --color-border:        var(--color-bone);
 
-  /* ─── Legacy aliases (routes use these var names; map to new palette) ───── */
-  --color-paw:   var(--color-forest);
-  --color-mud:   var(--color-muted);
-  --color-bone:  var(--color-border);
-  --color-ink:   var(--color-bark);
+  /* ─── Legacy aliases (components use these; preserved for compat) ───────── */
+  --color-paw: var(--color-forest);
+  --color-ink: var(--color-bark);
 
   /* ─── Typography ─────────────────────────────────────────────────────────── */
   --font-display: "ui-serif", "Georgia", "Times New Roman", serif;
