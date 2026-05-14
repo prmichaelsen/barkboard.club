@@ -35,7 +35,7 @@ Live at: https://barkboard.club (and `bark-worker.michaelsenpatrick.workers.dev`
 
 ## Brand
 
-Palette source: `brand/palette-candidates/01-greens/palette.svg` · Tagline: **Earthy · Outdoors · Dog-park-ish · Growth.**
+Palette source: `brand/palette-candidates/05-final/palette.svg` · Tagline: **Earthy · Outdoors · Dog-park-ish · Growth.**
 
 | Token | Hex | Role |
 |---|---|---|
@@ -43,8 +43,12 @@ Palette source: `brand/palette-candidates/01-greens/palette.svg` · Tagline: **E
 | `--color-trail` | `#40916C` | Primary hover |
 | `--color-meadow` | `#52B788` | Secondary |
 | `--color-clover` | `#95D5B2` | Accent |
-| `--color-mist` | `#D8F3DC` | Surface / subtle background |
+| `--color-sky` | `#0EA5E9` | Tertiary — links/CTAs needing blue separation |
 | `--color-bark` | `#1A3528` | Foreground text |
-| `--color-air` | `#F8FFF9` | Page background |
+| `--color-amber` | `#78350F` | Warm contrast — warnings, destructive callouts |
+| `--color-mud` | `#73867C` | Muted text |
+| `--color-fur` | `#FEF3C7` | Warm surface — cards, tooltips, toast |
+| `--color-bone` | `#DDE7E0` | Borders |
+| `--color-cloud` | `#F8FFF9` | Page background |
 
-Semantic aliases (`--color-bg`, `--color-fg`, `--color-primary`, `--color-surface`, `--color-muted`, `--color-border`) are defined in `src/index.css`. Legacy tokens (`--color-paw`, `--color-mud`, `--color-cloud`, `--color-bone`) alias to the new palette.
+Semantic aliases (`--color-bg`, `--color-fg`, `--color-primary`, `--color-primary-hover`, `--color-secondary`, `--color-accent`, `--color-tertiary`, `--color-muted`, `--color-border`, `--color-surface-warm`, `--color-surface-dark`) are defined in `src/index.css`. Legacy tokens (`--color-paw`, `--color-ink`) alias to forest and bark for backward compat.

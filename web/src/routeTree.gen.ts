@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SigninRouteImport } from './routes/signin'
+import { Route as CheckInRouteImport } from './routes/check-in'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ParksIndexRouteImport } from './routes/parks/index'
 import { Route as SniffTokenRouteImport } from './routes/sniff/$token'
@@ -19,6 +20,11 @@ import { Route as DogsDogIdRouteImport } from './routes/dogs/$dogId'
 const SigninRoute = SigninRouteImport.update({
   id: '/signin',
   path: '/signin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckInRoute = CheckInRouteImport.update({
+  id: '/check-in',
+  path: '/check-in',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -49,6 +55,7 @@ const DogsDogIdRoute = DogsDogIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/check-in': typeof CheckInRoute
   '/signin': typeof SigninRoute
   '/dogs/$dogId': typeof DogsDogIdRoute
   '/me/dogs': typeof MeDogsRoute
@@ -57,6 +64,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/check-in': typeof CheckInRoute
   '/signin': typeof SigninRoute
   '/dogs/$dogId': typeof DogsDogIdRoute
   '/me/dogs': typeof MeDogsRoute
@@ -66,6 +74,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/check-in': typeof CheckInRoute
   '/signin': typeof SigninRoute
   '/dogs/$dogId': typeof DogsDogIdRoute
   '/me/dogs': typeof MeDogsRoute
@@ -76,16 +85,25 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/check-in'
     | '/signin'
     | '/dogs/$dogId'
     | '/me/dogs'
     | '/sniff/$token'
     | '/parks/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/signin' | '/dogs/$dogId' | '/me/dogs' | '/sniff/$token' | '/parks'
+  to:
+    | '/'
+    | '/check-in'
+    | '/signin'
+    | '/dogs/$dogId'
+    | '/me/dogs'
+    | '/sniff/$token'
+    | '/parks'
   id:
     | '__root__'
     | '/'
+    | '/check-in'
     | '/signin'
     | '/dogs/$dogId'
     | '/me/dogs'
@@ -95,6 +113,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CheckInRoute: typeof CheckInRoute
   SigninRoute: typeof SigninRoute
   DogsDogIdRoute: typeof DogsDogIdRoute
   MeDogsRoute: typeof MeDogsRoute
@@ -109,6 +128,13 @@ declare module '@tanstack/react-router' {
       path: '/signin'
       fullPath: '/signin'
       preLoaderRoute: typeof SigninRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/check-in': {
+      id: '/check-in'
+      path: '/check-in'
+      fullPath: '/check-in'
+      preLoaderRoute: typeof CheckInRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -151,6 +177,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CheckInRoute: CheckInRoute,
   SigninRoute: SigninRoute,
   DogsDogIdRoute: DogsDogIdRoute,
   MeDogsRoute: MeDogsRoute,

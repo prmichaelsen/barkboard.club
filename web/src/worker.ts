@@ -12,6 +12,7 @@ import { handleCheckinsRoute } from '~/lib/api/checkins'
 import { handleReportsRoute } from '~/lib/api/reports'
 import { handlePostsRoute } from '~/lib/api/posts'
 import { handlePhotosRoute } from '~/lib/api/photos'
+import { handleBarkBuddiesRoute } from '~/lib/api/bark-buddies'
 
 export interface Env {
   BARK_DB: D1Database
@@ -83,6 +84,11 @@ export default {
     // Route /api/photos/* to photos handler (FR11)
     if (url.pathname.startsWith('/api/photos')) {
       return handlePhotosRoute(request, env, auth)
+    }
+
+    // Route /api/bark-buddies/* to bark-buddies handler (FR16)
+    if (url.pathname.startsWith('/api/bark-buddies')) {
+      return handleBarkBuddiesRoute(request, env, auth)
     }
 
     return serverEntry.fetch(request)

@@ -21,8 +21,11 @@
   --color-primary-hover: var(--color-trail);
   --color-secondary:     var(--color-meadow);
   --color-accent:        var(--color-clover);
+  --color-tertiary:      var(--color-sky);
   --color-muted:         var(--color-mud);
   --color-border:        var(--color-bone);
+  --color-surface-warm:  var(--color-fur);
+  --color-surface-dark:  var(--color-amber);
 
   /* ─── Legacy aliases (components use these; preserved for compat) ───────── */
   --color-paw: var(--color-forest);

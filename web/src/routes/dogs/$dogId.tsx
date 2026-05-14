@@ -1,4 +1,4 @@
-// /dogs/:dogId — Public dog profile (FR4) + bark-board posts (FR10)
+// /dogs/:dogId — Public dog profile (FR4) + bark-board posts (FR10) + bark buddies (FR16)
 // Social attribution is by dog only — no user name or email on this page.
 
 import { createFileRoute, Link } from '@tanstack/react-router'
@@ -41,6 +41,191 @@ function relativeTime(ts: number): string {
   const hrs = Math.floor(mins / 60)
   if (hrs < 24) return `${hrs}h ago`
   return `${Math.floor(hrs / 24)}d ago`
+}
+
+// ─── BarkBuddySection ────────────────────────────────────────────────────────
+
+interface BarkBuddyBroadcastRow {
+  broadcaster_dog_id: string
+  audience_dog_id: string
+  audience_muted: boolean
+  audience_dog_name: string
+  audience_dog_photo_url: string | null
+}
+
+interface BarkBuddyAudienceRow {
+  broadcaster_dog_id: string
+  audience_dog_id: string
+  audience_muted: boolean
+  broadcaster_dog_name: string
+  broadcaster_dog_photo_url: string | null
+}
+
+interface BarkBuddyData {
+  as_broadcaster: BarkBuddyBroadcastRow[]
+  as_audience: BarkBuddyAudienceRow[]
+}
+
+interface BarkBuddySectionProps {
+  dog: PublicDog
+}
+
+function BarkBuddySection({ dog }: BarkBuddySectionProps) {
+  const [data, setData] = useState<BarkBuddyData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [actionError, setActionError] = useState<string | null>(null)
+
+  function loadData() {
+    setLoading(true)
+    fetch('/api/bark-buddies')
+      .then(r => r.json() as Promise<BarkBuddyData>)
+      .then(setData)
+      .catch(() => setData({ as_broadcaster: [], as_audience: [] }))
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(() => { loadData() }, [dog.id])
+
+  // Rows where this dog is the broadcaster (i.e. dogs we're broadcasting to)
+  const broadcastingTo = data?.as_broadcaster.filter(r => r.broadcaster_dog_id === dog.id) ?? []
+  // Rows where this dog is the audience member (i.e. broadcasters who've added us)
+  const addedTo = data?.as_audience.filter(r => r.audience_dog_id === dog.id) ?? []
+
+  async function handleRemove(audienceDogId: string) {
+    setActionError(null)
+    try {
+      const res = await fetch('/api/bark-buddies', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ broadcasterDogId: dog.id, audienceDogId }),
+      })
+      if (!res.ok) {
+        const err = await res.json() as { error: unknown }
+        setActionError(typeof err.error === 'string' ? err.error : 'Remove failed.')
+        return
+      }
+      loadData()
+    } catch {
+      setActionError('Something went wrong.')
+    }
+  }
+
+  async function handleToggleMute(audienceDogId: string, currentlyMuted: boolean) {
+    setActionError(null)
+    try {
+      const res = await fetch('/api/bark-buddies/mute', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ broadcasterDogId: dog.id, audienceDogId, muted: !currentlyMuted }),
+      })
+      if (!res.ok) {
+        const err = await res.json() as { error: unknown }
+        setActionError(typeof err.error === 'string' ? err.error : 'Mute toggle failed.')
+        return
+      }
+      loadData()
+    } catch {
+      setActionError('Something went wrong.')
+    }
+  }
+
+  return (
+    <div className="mt-6">
+      <h2 className="text-base font-display font-bold text-[color:var(--color-bark)] mb-4 flex items-center gap-2">
+        🐾 Bark buddies
+      </h2>
+
+      {loading ? (
+        <p className="text-sm text-[color:var(--color-mud)] text-center py-6">Loading…</p>
+      ) : (
+        <div className="space-y-5">
+          {actionError && (
+            <p className="text-xs text-red-500">{actionError}</p>
+          )}
+
+          {/* Broadcasting to — dogs we granted visibility */}
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-[color:var(--color-mud)] opacity-60 mb-2">
+              Broadcasting to
+            </p>
+            {broadcastingTo.length === 0 ? (
+              <p className="text-sm text-[color:var(--color-mud)] opacity-60 italic">
+                Not broadcasting to anyone yet.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {broadcastingTo.map(row => (
+                  <li
+                    key={row.audience_dog_id}
+                    className="flex items-center gap-3 bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-xl px-3 py-2"
+                  >
+                    <div className="w-6 h-6 rounded-full bg-[color:var(--color-bone)] border border-white shadow overflow-hidden flex items-center justify-center shrink-0">
+                      {row.audience_dog_photo_url
+                        ? <img src={row.audience_dog_photo_url} alt={row.audience_dog_name} className="w-full h-full object-cover" />
+                        : <span className="text-xs" aria-hidden>🐶</span>}
+                    </div>
+                    <span className="text-sm text-[color:var(--color-bark)] flex-1 font-medium">
+                      {row.audience_dog_name}
+                    </span>
+                    <button
+                      onClick={() => handleToggleMute(row.audience_dog_id, row.audience_muted)}
+                      className="text-xs px-2 py-1 rounded-full border border-[color:var(--color-bone)] text-[color:var(--color-mud)] hover:border-[color:var(--color-paw)] hover:text-[color:var(--color-paw)] transition-colors"
+                    >
+                      {row.audience_muted ? 'Unmute' : 'Mute'}
+                    </button>
+                    <button
+                      onClick={() => handleRemove(row.audience_dog_id)}
+                      className="text-xs px-2 py-1 rounded-full border border-[color:var(--color-bone)] text-[color:var(--color-mud)] hover:border-red-400 hover:text-red-500 transition-colors"
+                    >
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {/* TODO: Add "Add to my audience" flow — fetch eligible dogs (mutual sniffs not already in audience)
+                and show a selector. Requires a GET /api/bark-buddies/eligible?broadcasterDogId=XXX endpoint
+                or a sniff-list endpoint to filter candidates client-side. */}
+          </div>
+
+          {/* Added to — broadcasters that include this dog as audience */}
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-[color:var(--color-mud)] opacity-60 mb-2">
+              Added to
+            </p>
+            {addedTo.length === 0 ? (
+              <p className="text-sm text-[color:var(--color-mud)] opacity-60 italic">
+                No one has added {dog.name} as audience yet.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {addedTo.map(row => (
+                  <li
+                    key={row.broadcaster_dog_id}
+                    className="flex items-center gap-3 bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-xl px-3 py-2"
+                  >
+                    <div className="w-6 h-6 rounded-full bg-[color:var(--color-bone)] border border-white shadow overflow-hidden flex items-center justify-center shrink-0">
+                      {row.broadcaster_dog_photo_url
+                        ? <img src={row.broadcaster_dog_photo_url} alt={row.broadcaster_dog_name} className="w-full h-full object-cover" />
+                        : <span className="text-xs" aria-hidden>🐶</span>}
+                    </div>
+                    <span className="text-sm text-[color:var(--color-bark)] flex-1 font-medium">
+                      {row.broadcaster_dog_name}
+                    </span>
+                    {row.audience_muted && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[color:var(--color-bone)] text-[color:var(--color-mud)] opacity-70">
+                        muted
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
 }
 
 // ─── BarkboardSection ────────────────────────────────────────────────────────
@@ -399,6 +584,9 @@ function DogProfilePage() {
 
       {/* Bark-board posts */}
       <BarkboardSection dog={dog} isOwner={isOwner} />
+
+      {/* Bark buddies (FR16) — owner only */}
+      {isOwner && <BarkBuddySection dog={dog} />}
     </div>
   )
 }
