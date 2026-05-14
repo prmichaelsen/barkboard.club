@@ -127,7 +127,7 @@ function ParksPage() {
 
       {/* Add-park form */}
       {showForm && (
-        <div className="bg-white border border-[color:var(--color-bone)] rounded-2xl p-6 mb-8">
+        <div className="bg-[color:var(--color-air)] border border-[color:var(--color-bone)] rounded-2xl p-6 mb-8">
           <h2 className="font-display font-bold text-[color:var(--color-bark)] mb-4">
             Add a park
           </h2>
@@ -224,7 +224,7 @@ function ParksPage() {
           {parks.map(park => (
             <li
               key={park.id}
-              className="bg-white border border-[color:var(--color-bone)] rounded-2xl px-5 py-4"
+              className="bg-[color:var(--color-air)] border border-[color:var(--color-bone)] rounded-2xl px-5 py-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">

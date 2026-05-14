@@ -152,7 +152,7 @@ function SniffPage() {
       </div>
 
       {/* Profile card */}
-      <div className="bg-white border border-[color:var(--color-bone)] rounded-2xl overflow-hidden mb-6">
+      <div className="bg-[color:var(--color-air)] border border-[color:var(--color-bone)] rounded-2xl overflow-hidden mb-6">
         {/* Avatar header */}
         <div className="bg-[color:var(--color-cloud)] px-6 py-8 flex flex-col items-center gap-4">
           <div className="w-24 h-24 rounded-full bg-[color:var(--color-bone)] border-4 border-white shadow flex items-center justify-center overflow-hidden">
@@ -274,7 +274,7 @@ function SniffPage() {
                             ? 'border-[color:var(--color-bone)] opacity-50 cursor-not-allowed'
                             : selectedDogId === d.id
                               ? 'border-[color:var(--color-paw)] bg-[color:var(--color-paw)]/5'
-                              : 'border-[color:var(--color-bone)] bg-white hover:border-[color:var(--color-paw)]/50'
+                              : 'border-[color:var(--color-bone)] bg-[color:var(--color-air)] hover:border-[color:var(--color-paw)]/50'
                         }`}
                       >
                         <input

@@ -71,7 +71,7 @@ function DogProfilePage() {
   return (
     <div className="max-w-lg mx-auto px-4 sm:px-6 py-12">
       {/* Profile card */}
-      <div className="bg-white border border-[color:var(--color-bone)] rounded-2xl overflow-hidden">
+      <div className="bg-[color:var(--color-air)] border border-[color:var(--color-bone)] rounded-2xl overflow-hidden">
         {/* Avatar header */}
         <div className="bg-[color:var(--color-cloud)] px-6 py-8 flex flex-col items-center gap-4">
           <div className="w-24 h-24 rounded-full bg-[color:var(--color-bone)] border-4 border-white shadow flex items-center justify-center overflow-hidden">
