@@ -612,6 +612,7 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
             isOwner={isOwner}
             onDelete={() => handleDelete(post.id)}
             deletingId={deletingId}
+            onAction={loadPosts}
           />
         ))}
       </ul>

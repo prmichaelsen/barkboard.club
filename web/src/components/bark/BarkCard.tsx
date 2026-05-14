@@ -51,9 +51,11 @@ interface BarkCardProps {
   isOwner: boolean
   onDelete?: () => void
   deletingId?: string | null
+  /** Called after a successful yip or rebark so parent can refresh the post list */
+  onAction?: () => void
 }
 
-export function BarkCard({ post, viewerDogId, isOwner, onDelete, deletingId }: BarkCardProps) {
+export function BarkCard({ post, viewerDogId, isOwner, onDelete, deletingId, onAction }: BarkCardProps) {
   const isRebarkKind = post.kind === 'rebark' || post.kind === 'quote_rebark'
   // Pure rebark: kind===rebark and text is empty — skip text block
   const showText = !(post.kind === 'rebark' && !post.text)
@@ -188,7 +190,7 @@ export function BarkCard({ post, viewerDogId, isOwner, onDelete, deletingId }: B
         yipCount={post.yip_count}
         rebarkCount={post.rebark_count}
         allowRebarks={(post.allow_rebarks ?? 1) !== 0}
-        onAction={undefined}
+        onAction={onAction}
       />
     </li>
   )
