@@ -19,6 +19,7 @@ export interface Env {
   BARK_PHOTOS: R2Bucket
   BETTER_AUTH_SECRET?: string
   MANDRILL_API_KEY?: string
+  ANTHROPIC_API_KEY?: string
 }
 
 declare global {

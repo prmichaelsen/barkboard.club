@@ -6,9 +6,11 @@
 
 import { z } from 'zod'
 import type { Auth } from '~/lib/auth'
+import { moderateImage } from '~/lib/moderation/image'
 
 export interface Env {
   BARK_DB: D1Database
+  ANTHROPIC_API_KEY?: string
 }
 
 // ─── Schemas ────────────────────────────────────────────────────────────────
@@ -63,6 +65,20 @@ export async function handlePostsRoute(
       .bind(dogId, userId)
       .first()
     if (!dog) return json({ error: 'Dog not found or not owned by you' }, 403)
+
+    // Moderate photo if provided (FR12)
+    if (photoUrl) {
+      if (!env.ANTHROPIC_API_KEY) return json({ error: 'Image moderation unavailable' }, 503)
+      let modResult
+      try {
+        modResult = await moderateImage(photoUrl, { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY })
+      } catch {
+        return json({ error: 'Image moderation service unavailable, please try again' }, 503)
+      }
+      if (!modResult.safe) {
+        return json({ error: 'Image rejected by content check', reason: modResult.reason }, 422)
+      }
+    }
 
     const id = crypto.randomUUID()
     const now = Date.now()

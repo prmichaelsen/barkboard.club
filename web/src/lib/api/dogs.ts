@@ -10,9 +10,11 @@
 
 import { z } from 'zod'
 import type { Auth } from '~/lib/auth'
+import { moderateImage } from '~/lib/moderation/image'
 
 export interface Env {
   BARK_DB: D1Database
+  ANTHROPIC_API_KEY?: string
 }
 
 // ─── Zod schemas ────────────────────────────────────────────────────────────
@@ -24,6 +26,7 @@ const CreateDogSchema = z.object({
   bio: z.string().max(500).optional(),
   favoriteStick: z.string().max(80).optional(),
   nemesis: z.string().max(80).optional(),
+  photoUrl: z.string().url().optional(),
 })
 
 // ─── Helper ─────────────────────────────────────────────────────────────────
@@ -154,6 +157,21 @@ export async function handleDogsRoute(
     if (!existing) return json({ error: 'Not found' }, 404)
 
     const d = parsed.data
+
+    // Moderate photo if updating photo_url (FR12)
+    if (d.photoUrl) {
+      if (!env.ANTHROPIC_API_KEY) return json({ error: 'Image moderation unavailable' }, 503)
+      let modResult
+      try {
+        modResult = await moderateImage(d.photoUrl, { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY })
+      } catch {
+        return json({ error: 'Image moderation service unavailable, please try again' }, 503)
+      }
+      if (!modResult.safe) {
+        return json({ error: 'Image rejected by content check', reason: modResult.reason }, 422)
+      }
+    }
+
     const now = Date.now()
     // Only update provided fields; COALESCE keeps existing values for nulls
     await db.prepare(`
@@ -164,6 +182,7 @@ export async function handleDogsRoute(
         bio           = COALESCE(?, bio),
         favorite_stick = COALESCE(?, favorite_stick),
         nemesis       = COALESCE(?, nemesis),
+        photo_url     = COALESCE(?, photo_url),
         updated_at    = ?
       WHERE id = ?
     `).bind(
@@ -173,6 +192,7 @@ export async function handleDogsRoute(
       d.bio ?? null,
       d.favoriteStick ?? null,
       d.nemesis ?? null,
+      d.photoUrl ?? null,
       now,
       dogId,
     ).run()
@@ -201,12 +221,27 @@ export async function handleDogsRoute(
     if (!parsed.success) return json({ error: parsed.error.flatten() }, 400)
 
     const d = parsed.data
+
+    // Moderate photo if provided (FR12)
+    if (d.photoUrl) {
+      if (!env.ANTHROPIC_API_KEY) return json({ error: 'Image moderation unavailable' }, 503)
+      let modResult
+      try {
+        modResult = await moderateImage(d.photoUrl, { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY })
+      } catch {
+        return json({ error: 'Image moderation service unavailable, please try again' }, 503)
+      }
+      if (!modResult.safe) {
+        return json({ error: 'Image rejected by content check', reason: modResult.reason }, 422)
+      }
+    }
+
     const id = crypto.randomUUID()
     const now = Date.now()
 
     await db.prepare(`
-      INSERT INTO dogs (id, owner_user_id, name, breed, age_years, bio, favorite_stick, nemesis, archived, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+      INSERT INTO dogs (id, owner_user_id, name, breed, age_years, bio, favorite_stick, nemesis, photo_url, archived, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
     `).bind(
       id,
       userId,
@@ -216,6 +251,7 @@ export async function handleDogsRoute(
       d.bio ?? null,
       d.favoriteStick ?? null,
       d.nemesis ?? null,
+      d.photoUrl ?? null,
       now,
       now,
     ).run()
