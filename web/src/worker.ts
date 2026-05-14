@@ -56,6 +56,17 @@ export default {
       return handleSocialRoute(request, env, auth)
     }
 
+    // Route /api/dogs/:dogId/* sub-routes — must come before dogs catch-all (FR18, FR19, FR10)
+    if (url.pathname.match(/^\/api\/dogs\/[^/]+\/checkins/)) {
+      return handleCheckinsRoute(request, env, auth)
+    }
+    if (url.pathname.match(/^\/api\/dogs\/[^/]+\/achievements/)) {
+      return handleAchievementsRoute(request, env, auth)
+    }
+    if (url.pathname.match(/^\/api\/dogs\/[^/]+\/posts/)) {
+      return handlePostsRoute(request, env, auth)
+    }
+
     // Route /api/dogs/* and /api/invites/* to dogs handler (FR3, FR4, FR6)
     if (url.pathname.startsWith('/api/dogs') || url.pathname.startsWith('/api/invites')) {
       return handleDogsRoute(request, env, auth)
@@ -91,21 +102,8 @@ export default {
       return handleReportsRoute(request, env, auth)
     }
 
-    // Route /api/dogs/:dogId/checkins to checkins handler (FR18 — check-in history)
-    // Must come before dogs catch-all below
-    if (url.pathname.match(/^\/api\/dogs\/[^/]+\/checkins/)) {
-      return handleCheckinsRoute(request, env, auth)
-    }
-
-    // Route /api/dogs/:dogId/achievements to achievements handler (FR19)
-    // Must come before dogs catch-all below
-    if (url.pathname.match(/^\/api\/dogs\/[^/]+\/achievements/)) {
-      return handleAchievementsRoute(request, env, auth)
-    }
-
     // Route /api/posts/* to posts handler (FR10)
-    // Also handles GET /api/dogs/:dogId/posts (dog timeline)
-    if (url.pathname.startsWith('/api/posts') || url.pathname.match(/^\/api\/dogs\/[^/]+\/posts/)) {
+    if (url.pathname.startsWith('/api/posts')) {
       return handlePostsRoute(request, env, auth)
     }
 
