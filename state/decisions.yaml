@@ -402,3 +402,24 @@ decisions:
     canonical_example: web/src/routes/__root.tsx (OverflowMenu useEffect)
     applies_to:
       - any ad-hoc popover/dropdown that doesn't use Radix Dialog
+
+  - slug: fr12-moderation-deferred
+    question: Should photo moderation (moderateImage) be active at MVP?
+    options_considered:
+      - active moderateImage call in upload flow and API handlers
+      - deferred to P1 — images pass through unchanged at MVP
+    chosen: moderation-unwired-at-mvp
+    chosen_at: 2026-05-14
+    blast_radius: all photo-accepting routes (dogs, posts, reports, social)
+    rationale: >
+      ANTHROPIC_API_KEY not provisioned; active moderate() call was blocking all
+      uploads with a 503. FR12 spec: MVP MUST NOT ship NSFW classifier. Unwired
+      from upload flow (useImageUpload.ts) and all API handlers (dogs.ts, posts.ts,
+      reports.ts, social.ts). moderate.ts kept dormant as P1 stub — 1 hook change
+      to reactivate. ANTHROPIC_API_KEY stays commented in wrangler.jsonc.
+    applies_to:
+      - web/src/lib/upload/useImageUpload.ts
+      - web/src/lib/api/dogs.ts
+      - web/src/lib/api/posts.ts
+      - web/src/lib/api/reports.ts
+      - web/src/lib/api/social.ts
