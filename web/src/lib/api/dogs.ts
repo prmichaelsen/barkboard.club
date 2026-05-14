@@ -10,11 +10,13 @@
 
 import { z } from 'zod'
 import type { Auth } from '~/lib/auth'
-import { moderateImage } from '~/lib/upload/api/moderate'
+import { moderateImage, R2_PUBLIC_PREFIX } from '~/lib/upload/api/moderate'
+import { computeAchievements } from '~/lib/achievements/compute'
 
 export interface Env {
   BARK_DB: D1Database
   ANTHROPIC_API_KEY?: string
+  BARK_PHOTOS: R2Bucket
 }
 
 // ─── Zod schemas ────────────────────────────────────────────────────────────
@@ -65,6 +67,13 @@ export async function handleDogsRoute(
       .bind(dogId)
       .first()
     if (!dog) return json({ error: 'Not found' }, 404)
+
+    // FR19: trigger achievement compute on profile load (catches sibling-event awards)
+    // Best-effort — fire and don't await; never blocks the response
+    computeAchievements({ dogId, db }).catch(err => {
+      console.error('[fr19] profile-load computeAchievements error', err)
+    })
+
     return json(dog)
   }
 

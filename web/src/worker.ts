@@ -14,6 +14,7 @@ import { handlePostsRoute } from '~/lib/api/posts'
 import { handlePhotosRoute } from '~/lib/api/photos'
 import { handleBarkBuddiesRoute } from '~/lib/api/bark-buddies'
 import { handleSocialRoute } from '~/lib/api/social'
+import { handleAchievementsRoute } from '~/lib/api/achievements'
 
 export interface Env {
   BARK_DB: D1Database
@@ -94,6 +95,12 @@ export default {
     // Must come before dogs catch-all below
     if (url.pathname.match(/^\/api\/dogs\/[^/]+\/checkins/)) {
       return handleCheckinsRoute(request, env, auth)
+    }
+
+    // Route /api/dogs/:dogId/achievements to achievements handler (FR19)
+    // Must come before dogs catch-all below
+    if (url.pathname.match(/^\/api\/dogs\/[^/]+\/achievements/)) {
+      return handleAchievementsRoute(request, env, auth)
     }
 
     // Route /api/posts/* to posts handler (FR10)
