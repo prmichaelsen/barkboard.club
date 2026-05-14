@@ -1,38 +1,44 @@
-# ShareSniff — canonical share-a-dog widget
+# ShareSniff — canonical share-a-dog component
 
-## Location
+**Location:** `web/src/components/bark/ShareSniff.tsx`
 
-`web/src/components/bark/ShareSniff.tsx`
+**Decision:** `state/decisions.yaml` → `sharesniff-consolidation` (2026-05-14)
 
-## What it is
+## What it does
 
-The single canonical component for sharing a dog profile via invite link + QR code.
-Promotes itself: renders the dog's avatar, a copyable invite URL, and a downloadable QR PNG.
-Fetches the invite token from `/api/dogs/:id/invite` on mount.
+Renders a share panel for a single dog: generates an invite URL via
+`/api/dogs/:id/invite`, displays it with a copy-to-clipboard button,
+and shows a scannable QR code with PNG download.
 
 ## Props
 
 ```ts
 interface ShareSniffProps {
-  dog: ShareSniffDog   // { id, name, breed?, photo_url? }
-  onClose?: () => void // show X close button (inline/overlay usage)
-  showDogHeader?: boolean  // default true; false when parent shows dog identity
+  dog: ShareSniffDog       // { id, name, breed, photo_url }
+  onClose?: () => void     // If provided, renders a close button (panel mode)
+  showDogHeader?: boolean  // If true, renders dog avatar + name header (standalone card mode)
 }
 ```
 
 ## When to use
 
-- Any "share this dog" surface — Sniffs page, My Dogs page, dog profile page
-- Standalone card: omit `onClose`, keep `showDogHeader={true}`
-- Inline panel over content: pass `onClose`, optionally `showDogHeader={false}`
+- Any surface where the user can share a dog's invite link.
+- Pass `showDogHeader={true}` for standalone card contexts (e.g., sniffs page).
+- Pass `onClose` for inline panel contexts (e.g., my dogs page).
 
 ## When NOT to roll a new one
 
-Never build a second ShareSniff variant. Extend this component's props if a new surface
-needs different behavior. A new variant fragments the share UX and duplicates invite-token
-fetching logic.
+Never build a custom share-link widget for a dog — always import the canonical component.
+If the canonical component lacks a feature you need, extend it there.
 
-## Decision record
+## Usage example
 
-`state/decisions.yaml` slug: `sharesniff-consolidation` (2026-05-14)  
-Prior art: `DogInviteCard` (me/sniffs.tsx) and `SharePanel` (me/dogs.tsx) — both replaced.
+```tsx
+import { ShareSniff } from '~/components/bark/ShareSniff'
+
+// Inline panel (my dogs page pattern)
+<ShareSniff dog={dog} onClose={() => setShareOpen(false)} />
+
+// Standalone card (sniffs page pattern)
+<ShareSniff dog={dog} showDogHeader />
+```

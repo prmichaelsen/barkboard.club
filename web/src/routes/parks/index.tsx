@@ -24,6 +24,7 @@ interface Park {
   notes: string | null
   created_at: number
   active_dog_count: number
+  active_report_count: number
 }
 
 interface Dog {
@@ -515,6 +516,11 @@ function ParkListItem({ park, authed, myDogs, isExpanded, onToggle }: ParkListIt
             {park.active_dog_count > 0 && (
               <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold bg-[color:var(--color-paw)]/10 text-[color:var(--color-paw)] rounded-full px-2 py-0.5 border border-[color:var(--color-paw)]/20">
                 {park.active_dog_count} here now
+              </span>
+            )}
+            {park.active_report_count > 0 && (
+              <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold bg-amber-50 text-amber-600 rounded-full px-2 py-0.5 border border-amber-200">
+                {park.active_report_count} condition{park.active_report_count !== 1 ? 's' : ''}
               </span>
             )}
           </div>

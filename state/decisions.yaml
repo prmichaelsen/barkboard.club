@@ -193,3 +193,33 @@ decisions:
     canonical_example: web/src/lib/upload/ImageUploader.tsx
     applies_to:
       - all photo display surfaces
+
+  - slug: conditions-still-here-label
+    question: Should the upvote button on condition badges show a count or a semantic label?
+    options_considered:
+      - count display ("3" or "+1")
+      - CONDITION_STILL_HERE_LABEL with 2s inline confirmation
+    chosen: semantic-label-with-confirmation
+    chosen_at: 2026-05-14
+    rationale: >
+      "Still here?" better communicates the intent than a raw vote count. 2-second inline
+      confirmation ("Thanks — noted" / "Cleared — thanks") provides haptic-style feedback
+      without toast machinery. Count shown only to unauthenticated users as static display.
+    canonical_example: web/src/routes/parks/$parkId.tsx
+    applies_to:
+      - routes/parks/$parkId.tsx (ReportBadge)
+
+  - slug: parks-conditions-count-badge
+    question: Should the parks list surface active condition count per park?
+    options_considered:
+      - no indicator on list (detail-only)
+      - amber badge count on list item
+    chosen: amber-badge-on-list-item
+    chosen_at: 2026-05-14
+    rationale: >
+      Active (not cleared, not expired) report count as amber pill alongside "here now"
+      badge. Computed via API subquery — no extra roundtrip. Lets users scan for
+      problematic parks before drilling in.
+    canonical_example: web/src/routes/parks/index.tsx
+    applies_to:
+      - routes/parks/index.tsx (ParkListItem)

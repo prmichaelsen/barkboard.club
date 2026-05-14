@@ -800,7 +800,7 @@ function ParkDetailPage() {
 
       {/* ── Condition Reports ── */}
       <section className="mb-8">
-        <div className="flex items-center gap-3 mb-4">
+        <div className="flex items-center gap-3 mb-2">
           <h2 className="font-display font-bold text-[color:var(--color-bark)] text-lg">
             Conditions
           </h2>
@@ -810,6 +810,11 @@ function ParkDetailPage() {
             </span>
           )}
         </div>
+        {activeReports.length > 0 && (
+          <p className="text-[11px] text-[color:var(--color-mud)] opacity-60 mb-3">
+            Fades as conditions clear · tap "No longer here" to help
+          </p>
+        )}
 
         {activeReports.length > 0 ? (
           <div className="space-y-2 mb-4">

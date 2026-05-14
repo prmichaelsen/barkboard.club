@@ -32,16 +32,21 @@ export async function handleParksRoute(
 
   // GET /api/parks — public, returns all parks ordered by name with active dog count
   if (request.method === 'GET' && path === '/api/parks') {
-    const cutoff = Date.now() - 2 * 60 * 60 * 1000
+    const nowMs = Date.now()
+    const cutoff = nowMs - 2 * 60 * 60 * 1000
     const result = await db
       .prepare(
         `SELECT p.id, p.name, p.address_text, p.lat, p.lng, p.notes, p.created_at,
           (SELECT COUNT(DISTINCT c.dog_id) FROM checkins c
            WHERE c.park_id = p.id AND c.departed_at IS NULL
-           AND c.arrived_at > ?) as active_dog_count
+           AND c.arrived_at > ?) as active_dog_count,
+          (SELECT COUNT(*) FROM reports r
+           WHERE r.park_id = p.id
+             AND r.cleared_at IS NULL
+             AND (r.expires_at IS NULL OR r.expires_at > ?)) as active_report_count
          FROM parks p ORDER BY p.name ASC`,
       )
-      .bind(cutoff)
+      .bind(cutoff, nowMs)
       .all()
     return json(result.results)
   }
