@@ -10,16 +10,31 @@ import { z } from 'zod'
 import type { Env } from '~/worker'
 import type { ModerationStrictness } from '../types'
 
-export const R2_PUBLIC_PREFIX = 'https://pub-bark-photos.r2.dev'
+export const R2_PUBLIC_PREFIX = 'https://barkboard.club/photos'
 
-/** Extract the R2 object key from any supported photo URL format. */
+const SERVE_PATH_SEGMENT = '/api/photos/serve/'
+
+/**
+ * Extracts the R2 object key from a photo URL (handles all formats).
+ * Returns null if the URL doesn't match any known format.
+ */
 export function extractPhotoKey(photoUrl: string): string | null {
-  // New format: https://origin/api/photos/<key>
-  const workerMatch = photoUrl.match(/\/api\/photos\/(.+)$/)
-  if (workerMatch) return workerMatch[1]
-  // Legacy format: https://pub-bark-photos.r2.dev/<key>
+  // New format: relative serve path /api/photos/serve/<key>
+  if (photoUrl.startsWith(SERVE_PATH_SEGMENT)) {
+    return photoUrl.slice(SERVE_PATH_SEGMENT.length)
+  }
+  // Legacy absolute serve URL: https://<any-origin>/api/photos/serve/<key>
+  const serveIdx = photoUrl.indexOf(SERVE_PATH_SEGMENT)
+  if (serveIdx !== -1) {
+    return photoUrl.slice(serveIdx + SERVE_PATH_SEGMENT.length)
+  }
+  // Worker-served top-level URL: https://barkboard.club/photos/<key>
   if (photoUrl.startsWith(R2_PUBLIC_PREFIX + '/')) {
     return photoUrl.slice(R2_PUBLIC_PREFIX.length + 1)
+  }
+  // Legacy R2 public URL: https://pub-bark-photos.r2.dev/<key>
+  if (photoUrl.startsWith('https://pub-bark-photos.r2.dev/')) {
+    return photoUrl.slice('https://pub-bark-photos.r2.dev/'.length)
   }
   return null
 }

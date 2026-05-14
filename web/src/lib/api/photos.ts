@@ -25,6 +25,34 @@ function json(data: unknown, status = 200): Response {
   })
 }
 
+// ─── Public photo serve route ────────────────────────────────────────────────
+
+// Public photo serving — no auth required
+// Called by worker.ts for GET /photos/*
+export async function handlePhotosServeRoute(
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  if (request.method !== 'GET') {
+    return new Response('Method Not Allowed', { status: 405 })
+  }
+  const url = new URL(request.url)
+  // Strip leading '/photos/'
+  const key = url.pathname.replace(/^\/photos\//, '')
+  if (!key) return new Response('Not Found', { status: 404 })
+
+  const obj = await env.BARK_PHOTOS.get(key)
+  if (!obj) return new Response('Not Found', { status: 404 })
+
+  const contentType = obj.httpMetadata?.contentType ?? 'application/octet-stream'
+  return new Response(obj.body, {
+    headers: {
+      'Content-Type': contentType,
+      'Cache-Control': 'public, max-age=31536000, immutable',
+    },
+  })
+}
+
 // ─── Handler ────────────────────────────────────────────────────────────────
 
 export async function handlePhotosRoute(
@@ -35,10 +63,20 @@ export async function handlePhotosRoute(
   const url = new URL(request.url)
   const path = url.pathname
 
-  // GET /api/photos/<key> — serve photo directly from R2, no auth required.
+  // GET /api/photos/serve/:key+ — serve R2 object publicly (FR11)
+  const serveMatch = path.match(/^\/api\/photos\/serve\/(.+)$/)
+  if (request.method === 'GET' && serveMatch) {
+    const key = decodeURIComponent(serveMatch[1])
+    const obj = await env.BARK_PHOTOS.get(key)
+    if (!obj) return json({ error: 'Not found' }, 404)
+    const headers = new Headers()
+    headers.set('Content-Type', obj.httpMetadata?.contentType ?? 'image/jpeg')
+    headers.set('Cache-Control', 'public, max-age=31536000, immutable')
+    return new Response(obj.body, { headers })
+  }
+
+  // GET /api/photos/<key> — legacy serve route (keep for backward compat)
   // Must be checked before upload routes to avoid auth gate on public photo serve.
-  // Upload paths (/api/photos/upload-url, /api/photos/upload/:token) are handled
-  // after auth check below; this serve route only fires for non-upload paths.
   if (request.method === 'GET' && !path.startsWith('/api/photos/upload')) {
     const photoServeMatch = path.match(/^\/api\/photos\/(.+)$/)
     if (photoServeMatch) {
@@ -108,7 +146,7 @@ export async function handlePhotosRoute(
     // Base64-encode for a URL-safe opaque token (no HMAC in MVP — add in P1 security pass)
     const uploadToken = btoa(tokenPayload)
     const uploadUrl = `${url.origin}/api/photos/upload/${encodeURIComponent(uploadToken)}`
-    const photoUrl = `${url.origin}/api/photos/${key}`
+    const photoUrl = `/api/photos/serve/${key}`
 
     return json({ uploadUrl, photoUrl })
   }

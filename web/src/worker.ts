@@ -11,7 +11,7 @@ import { handleSniffRoute } from '~/lib/api/sniff-handler'
 import { handleCheckinsRoute } from '~/lib/api/checkins'
 import { handleReportsRoute } from '~/lib/api/reports'
 import { handlePostsRoute } from '~/lib/api/posts'
-import { handlePhotosRoute } from '~/lib/api/photos'
+import { handlePhotosRoute, handlePhotosServeRoute } from '~/lib/api/photos'
 import { handleBarkBuddiesRoute } from '~/lib/api/bark-buddies'
 import { handleSocialRoute } from '~/lib/api/social'
 import { handleAchievementsRoute } from '~/lib/api/achievements'
@@ -105,6 +105,11 @@ export default {
     // Route /api/posts/* to posts handler (FR10)
     if (url.pathname.startsWith('/api/posts')) {
       return handlePostsRoute(request, env, auth)
+    }
+
+    // Route /photos/* to public photo serving (no auth) — R2 Worker proxy
+    if (url.pathname.startsWith('/photos/') && request.method === 'GET') {
+      return handlePhotosServeRoute(request, env)
     }
 
     // Route /api/photos/* to photos handler (FR11)
