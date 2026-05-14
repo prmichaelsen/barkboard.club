@@ -8,6 +8,7 @@ import { getDogs, type Dog } from '~/lib/dogs/server-fn'
 import React, { useState, useEffect } from 'react'
 import { Dog as DogIcon, X, Share2 } from 'lucide-react'
 import { ImageUploader } from '~/lib/upload/ImageUploader'
+import { ConfirmModal } from '~/lib/modal/ConfirmModal'
 
 // ─── Invite/Share panel ────────────────────────────────────────────────────────
 
@@ -292,6 +293,7 @@ function DogsPage() {
   const [editDog, setEditDog] = useState<Dog | null>(null)
   const [shareDog, setShareDog] = useState<Dog | null>(null)
   const [saving, setSaving] = useState(false)
+  const [archiveTarget, setArchiveTarget] = useState<Dog | null>(null)
 
   async function handleAdd(form: DogFormData) {
     setSaving(true)
@@ -340,9 +342,14 @@ function DogsPage() {
     }
   }
 
-  async function handleArchive(dog: Dog) {
-    if (!confirm(`Archive ${dog.name}? They'll no longer appear in the park or on your profile.`)) return
-    await apiFetch(`/api/dogs/${dog.id}/archive`, { method: 'POST' })
+  function handleArchive(dog: Dog) {
+    setArchiveTarget(dog)
+  }
+
+  async function doArchive() {
+    if (!archiveTarget) return
+    await apiFetch(`/api/dogs/${archiveTarget.id}/archive`, { method: 'POST' })
+    setArchiveTarget(null)
     await router.invalidate()
   }
 
@@ -422,6 +429,16 @@ function DogsPage() {
           )}
         </div>
       )}
+
+      <ConfirmModal
+        open={archiveTarget !== null}
+        onOpenChange={open => { if (!open) setArchiveTarget(null) }}
+        title={`Archive ${archiveTarget?.name ?? 'dog'}?`}
+        body="They'll no longer appear at the park or on your profile. This can be undone by contacting support."
+        confirmLabel="Archive"
+        confirmTone="danger"
+        onConfirm={() => { void doArchive() }}
+      />
     </div>
   )
 }
