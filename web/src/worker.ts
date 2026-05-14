@@ -157,6 +157,19 @@ export default {
       return handleProfileRoute(request, env, auth)
     }
 
+    // Server-side auth guard for /me/* routes — redirects unauthenticated requests
+    // to /signin before SSR runs. TanStack Router's beforeLoad fires client-side
+    // after SSR hydration; this guard ensures Playwright (and real browsers on cold
+    // navigation) receive an HTTP 302 rather than a page render.
+    if (url.pathname.startsWith('/me/') || url.pathname === '/me') {
+      const session = await auth.api.getSession({ headers: request.headers })
+      if (!session?.user) {
+        const signinUrl = new URL('/signin', request.url)
+        signinUrl.searchParams.set('redirect', url.pathname + url.search)
+        return Response.redirect(signinUrl.toString(), 302)
+      }
+    }
+
     return serverEntry.fetch(request)
   },
 }
