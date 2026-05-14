@@ -1,8 +1,11 @@
 // /me/dogs — Manage your dogs (FR3, FR6)
 // Lists all dogs owned by the current user; provides add + edit + archive + share UI.
+// Auth gate: SSR beforeLoad redirects unauthed visitors to /signin — no flash.
+// Data: loader calls getDogs() server fn; mutations refresh via /api/dogs.
 
-import { createFileRoute, useNavigate, Link } from '@tanstack/react-router'
-import React, { useState, useEffect } from 'react'
+import { createFileRoute, redirect, Link } from '@tanstack/react-router'
+import { getDogs, type Dog } from '~/lib/dogs/server-fn'
+import React, { useState } from 'react'
 
 // ─── Invite/Share panel ────────────────────────────────────────────────────────
 
