@@ -16,6 +16,8 @@ import { handleBarkBuddiesRoute } from '~/lib/api/bark-buddies'
 import { handleSocialRoute } from '~/lib/api/social'
 import { handleAchievementsRoute } from '~/lib/api/achievements'
 import { handleSmoketestRoute } from '~/lib/api/smoketest'
+import { handleNotificationsRoute } from '~/lib/api/notifications'
+import { handleParkFavoritesRoute } from '~/lib/api/park-favorites'
 
 export interface Env {
   BARK_DB: D1Database
@@ -84,6 +86,12 @@ export default {
       return handleReportsRoute(request, env, auth)
     }
 
+    // Route /api/parks/:id/favorite — Phase 3 (must come before parks catch-all)
+    if (url.pathname.match(/^\/api\/parks\/[^/]+\/favorite$/) &&
+        ['GET', 'POST', 'DELETE'].includes(request.method)) {
+      return handleParkFavoritesRoute(request, env, auth)
+    }
+
     // Route /api/parks/* to parks handler
     if (url.pathname.startsWith('/api/parks')) {
       return handleParksRoute(request, env, auth)
@@ -127,6 +135,11 @@ export default {
     // Route /api/_smoketest/* — secret-gated test auth endpoint (no production users affected)
     if (url.pathname.startsWith('/api/_smoketest')) {
       return handleSmoketestRoute(request, env)
+    }
+
+    // Route /api/notifications/* — Phase 1
+    if (url.pathname.startsWith('/api/notifications')) {
+      return handleNotificationsRoute(request, env, auth)
     }
 
     return serverEntry.fetch(request)

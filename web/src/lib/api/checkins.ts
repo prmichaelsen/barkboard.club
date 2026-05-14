@@ -10,9 +10,11 @@ import { z } from 'zod'
 import type { Auth } from '~/lib/auth'
 import { computeAchievements } from '~/lib/achievements/compute'
 import { extractExifGpsFromUrl } from '~/lib/upload/api/extract-exif'
+import { notifyBuddyCheckin } from '~/lib/notifications/fanout'
 
 export interface Env {
   BARK_DB: D1Database
+  MANDRILL_API_KEY?: string
 }
 
 // ─── Schemas ────────────────────────────────────────────────────────────────
@@ -128,10 +130,10 @@ export async function handleCheckinsRoute(
     const placeholders = dogIds.map(() => '?').join(',')
     const owned = await db
       .prepare(
-        `SELECT id FROM dogs WHERE id IN (${placeholders}) AND owner_user_id = ? AND archived = 0`,
+        `SELECT id, name FROM dogs WHERE id IN (${placeholders}) AND owner_user_id = ? AND archived = 0`,
       )
       .bind(...dogIds, userId)
-      .all<{ id: string }>()
+      .all<{ id: string; name: string }>()
 
     if (owned.results.length !== dogIds.length) {
       return json({ error: 'One or more dogs not owned by you or do not exist' }, 403)
@@ -139,9 +141,9 @@ export async function handleCheckinsRoute(
 
     // Verify park exists; grab lat/lng for FR18 haversine check
     const park = await db
-      .prepare('SELECT id, lat, lng FROM parks WHERE id = ?')
+      .prepare('SELECT id, name, lat, lng FROM parks WHERE id = ?')
       .bind(parkId)
-      .first<{ id: string; lat: number | null; lng: number | null }>()
+      .first<{ id: string; name: string | null; lat: number | null; lng: number | null }>()
     if (!park) return json({ error: 'Park not found' }, 404)
 
     // ── FR18: compute verification stamp ────────────────────────────────────
@@ -213,6 +215,19 @@ export async function handleCheckinsRoute(
           console.error('[fr19] computeAchievements error', err)
         })
       }
+
+      // Fan-out: notify bark-buddy subscribers (fire-and-forget)
+      const dog = owned.results.find(d => d.id === dogId)
+      notifyBuddyCheckin(env, {
+        checkerUserId: userId,
+        dogId,
+        dogName: dog?.name ?? '',
+        checkinId: id,
+        parkId,
+        parkName: park.name ?? '',
+      }).catch(err => {
+        console.error('[bark][notifications] notifyBuddyCheckin error', err)
+      })
     }
 
     return json(createdCheckins, 201)

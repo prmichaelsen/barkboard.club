@@ -34,6 +34,11 @@ export async function handleParksRoute(
   if (request.method === 'GET' && path === '/api/parks') {
     const nowMs = Date.now()
     const cutoff = nowMs - 2 * 60 * 60 * 1000
+
+    // Check if user is authenticated (for is_favorited)
+    const session = await auth.api.getSession({ headers: request.headers })
+    const authedUserId = session?.user?.id ?? null
+
     const result = await db
       .prepare(
         `SELECT p.id, p.name, p.address_text, p.lat, p.lng, p.notes, p.created_at,
@@ -47,8 +52,20 @@ export async function handleParksRoute(
          FROM parks p ORDER BY p.name ASC`,
       )
       .bind(cutoff, nowMs)
-      .all()
-    return json(result.results)
+      .all<{ id: string; name: string; address_text: string | null; lat: number | null; lng: number | null; notes: string | null; created_at: number; active_dog_count: number; active_report_count: number }>()
+
+    if (!authedUserId) {
+      return json(result.results.map(p => ({ ...p, is_favorited: false })))
+    }
+
+    // Fetch user's favorites in one query
+    const favs = await db
+      .prepare('SELECT park_id FROM user_park_favorites WHERE user_id = ?')
+      .bind(authedUserId)
+      .all<{ park_id: string }>()
+    const favSet = new Set(favs.results.map(f => f.park_id))
+
+    return json(result.results.map(p => ({ ...p, is_favorited: favSet.has(p.id) })))
   }
 
   // GET /api/parks/:parkId — park detail + heatmap + active reports + recent feed (FR8, FR9, FR10)
@@ -180,7 +197,60 @@ export async function handleParksRoute(
       }
     }
 
-    return json({ park, heatmap, activeReports: activeReports.results, recentFeed })
+    // is_favorited for park detail
+    let isFavorited = false
+    if (session?.user) {
+      const favRow = await db
+        .prepare('SELECT 1 FROM user_park_favorites WHERE user_id = ? AND park_id = ?')
+        .bind(session.user.id, parkId)
+        .first()
+      isFavorited = favRow !== null
+    }
+
+    return json({ park: { ...park, is_favorited: isFavorited }, heatmap, activeReports: activeReports.results, recentFeed })
+  }
+
+  // ── Park favorites — auth-gated ─────────────────────────────────────────────
+  const favMatch = path.match(/^\/api\/parks\/([^/]+)\/favorite$/)
+  if (favMatch) {
+    const parkId = favMatch[1]
+    const session2 = await auth.api.getSession({ headers: request.headers })
+    if (!session2?.user) return json({ error: 'Unauthorized' }, 401)
+    const userId = session2.user.id
+
+    // GET — check if favorited
+    if (request.method === 'GET') {
+      const row = await db
+        .prepare('SELECT 1 FROM user_park_favorites WHERE user_id = ? AND park_id = ?')
+        .bind(userId, parkId)
+        .first()
+      return json({ favorited: row !== null })
+    }
+
+    // POST — upsert favorite
+    if (request.method === 'POST') {
+      // Verify park exists
+      const park2 = await db.prepare('SELECT id FROM parks WHERE id = ?').bind(parkId).first()
+      if (!park2) return json({ error: 'Park not found' }, 404)
+
+      await db
+        .prepare(
+          `INSERT OR IGNORE INTO user_park_favorites (user_id, park_id, favorited_at)
+           VALUES (?, ?, ?)`,
+        )
+        .bind(userId, parkId, Math.floor(Date.now() / 1000))
+        .run()
+      return json({ favorited: true })
+    }
+
+    // DELETE — remove favorite
+    if (request.method === 'DELETE') {
+      await db
+        .prepare('DELETE FROM user_park_favorites WHERE user_id = ? AND park_id = ?')
+        .bind(userId, parkId)
+        .run()
+      return json({ favorited: false })
+    }
   }
 
   return json({ error: 'Method not allowed' }, 405)

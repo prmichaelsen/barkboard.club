@@ -9,11 +9,13 @@ import { z } from 'zod'
 import type { Auth } from '~/lib/auth'
 import { extractPhotoKey, moderateImage } from '~/lib/upload/api/moderate'
 import { getConditionConfig } from '~/lib/conditions/registry'
+import { notifyConditionChange } from '~/lib/notifications/fanout'
 
 export interface Env {
   BARK_DB: D1Database
   ANTHROPIC_API_KEY?: string
   BARK_PHOTOS: R2Bucket
+  MANDRILL_API_KEY?: string
 }
 
 // ─── Conditions registry ─────────────────────────────────────────────────────
@@ -230,6 +232,13 @@ export async function handleReportsRoute(
       .run()
 
     const report = await db.prepare('SELECT * FROM reports WHERE id = ?').bind(id).first()
+
+    // Fan-out: notify users who favorited this park (fire-and-forget)
+    const parkRow = await db.prepare('SELECT name FROM parks WHERE id = ?').bind(parkId).first<{ name: string }>()
+    notifyConditionChange(env, { actorUserId: userId, parkId, conditionKind: kind, action: 'added', parkName: parkRow?.name ?? '' }).catch(err => {
+      console.error('[bark][notifications] notifyConditionChange error', err)
+    })
+
     return json(report, 201)
   }
 
@@ -277,7 +286,7 @@ export async function handleReportsRoute(
     const reportId = parkClearMatch[1]
     const report = await db
       .prepare(
-        `SELECT r.id, r.reporter_dog_id, r.expires_at, r.clear_votes, r.cleared_at,
+        `SELECT r.id, r.park_id, r.kind, r.reporter_dog_id, r.expires_at, r.clear_votes, r.cleared_at,
                 d.owner_user_id as reporter_user_id
          FROM reports r
          JOIN dogs d ON r.reporter_dog_id = d.id
@@ -286,6 +295,8 @@ export async function handleReportsRoute(
       .bind(reportId)
       .first<{
         id: string
+        park_id: string
+        kind: string
         reporter_dog_id: string
         expires_at: number | null
         clear_votes: number
@@ -300,11 +311,21 @@ export async function handleReportsRoute(
     const threshold = isTransient ? 1 : 2
     if (isSelfClear) {
       await db.prepare('UPDATE reports SET cleared_at = ?, cleared_by = ? WHERE id = ?').bind(now, userId, reportId).run()
+      // Fan-out: notify park favorites (fire-and-forget)
+      const parkRow2 = await db.prepare('SELECT name FROM parks WHERE id = ?').bind(report.park_id).first<{ name: string }>()
+      notifyConditionChange(env, { actorUserId: userId, parkId: report.park_id, conditionKind: report.kind, action: 'cleared', parkName: parkRow2?.name ?? '' }).catch(err => {
+        console.error('[bark][notifications] notifyConditionChange error', err)
+      })
       return json({ ok: true, cleared: true })
     }
     const newVotes = report.clear_votes + 1
     if (newVotes >= threshold) {
       await db.prepare('UPDATE reports SET cleared_at = ?, cleared_by = ?, clear_votes = ? WHERE id = ?').bind(now, userId, newVotes, reportId).run()
+      // Fan-out: notify park favorites (fire-and-forget)
+      const parkRow2 = await db.prepare('SELECT name FROM parks WHERE id = ?').bind(report.park_id).first<{ name: string }>()
+      notifyConditionChange(env, { actorUserId: userId, parkId: report.park_id, conditionKind: report.kind, action: 'cleared', parkName: parkRow2?.name ?? '' }).catch(err => {
+        console.error('[bark][notifications] notifyConditionChange error', err)
+      })
       return json({ ok: true, cleared: true, clear_votes: newVotes })
     } else {
       await db.prepare('UPDATE reports SET clear_votes = ? WHERE id = ?').bind(newVotes, reportId).run()
@@ -323,7 +344,7 @@ export async function handleReportsRoute(
 
     const report = await db
       .prepare(
-        `SELECT r.id, r.reporter_dog_id, r.expires_at, r.clear_votes, r.cleared_at,
+        `SELECT r.id, r.park_id, r.kind, r.reporter_dog_id, r.expires_at, r.clear_votes, r.cleared_at,
                 d.owner_user_id as reporter_user_id
          FROM reports r
          JOIN dogs d ON r.reporter_dog_id = d.id
@@ -332,6 +353,8 @@ export async function handleReportsRoute(
       .bind(reportId)
       .first<{
         id: string
+        park_id: string
+        kind: string
         reporter_dog_id: string
         expires_at: number | null
         clear_votes: number
@@ -353,6 +376,11 @@ export async function handleReportsRoute(
         .prepare('UPDATE reports SET cleared_at = ?, cleared_by = ? WHERE id = ?')
         .bind(now, userId, reportId)
         .run()
+      // Fan-out: notify park favorites (fire-and-forget)
+      const parkRow3 = await db.prepare('SELECT name FROM parks WHERE id = ?').bind(report.park_id).first<{ name: string }>()
+      notifyConditionChange(env, { actorUserId: userId, parkId: report.park_id, conditionKind: report.kind, action: 'cleared', parkName: parkRow3?.name ?? '' }).catch(err => {
+        console.error('[bark][notifications] notifyConditionChange error', err)
+      })
       return json({ ok: true, cleared: true })
     }
 
@@ -363,6 +391,11 @@ export async function handleReportsRoute(
         .prepare('UPDATE reports SET cleared_at = ?, cleared_by = ?, clear_votes = ? WHERE id = ?')
         .bind(now, userId, newVotes, reportId)
         .run()
+      // Fan-out: notify park favorites (fire-and-forget)
+      const parkRow3 = await db.prepare('SELECT name FROM parks WHERE id = ?').bind(report.park_id).first<{ name: string }>()
+      notifyConditionChange(env, { actorUserId: userId, parkId: report.park_id, conditionKind: report.kind, action: 'cleared', parkName: parkRow3?.name ?? '' }).catch(err => {
+        console.error('[bark][notifications] notifyConditionChange error', err)
+      })
       return json({ ok: true, cleared: true, clear_votes: newVotes })
     } else {
       await db

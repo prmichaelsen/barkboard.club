@@ -4,9 +4,11 @@
 //   GET  /api/sniff/:token/status — check if current user already sniffed the invite dog (auth)
 
 import type { Auth } from '~/lib/auth'
+import { notifySniffReceived } from '~/lib/notifications/fanout'
 
 export interface Env {
   BARK_DB: D1Database
+  MANDRILL_API_KEY?: string
 }
 
 function json(data: unknown, status = 200): Response {
@@ -149,6 +151,11 @@ export async function handleSniffRoute(
       .prepare('UPDATE invites SET used_count = used_count + 1 WHERE token = ?')
       .bind(token)
       .run()
+
+    // Fan-out: notify target dog's owner (fire-and-forget)
+    notifySniffReceived(env, { requesterUserId: userId, targetDogId, fromDogId: requesterDogId }).catch(err => {
+      console.error('[bark][notifications] notifySniffReceived error', err)
+    })
 
     return json({ ok: true, status: 'mutual', alreadySniffed: false }, 201)
   }
