@@ -33,6 +33,6 @@ export const getDogs = createServerFn({ method: 'GET' }).handler(
       )
       .bind(session.user.id)
       .all()
-    return result.results as Dog[]
+    return result.results as unknown as Dog[]
   }
 )

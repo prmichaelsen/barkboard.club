@@ -54,7 +54,7 @@ function RootLayout() {
                 </Link>
               </>
             ) : (
-              <Link to="/signin" className="text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)]">
+              <Link to="/signin" search={{ redirect: undefined }} className="text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)]">
                 Sign in
               </Link>
             )}

@@ -278,7 +278,7 @@ function ReportsPanel({ park, authed, myDogs }: ReportsPanelProps) {
 
       {!authed && (
         <p className="text-xs text-[color:var(--color-mud)]">
-          <Link to="/signin" className="underline text-[color:var(--color-paw)]">Sign in</Link>{' '}
+          <Link to="/signin" search={{ redirect: undefined }} className="underline text-[color:var(--color-paw)]">Sign in</Link>{' '}
           to report conditions.
         </p>
       )}
@@ -487,7 +487,7 @@ function CheckinPanel({ park, authed, myDogs }: CheckinPanelProps) {
 
       {!authed && (
         <p className="text-xs text-[color:var(--color-mud)]">
-          <Link to="/signin" className="underline text-[color:var(--color-paw)]">
+          <Link to="/signin" search={{ redirect: undefined }} className="underline text-[color:var(--color-paw)]">
             Sign in
           </Link>{' '}
           to check in.

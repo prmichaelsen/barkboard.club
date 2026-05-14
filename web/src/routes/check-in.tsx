@@ -213,6 +213,7 @@ function CheckInPage() {
         </p>
         <Link
           to="/signin"
+          search={{ redirect: undefined }}
           className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[color:var(--color-paw)] text-white font-semibold hover:opacity-90 transition-opacity"
         >
           Sign in

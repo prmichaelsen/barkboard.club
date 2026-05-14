@@ -218,6 +218,7 @@ function SniffPage() {
               </p>
               <Link
                 to="/signin"
+                search={{ redirect: undefined }}
                 className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-[color:var(--color-paw)] text-white text-sm font-semibold hover:opacity-90 transition-opacity"
               >
                 🐾 Join barkboard
