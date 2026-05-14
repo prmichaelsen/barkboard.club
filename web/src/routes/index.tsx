@@ -100,10 +100,10 @@ function BuddyFeed() {
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-[color:var(--color-bark)] mb-2">
-          🐾 Bark buddy barkboard
+          🐾 Bark Buddy Barkboard
         </h1>
         <p className="text-sm text-[color:var(--color-mud)]">
-          Check-ins from dogs broadcasting to you
+          Check-ins from your Bark Buddies
         </p>
       </div>
 
@@ -114,7 +114,7 @@ function BuddyFeed() {
         <div className="text-center py-12 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
           <p className="text-3xl mb-3" aria-hidden>🐾</p>
           <p className="text-sm text-[color:var(--color-mud)] max-w-xs mx-auto">
-            No bark buddy activity in the last 48 hours. Add mutual sniffs as your audience from their profile pages.
+            No Bark Buddy activity in the last 48 hours. Sniff a dog at the park to add them as a Bark Buddy.
           </p>
         </div>
       ) : (

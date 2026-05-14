@@ -128,7 +128,7 @@ function BarkBuddySection({ dog }: BarkBuddySectionProps) {
   return (
     <div className="mt-6">
       <h2 className="text-base font-display font-bold text-[color:var(--color-bark)] mb-4 flex items-center gap-2">
-        🐾 Bark buddies
+        🐾 Bark Buddies
       </h2>
 
       {loading ? (
@@ -139,14 +139,14 @@ function BarkBuddySection({ dog }: BarkBuddySectionProps) {
             <p className="text-xs text-red-500">{actionError}</p>
           )}
 
-          {/* Broadcasting to — dogs we granted visibility */}
+          {/* My Listeners — dogs we granted visibility */}
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-[color:var(--color-mud)] opacity-60 mb-2">
-              Broadcasting to
+              My Listeners
             </p>
             {broadcastingTo.length === 0 ? (
               <p className="text-sm text-[color:var(--color-mud)] opacity-60 italic">
-                Not broadcasting to anyone yet.
+                No listeners yet.
               </p>
             ) : (
               <ul className="space-y-2">
@@ -184,14 +184,14 @@ function BarkBuddySection({ dog }: BarkBuddySectionProps) {
                 or a sniff-list endpoint to filter candidates client-side. */}
           </div>
 
-          {/* Added to — broadcasters that include this dog as audience */}
+          {/* Listening To — broadcasters that include this dog as audience */}
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-[color:var(--color-mud)] opacity-60 mb-2">
-              Added to
+              Listening To
             </p>
             {addedTo.length === 0 ? (
               <p className="text-sm text-[color:var(--color-mud)] opacity-60 italic">
-                No one has added {dog.name} as audience yet.
+                {dog.name} isn't listening to anyone yet.
               </p>
             ) : (
               <ul className="space-y-2">
