@@ -95,11 +95,11 @@ export async function handleSniffRoute(
       return json({ error: 'dogId required' }, 400)
     }
 
-    // Verify requester owns the dog
+    // Verify requester owns the dog — also fetch owner_user_id for owner columns
     const requesterDog = await db
-      .prepare('SELECT id, name FROM dogs WHERE id = ? AND owner_user_id = ? AND archived = 0')
+      .prepare('SELECT id, name, owner_user_id FROM dogs WHERE id = ? AND owner_user_id = ? AND archived = 0')
       .bind(requesterDogId, userId)
-      .first<{ id: string; name: string }>()
+      .first<{ id: string; name: string; owner_user_id: string }>()
     if (!requesterDog) return json({ error: 'Dog not found' }, 404)
 
     // Can't sniff yourself
@@ -122,11 +122,26 @@ export async function handleSniffRoute(
       return json({ ok: true, status: existing.status, alreadySniffed: true })
     }
 
+    // Resolve target dog's owner for owner-level columns
+    const targetDog = await db
+      .prepare('SELECT owner_user_id FROM dogs WHERE id = ?')
+      .bind(targetDogId)
+      .first<{ owner_user_id: string }>()
+    const targetOwnerUserId = targetDog?.owner_user_id ?? null
+
+    // owner_a / owner_b follow dog_a / dog_b slot ordering
+    const ownerA = dogA === requesterDogId ? requesterDog.owner_user_id : targetOwnerUserId
+    const ownerB = dogB === requesterDogId ? requesterDog.owner_user_id : targetOwnerUserId
+
     // Create mutual edge (invite-based: sharing the token IS consent)
+    // Populate owner columns so social graph queries can resolve owner-level without joins
     const now = Date.now()
     await db
-      .prepare('INSERT INTO sniffs (dog_a_id, dog_b_id, status, created_at) VALUES (?, ?, ?, ?)')
-      .bind(dogA, dogB, 'mutual', now)
+      .prepare(`
+        INSERT INTO sniffs (dog_a_id, dog_b_id, status, created_at, owner_a_id, owner_b_id)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `)
+      .bind(dogA, dogB, 'mutual', now, ownerA, ownerB)
       .run()
 
     // Increment invite used_count

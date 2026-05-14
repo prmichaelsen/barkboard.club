@@ -55,6 +55,9 @@ export async function handleBarkBuddiesRoute(
     const placeholders = myDogIds.map(() => '?').join(',')
     const cutoff = Date.now() - 48 * 60 * 60 * 1000
 
+    // Owner-scoped fan-out: any check-in by any dog belonging to a broadcaster
+    // owner that this user is subscribed to (via audience_owner_id = userId).
+    // New dogs added to the broadcaster's account automatically appear here.
     const rows = await db
       .prepare(
         `SELECT
@@ -63,19 +66,18 @@ export async function handleBarkBuddiesRoute(
            d.name  AS dog_name,
            d.breed AS dog_breed,
            d.photo_url AS dog_photo_url,
-           p.name  AS park_name,
-           bb.audience_dog_id
+           p.name  AS park_name
          FROM checkins c
          JOIN dogs d ON c.dog_id = d.id
          JOIN parks p ON c.park_id = p.id
-         JOIN bark_buddies bb ON bb.broadcaster_dog_id = c.dog_id
-         WHERE bb.audience_dog_id IN (${placeholders})
+         JOIN bark_buddies bb ON bb.broadcaster_owner_id = d.owner_user_id
+         WHERE bb.audience_owner_id = ?
            AND bb.audience_muted = 0
            AND c.arrived_at > ?
          ORDER BY c.arrived_at DESC
          LIMIT 50`,
       )
-      .bind(...myDogIds, cutoff)
+      .bind(userId, cutoff)
       .all()
 
     return json(rows.results)
@@ -95,6 +97,9 @@ export async function handleBarkBuddiesRoute(
       .first()
     if (!myDog) return json({ error: 'Dog not found or not yours' }, 404)
 
+    // Eligible audience dogs: mutual sniff partners whose OWNER is not already
+    // subscribed at the owner level (broadcaster_owner_id = broadcaster's owner).
+    // This prevents showing dogs from owners already linked.
     const rows = await db
       .prepare(
         `SELECT d.id, d.name, d.photo_url
@@ -106,8 +111,11 @@ export async function handleBarkBuddiesRoute(
          WHERE (s.dog_a_id = ? OR s.dog_b_id = ?)
            AND s.status = 'mutual'
            AND d.archived = 0
-           AND d.id NOT IN (
-             SELECT audience_dog_id FROM bark_buddies WHERE broadcaster_dog_id = ?
+           AND d.owner_user_id NOT IN (
+             SELECT audience_owner_id
+             FROM bark_buddies
+             WHERE broadcaster_dog_id = ?
+               AND audience_owner_id IS NOT NULL
            )`,
       )
       .bind(broadcasterDogId, broadcasterDogId, broadcasterDogId, broadcasterDogId)
@@ -173,18 +181,18 @@ export async function handleBarkBuddiesRoute(
       return json({ error: 'A dog cannot be its own audience' }, 400)
     }
 
-    // Verify ownership
+    // Verify ownership — also fetch owner_user_id for owner-level columns
     const myDog = await db
-      .prepare('SELECT id FROM dogs WHERE id = ? AND owner_user_id = ? AND archived = 0')
+      .prepare('SELECT id, owner_user_id FROM dogs WHERE id = ? AND owner_user_id = ? AND archived = 0')
       .bind(broadcasterDogId, userId)
-      .first()
+      .first<{ id: string; owner_user_id: string }>()
     if (!myDog) return json({ error: 'Broadcaster dog not found or not yours' }, 404)
 
-    // Verify audience dog exists
+    // Verify audience dog exists — also fetch owner_user_id
     const audienceDog = await db
-      .prepare('SELECT id FROM dogs WHERE id = ? AND archived = 0')
+      .prepare('SELECT id, owner_user_id FROM dogs WHERE id = ? AND archived = 0')
       .bind(audienceDogId)
-      .first()
+      .first<{ id: string; owner_user_id: string }>()
     if (!audienceDog) return json({ error: 'Audience dog not found' }, 404)
 
     // Require mutual sniff
@@ -199,15 +207,18 @@ export async function handleBarkBuddiesRoute(
       return json({ error: 'Dogs must be mutual sniffs first' }, 400)
     }
 
-    // Upsert (ignore if already exists)
+    // Upsert — populate owner columns so feed fan-out uses owner-level resolution
     const now = Date.now()
     await db
       .prepare(
-        `INSERT INTO bark_buddies (broadcaster_dog_id, audience_dog_id, created_at)
-         VALUES (?, ?, ?)
-         ON CONFLICT (broadcaster_dog_id, audience_dog_id) DO NOTHING`,
+        `INSERT INTO bark_buddies
+           (broadcaster_dog_id, audience_dog_id, broadcaster_owner_id, audience_owner_id, created_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT (broadcaster_dog_id, audience_dog_id) DO UPDATE SET
+           broadcaster_owner_id = excluded.broadcaster_owner_id,
+           audience_owner_id = excluded.audience_owner_id`,
       )
-      .bind(broadcasterDogId, audienceDogId, now)
+      .bind(broadcasterDogId, audienceDogId, myDog.owner_user_id, audienceDog.owner_user_id, now)
       .run()
 
     return json({ ok: true }, 201)
