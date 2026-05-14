@@ -63,7 +63,7 @@ function BuddyFeed() {
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-[color:var(--color-bark)] mb-2">
-          🐾 Bark buddy feed
+          🐾 Bark buddy barkboard
         </h1>
         <p className="text-sm text-[color:var(--color-mud)]">
           Check-ins from dogs broadcasting to you
