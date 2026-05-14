@@ -60,6 +60,9 @@ function BarkBuddySection({ dog }: BarkBuddySectionProps) {
   const [data, setData] = useState<BarkBuddyData | null>(null)
   const [loading, setLoading] = useState(true)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [showAddListener, setShowAddListener] = useState(false)
+  const [eligible, setEligible] = useState<{ id: string; name: string; photo_url: string | null }[]>([])
+  const [addingId, setAddingId] = useState<string | null>(null)
 
   function loadData() {
     setLoading(true)
@@ -112,6 +115,32 @@ function BarkBuddySection({ dog }: BarkBuddySectionProps) {
       loadData()
     } catch {
       setActionError('Something went wrong.')
+    }
+  }
+
+  async function handleShowAddListener() {
+    setShowAddListener(true)
+    setEligible([])
+    const res = await fetch(`/api/bark-buddies/eligible?broadcasterDogId=${dog.id}`)
+    const data = await res.json() as { eligible: typeof eligible }
+    setEligible(data.eligible)
+  }
+
+  async function handleAddListener(audienceDogId: string) {
+    setAddingId(audienceDogId)
+    const res = await fetch('/api/bark-buddies', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ broadcasterDogId: dog.id, audienceDogId }),
+    })
+    setAddingId(null)
+    if (res.ok) {
+      setShowAddListener(false)
+      setEligible([])
+      loadData()
+    } else {
+      const err = await res.json() as { error: unknown }
+      setActionError(typeof err.error === 'string' ? err.error : 'Add failed.')
     }
   }
 
@@ -169,9 +198,39 @@ function BarkBuddySection({ dog }: BarkBuddySectionProps) {
                 ))}
               </ul>
             )}
-            {/* TODO: Add "Add to my audience" flow — fetch eligible dogs (mutual sniffs not already in audience)
-                and show a selector. Requires a GET /api/bark-buddies/eligible?broadcasterDogId=XXX endpoint
-                or a sniff-list endpoint to filter candidates client-side. */}
+            {/* Add listener */}
+            {!showAddListener ? (
+              <button
+                onClick={handleShowAddListener}
+                className="mt-2 text-xs px-3 py-1.5 rounded-full border border-dashed border-[color:var(--color-bone)] text-[color:var(--color-mud)] hover:border-[color:var(--color-paw)] hover:text-[color:var(--color-paw)] transition-colors"
+              >
+                + Add listener
+              </button>
+            ) : eligible.length === 0 ? (
+              <p className="mt-2 text-sm text-[color:var(--color-mud)] opacity-60 italic">
+                No eligible friends — mutual sniffs only.
+              </p>
+            ) : (
+              <ul className="mt-2 space-y-1">
+                {eligible.map(e => (
+                  <li key={e.id} className="flex items-center gap-2">
+                    <div className="w-5 h-5 rounded-full bg-[color:var(--color-bone)] overflow-hidden flex items-center justify-center shrink-0">
+                      {e.photo_url
+                        ? <img src={e.photo_url} alt={e.name} className="w-full h-full object-cover" />
+                        : <DogSilhouette size={12} aria-hidden />}
+                    </div>
+                    <span className="text-sm text-[color:var(--color-bark)] flex-1">{e.name}</span>
+                    <button
+                      onClick={() => handleAddListener(e.id)}
+                      disabled={addingId === e.id}
+                      className="text-xs px-2 py-1 rounded-full border border-[color:var(--color-bone)] text-[color:var(--color-mud)] hover:border-[color:var(--color-paw)] hover:text-[color:var(--color-paw)] transition-colors disabled:opacity-50"
+                    >
+                      {addingId === e.id ? '…' : 'Add'}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {/* Listening To — broadcasters that include this dog as audience */}

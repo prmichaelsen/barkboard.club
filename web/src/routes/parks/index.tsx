@@ -64,16 +64,6 @@ const REPORT_KINDS: Record<string, { Icon: React.ComponentType<{ size?: number; 
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function PawIcon() {
-  return (
-    <span aria-hidden className="text-[color:var(--color-paw)]">
-      🐾
-    </span>
-  )
-}
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
 function formatTimeRemaining(expiresAt: number): string {
   const ms = expiresAt - Date.now()
   if (ms <= 0) return 'expired'
@@ -608,8 +598,8 @@ function ParksPage() {
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-display font-extrabold text-[color:var(--color-bark)] flex items-center gap-2">
-          <PawIcon /> Parks
+        <h1 className="text-3xl font-display font-extrabold text-[color:var(--color-bark)]">
+          Parks
         </h1>
         <p className="text-sm text-[color:var(--color-mud)] mt-1">
           Dog parks near you. Check in your pup, report conditions, see who's there.

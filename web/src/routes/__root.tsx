@@ -1,63 +1,17 @@
 /// <reference types="vite/client" />
-import React from 'react'
+import React, { useState } from 'react'
 import {
   HeadContent,
   isRedirect,
   Link,
   Outlet,
-  redirect,
   Scripts,
   createRootRoute,
   useRouterState,
 } from '@tanstack/react-router'
-import { MapPin, Home, Dog, Menu } from 'lucide-react'
+import { Home, Trees, Dog, LogIn, Menu, X } from 'lucide-react'
 import { getAuthSession } from '~/lib/auth/server-fn'
 import appCss from '~/index.css?url'
-
-// ─── Bottom tab nav ───────────────────────────────────────────────────────────
-
-function BottomNav({ authed }: { authed: boolean }) {
-  const { location } = useRouterState()
-  const path = location.pathname
-
-  const tabCls = (active: boolean) =>
-    [
-      'flex flex-col items-center gap-0.5 px-5 py-2 text-[11px] font-semibold transition-colors',
-      active
-        ? 'text-[color:var(--color-paw)]'
-        : 'text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)]',
-    ].join(' ')
-
-  return (
-    <nav
-      aria-label="Primary navigation"
-      className="fixed bottom-0 inset-x-0 z-50 bg-[color:var(--color-cloud)]/95 backdrop-blur-sm border-t border-[color:var(--color-bone)]"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-    >
-      <div className="max-w-2xl mx-auto flex items-center justify-around px-2">
-        <Link to="/parks" className={tabCls(path.startsWith('/parks'))}>
-          <MapPin size={20} />
-          Parks
-        </Link>
-        <Link to="/" className={tabCls(path === '/')}>
-          <Home size={20} />
-          Activity
-        </Link>
-        {authed ? (
-          <Link to="/me/dogs" className={tabCls(path.startsWith('/me'))}>
-            <Dog size={20} />
-            My dogs
-          </Link>
-        ) : (
-          <Link to="/signin" search={{ redirect: undefined }} className={tabCls(path === '/signin')}>
-            <Dog size={20} />
-            Sign in
-          </Link>
-        )}
-      </div>
-    </nav>
-  )
-}
 
 function NotFound() {
   return (
@@ -69,12 +23,105 @@ function NotFound() {
   )
 }
 
-function RootLayout() {
-  const { initialUser } = Route.useRouteContext()
-  const authed = !!initialUser
+// ─── BottomNav ────────────────────────────────────────────────────────────────
+
+const TAB_BASE_CLS = 'flex flex-col items-center gap-0.5 text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)] transition-colors px-4 py-1'
+const TAB_ACTIVE_CLS = 'text-[color:var(--color-paw)]'
+
+function BottomNav({ user }: { user: unknown | null }) {
+  const [menuOpen, setMenuOpen] = useState(false)
 
   return (
-    <div className="min-h-screen flex flex-col pb-16">
+    <>
+      {/* Hamburger popover */}
+      {menuOpen && (
+        <div className="fixed inset-0 z-[60]" onClick={() => setMenuOpen(false)}>
+          <div
+            className="absolute bottom-[4.5rem] right-4 bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl shadow-lg py-2 min-w-[160px]"
+            onClick={e => e.stopPropagation()}
+          >
+            {user ? (
+              <a
+                href="/api/auth/sign-out"
+                className="block px-4 py-2.5 text-sm text-[color:var(--color-bark)] hover:bg-[color:var(--color-bone)]/60 rounded-xl mx-1"
+              >
+                Sign out
+              </a>
+            ) : null}
+          </div>
+        </div>
+      )}
+
+      {/* Bottom tab bar */}
+      <nav
+        aria-label="Primary navigation"
+        className="fixed bottom-0 inset-x-0 z-50 border-t border-[color:var(--color-bone)] bg-[color:var(--color-cloud)]/95 backdrop-blur-sm"
+        style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
+      >
+        <div className="max-w-2xl mx-auto flex items-center justify-around px-4 py-2">
+          <Link
+            to="/"
+            activeOptions={{ exact: true }}
+            className={TAB_BASE_CLS}
+            activeProps={{ className: TAB_ACTIVE_CLS }}
+          >
+            <Home size={20} />
+            <span className="text-[10px] font-medium">Feed</span>
+          </Link>
+          <Link
+            to="/parks"
+            activeOptions={{ exact: false }}
+            className={TAB_BASE_CLS}
+            activeProps={{ className: TAB_ACTIVE_CLS }}
+          >
+            <Trees size={20} />
+            <span className="text-[10px] font-medium">Parks</span>
+          </Link>
+          {user ? (
+            <Link
+              to="/me/dogs"
+              activeOptions={{ exact: false }}
+              className={TAB_BASE_CLS}
+              activeProps={{ className: TAB_ACTIVE_CLS }}
+            >
+              <Dog size={20} />
+              <span className="text-[10px] font-medium">My Dogs</span>
+            </Link>
+          ) : (
+            <Link
+              to="/signin"
+              search={{ redirect: undefined }}
+              activeOptions={{ exact: true }}
+              className={TAB_BASE_CLS}
+              activeProps={{ className: TAB_ACTIVE_CLS }}
+            >
+              <LogIn size={20} />
+              <span className="text-[10px] font-medium">Sign in</span>
+            </Link>
+          )}
+          <button
+            aria-label="More options"
+            aria-expanded={menuOpen}
+            aria-haspopup="menu"
+            onClick={() => setMenuOpen(v => !v)}
+            className={`${TAB_BASE_CLS} ${menuOpen ? TAB_ACTIVE_CLS : ''}`}
+          >
+            {menuOpen ? <X size={20} /> : <Menu size={20} />}
+            <span className="text-[10px] font-medium">More</span>
+          </button>
+        </div>
+      </nav>
+    </>
+  )
+}
+
+// ─── RootLayout ───────────────────────────────────────────────────────────────
+
+function RootLayout() {
+  const { initialUser } = Route.useRouteContext()
+
+  return (
+    <div className="min-h-screen flex flex-col">
       {/* Skip nav */}
       <a
         href="#main-content"
@@ -83,29 +130,22 @@ function RootLayout() {
         Skip to main content
       </a>
       <header className="sticky top-0 z-50 border-b border-[color:var(--color-bone)] bg-[color:var(--color-cloud)]/95 backdrop-blur-sm">
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 py-4">
           <Link to="/" className="font-display text-lg font-extrabold tracking-tight flex items-center gap-2">
             <span className="text-2xl" aria-hidden>🐾</span>
             <span className="text-[color:var(--color-bark)]">barkboard</span>
           </Link>
-          {/* Hamburger — placeholder for future overflow items */}
-          <button
-            aria-label="Menu"
-            className="p-2 rounded-lg text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)] hover:bg-[color:var(--color-bone)]/50 transition-colors"
-          >
-            <Menu size={20} />
-          </button>
         </div>
       </header>
-      <main id="main-content" className="flex-1">
+      <main id="main-content" className="flex-1 pb-24">
         <Outlet />
       </main>
-      <footer className="border-t border-[color:var(--color-bone)] mt-8">
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 text-sm text-[color:var(--color-mud)] text-center">
+      <footer className="border-t border-[color:var(--color-bone)]">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 text-sm text-[color:var(--color-mud)] text-center">
           <p>barkboard.club — a dog park for your dog&rsquo;s social life.</p>
         </div>
       </footer>
-      <BottomNav authed={authed} />
+      <BottomNav user={initialUser} />
     </div>
   )
 }
