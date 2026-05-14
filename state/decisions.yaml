@@ -29,15 +29,47 @@ decisions:
       - hamburger sidebar
       - bottom tab bar (5 tabs, no overflow)
       - bottom tab bar + overflow/account menu
-    chosen: bottom-tab-bar-plus-overflow-menu
+    chosen: 4-tabs-plus-overflow
     chosen_at: 2026-05-14
     rationale: >
-      5 primary tabs (Barkboard, Parks, Sniffs, My Dogs, Achievements) + Account
-      overflow button in bottom nav. Account menu hosts sign-out + any non-primary
-      destinations. Standard mobile pattern; overflow avoids crowding primary nav.
+      4 first-class tabs (Barkboard, Parks, Sniffs, My Dogs) + overflow slot.
+      Achievements, Settings, Sign Out, Support, About live in overflow.
+      Correction from originator 2026-05-14: 5 visible tabs cramped; Achievements
+      not first-class enough to hold a permanent tab slot.
     canonical_example: web/src/routes/__root.tsx
     applies_to:
       - all authenticated in-app routes
+
+  - slug: nav-overflow-contents
+    question: What destinations live in the overflow menu vs. bottom tab bar?
+    options_considered:
+      - all destinations in tabs
+      - core destinations in tabs, secondary in overflow
+    chosen: 4-tabs-overflow-for-secondary
+    chosen_at: 2026-05-14
+    rationale: >
+      Bottom tabs: Barkboard, Parks, Sniffs, My Dogs.
+      Overflow: Achievements, Sign Out, Settings, Support, About.
+      Overflow opened by Account (UserCircle2) icon as 5th slot.
+    canonical_example: web/src/routes/__root.tsx (OverflowMenu)
+    applies_to:
+      - routes/__root.tsx
+
+  - slug: ios-input-font-size-compliance
+    question: How to ensure text inputs don't trigger iOS Safari auto-zoom?
+    options_considered:
+      - rely on browser/Tailwind defaults
+      - explicit text-base (16px) on every input/textarea/select
+    chosen: explicit-text-base-on-inputs
+    chosen_at: 2026-05-14
+    rationale: >
+      iOS Safari auto-zooms when a focused input's computed font-size < 16px.
+      Fix: add text-base to every <input>, <textarea>, <select> className (or to
+      shared inputClass variables). Applies app-wide — never use text-sm or text-xs
+      directly on interactive form controls.
+    canonical_example: web/src/routes/me/dogs.tsx (inputClass)
+    applies_to:
+      - all routes with text inputs
 
   - slug: top-header-scoping
     question: Should the barkboard wordmark header show on all routes or only auth/marketing routes?
