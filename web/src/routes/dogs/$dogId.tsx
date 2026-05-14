@@ -3,10 +3,11 @@
 // FR17 adds: social counts (woof/yip/rebark), locked-rebark cards, @mention text.
 
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bone, Camera, Flame, X } from 'lucide-react'
 import { DogSilhouette, Stick } from '~/components/icons'
 import { BarkCard, type SocialPost } from '~/components/bark/BarkCard'
+import { useImageUpload } from '~/lib/upload/useImageUpload'
 
 export const Route = createFileRoute('/dogs/$dogId')({
   component: DogProfilePage,
@@ -224,12 +225,15 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
   const [loadingPosts, setLoadingPosts] = useState(true)
   const [accessDenied, setAccessDenied] = useState(false)
   const [text, setText] = useState('')
-  const [photoFile, setPhotoFile] = useState<File | null>(null)
-  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
+  const [postPhotoUrl, setPostPhotoUrl] = useState<string | null>(null)
+  const postUpload = useImageUpload({
+    kind: 'post',
+    optional: true,
+    onUploaded: ({ photoUrl }) => setPostPhotoUrl(photoUrl),
+  })
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
 
   function loadPosts() {
     setLoadingPosts(true)
@@ -254,47 +258,13 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
     loadPosts()
   }, [dog.id])
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0] ?? null
-    setPhotoFile(file)
-    if (file) {
-      const url = URL.createObjectURL(file)
-      setPhotoPreview(url)
-    } else {
-      setPhotoPreview(null)
-    }
-  }
-
-  async function uploadPhoto(file: File): Promise<string> {
-    // Step 1: get signed upload URL
-    const meta = await fetch('/api/photos/upload-url', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contentType: file.type, sizeBytes: file.size }),
-    })
-    if (!meta.ok) throw new Error('Could not get upload URL')
-    const { uploadUrl, photoUrl } = await meta.json() as { uploadUrl: string; photoUrl: string }
-
-    // Step 2: PUT file to signed URL
-    const upload = await fetch(uploadUrl, {
-      method: 'PUT',
-      headers: { 'Content-Type': file.type },
-      body: file,
-    })
-    if (!upload.ok) throw new Error('Photo upload failed')
-    return photoUrl
-  }
-
   async function handlePost(e: React.FormEvent) {
     e.preventDefault()
     if (!text.trim()) return
     setSubmitting(true)
     setSubmitError(null)
     try {
-      let photoUrl: string | undefined
-      if (photoFile) {
-        photoUrl = await uploadPhoto(photoFile)
-      }
+      const photoUrl = postPhotoUrl ?? undefined
       const res = await fetch('/api/posts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -310,10 +280,9 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
         return
       }
       setText('')
-      setPhotoFile(null)
-      setPhotoPreview(null)
-      if (fileRef.current) fileRef.current.value = ''
       loadPosts()
+      setPostPhotoUrl(null)
+      postUpload.reset()
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Something went wrong.')
     } finally {
@@ -349,30 +318,40 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
             rows={3}
             className="w-full resize-none rounded-xl border border-[color:var(--color-bone)] bg-white px-3 py-2 text-sm text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
           />
-          {/* Photo preview */}
-          {photoPreview && (
+          {/* Photo upload — conditional on upload state */}
+          {postUpload.state.status === 'done' && (
             <div className="relative w-24 h-24">
-              <img src={photoPreview} alt="Preview" className="w-24 h-24 object-cover rounded-xl border border-[color:var(--color-bone)]" />
+              <img src={postUpload.state.photoUrl} alt="Preview" className="w-24 h-24 object-cover rounded-xl border border-[color:var(--color-bone)]" />
               <button
                 type="button"
-                onClick={() => { setPhotoFile(null); setPhotoPreview(null); if (fileRef.current) fileRef.current.value = '' }}
+                onClick={() => { setPostPhotoUrl(null); postUpload.reset() }}
                 className="absolute -top-1.5 -right-1.5 bg-white border border-[color:var(--color-bone)] rounded-full w-5 h-5 flex items-center justify-center text-[color:var(--color-mud)] hover:text-red-500"
               >
                 <X size={10} aria-hidden />
               </button>
             </div>
           )}
+          {postUpload.state.status === 'uploading' && (
+            <div className="text-xs text-[color:var(--color-mud)]">
+              Uploading… {Math.round(postUpload.state.progress * 100)}%
+            </div>
+          )}
+          {postUpload.state.status === 'moderating' && (
+            <div className="text-xs text-[color:var(--color-mud)]">Checking…</div>
+          )}
+          {postUpload.state.status === 'error' && (
+            <div className="text-xs text-red-500">{postUpload.state.error} <button type="button" onClick={postUpload.reset} className="underline">Retry</button></div>
+          )}
           <div className="flex items-center gap-3">
-            <label className="cursor-pointer text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)] transition-colors flex items-center gap-1">
-              <Camera size={14} aria-hidden /> Photo
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                className="sr-only"
-                onChange={handleFileChange}
-              />
-            </label>
+            {(postUpload.state.status === 'idle') && (
+              <button
+                type="button"
+                onClick={postUpload.select}
+                className="text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)] transition-colors flex items-center gap-1"
+              >
+                <Camera size={14} aria-hidden /> Photo
+              </button>
+            )}
             <span className="text-xs text-[color:var(--color-mud)] opacity-40 flex-1 text-right">
               {text.length}/1000
             </span>
