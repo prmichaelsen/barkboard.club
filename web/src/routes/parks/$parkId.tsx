@@ -16,6 +16,7 @@ import type { MyDog } from '~/components/parks/InlineReportForm'
 import { ReportBadge } from '~/components/parks/ReportBadge'
 import type { Report } from '~/components/parks/ReportBadge'
 import { FeatureBadges } from '~/components/parks/FeatureBadges'
+import { MapEmbed } from '~/components/ui'
 
 const ParkMap = lazy(() => import('~/components/parks/ParkMap'))
 
@@ -35,6 +36,7 @@ interface Park {
   notes: string | null
   created_at: number
   features?: string | null  // JSON: { fenced?: boolean, water?: boolean, shade?: boolean, ... }
+  google_maps_url?: string | null
   is_favorited?: boolean
 }
 
@@ -397,6 +399,9 @@ function ParkDetailPage() {
           />
         )}
       </section>
+
+      {/* ── Google Maps embed — satellite context below conditions ── */}
+      <MapEmbed url={park.google_maps_url} label={`Map of ${park.name}`} />
 
       {/* ── Recent Feed ── */}
       <section>
