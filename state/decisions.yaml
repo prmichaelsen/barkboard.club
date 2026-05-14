@@ -437,6 +437,25 @@ decisions:
     applies_to:
       - woof button in SocialControls.tsx
 
+  - slug: settings-persistence-pattern
+    question: How should settings toggles write to and read from D1 to ensure persistence across reloads?
+    options_considered:
+      - optimistic-only (update UI, fire PATCH, don't reconcile response)
+      - optimistic + server-reconcile (update UI, fire PATCH, set state from server response)
+      - localStorage fallback (redundant local store)
+    chosen: optimistic-plus-server-reconcile
+    chosen_at: 2026-05-14
+    rationale: >
+      Root cause of bug: PATCH /api/me had no handler (settings.tsx was writing nowhere).
+      Fix: implement /api/me GET+PATCH. Pattern: after PATCH succeeds, read updated
+      values from server response to eliminate optimistic drift. Cache-Control: no-store
+      on /api/me responses prevents stale browser/edge cache masking writes.
+      localStorage rejected — settings must roam with user across devices.
+    canonical_example: web/src/routes/me/settings.tsx
+    applies_to:
+      - /me/settings toggles
+      - any user-preference endpoints
+
   - slug: fr12-moderation-deferred
     question: Should photo moderation (moderateImage) be active at MVP?
     options_considered:
