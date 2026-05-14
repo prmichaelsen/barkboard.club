@@ -609,14 +609,6 @@ function ParkDetailPage() {
     }
   }, [parkId])
 
-  useEffect(() => {
-    const name = data?.park?.name
-    if (name) {
-      document.title = `${name} — barkboard.club`
-      return () => { document.title = 'barkboard.club' }
-    }
-  }, [data?.park?.name])
-
   async function handleUpvote(reportId: string) {
     setUpvoting(reportId)
     try {
