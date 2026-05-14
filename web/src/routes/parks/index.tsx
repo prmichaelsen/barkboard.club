@@ -709,9 +709,13 @@ function ParksPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-display font-bold text-[color:var(--color-bark)] truncate">
+                      <Link
+                        to="/parks/$parkId"
+                        params={{ parkId: park.id }}
+                        className="font-display font-bold text-[color:var(--color-bark)] hover:text-[color:var(--color-paw)] truncate transition-colors"
+                      >
                         {park.name}
-                      </p>
+                      </Link>
                       {park.active_dog_count > 0 && (
                         <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold bg-[color:var(--color-paw)]/10 text-[color:var(--color-paw)] rounded-full px-2 py-0.5 border border-[color:var(--color-paw)]/20">
                           🐾 {park.active_dog_count} here now
