@@ -17,6 +17,7 @@ import { Route as SniffTokenRouteImport } from './routes/sniff/$token'
 import { Route as ParksParkIdRouteImport } from './routes/parks/$parkId'
 import { Route as MeDogsRouteImport } from './routes/me/dogs'
 import { Route as DogsDogIdRouteImport } from './routes/dogs/$dogId'
+import { Route as DogsDogIdAchievementsRouteImport } from './routes/dogs/$dogId_.achievements'
 
 const SigninRoute = SigninRouteImport.update({
   id: '/signin',
@@ -58,6 +59,11 @@ const DogsDogIdRoute = DogsDogIdRouteImport.update({
   path: '/dogs/$dogId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DogsDogIdAchievementsRoute = DogsDogIdAchievementsRouteImport.update({
+  id: '/dogs/$dogId_/achievements',
+  path: '/dogs/$dogId/achievements',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -68,6 +74,7 @@ export interface FileRoutesByFullPath {
   '/parks/$parkId': typeof ParksParkIdRoute
   '/sniff/$token': typeof SniffTokenRoute
   '/parks/': typeof ParksIndexRoute
+  '/dogs/$dogId/achievements': typeof DogsDogIdAchievementsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -78,6 +85,7 @@ export interface FileRoutesByTo {
   '/parks/$parkId': typeof ParksParkIdRoute
   '/sniff/$token': typeof SniffTokenRoute
   '/parks': typeof ParksIndexRoute
+  '/dogs/$dogId/achievements': typeof DogsDogIdAchievementsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -89,6 +97,7 @@ export interface FileRoutesById {
   '/parks/$parkId': typeof ParksParkIdRoute
   '/sniff/$token': typeof SniffTokenRoute
   '/parks/': typeof ParksIndexRoute
+  '/dogs/$dogId_/achievements': typeof DogsDogIdAchievementsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -101,6 +110,7 @@ export interface FileRouteTypes {
     | '/parks/$parkId'
     | '/sniff/$token'
     | '/parks/'
+    | '/dogs/$dogId/achievements'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -111,6 +121,7 @@ export interface FileRouteTypes {
     | '/parks/$parkId'
     | '/sniff/$token'
     | '/parks'
+    | '/dogs/$dogId/achievements'
   id:
     | '__root__'
     | '/'
@@ -121,6 +132,7 @@ export interface FileRouteTypes {
     | '/parks/$parkId'
     | '/sniff/$token'
     | '/parks/'
+    | '/dogs/$dogId_/achievements'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -132,6 +144,7 @@ export interface RootRouteChildren {
   ParksParkIdRoute: typeof ParksParkIdRoute
   SniffTokenRoute: typeof SniffTokenRoute
   ParksIndexRoute: typeof ParksIndexRoute
+  DogsDogIdAchievementsRoute: typeof DogsDogIdAchievementsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -192,6 +205,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DogsDogIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dogs/$dogId_/achievements': {
+      id: '/dogs/$dogId_/achievements'
+      path: '/dogs/$dogId/achievements'
+      fullPath: '/dogs/$dogId/achievements'
+      preLoaderRoute: typeof DogsDogIdAchievementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -204,6 +224,7 @@ const rootRouteChildren: RootRouteChildren = {
   ParksParkIdRoute: ParksParkIdRoute,
   SniffTokenRoute: SniffTokenRoute,
   ParksIndexRoute: ParksIndexRoute,
+  DogsDogIdAchievementsRoute: DogsDogIdAchievementsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

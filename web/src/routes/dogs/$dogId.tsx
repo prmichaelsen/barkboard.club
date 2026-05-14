@@ -739,6 +739,8 @@ function DogProfilePage() {
 
       {/* Bark buddies (FR16) — owner only */}
       {isOwner && <BarkBuddySection dog={dog} />}
+
+      <Outlet />
     </div>
   )
 }
