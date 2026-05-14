@@ -8,6 +8,7 @@
 
 import { z } from 'zod'
 import type { Auth } from '~/lib/auth'
+import { computeAchievements } from '~/lib/achievements/compute'
 
 export interface Env {
   BARK_DB: D1Database
@@ -185,6 +186,13 @@ export async function handleCheckinsRoute(
 
       const row = await db.prepare('SELECT * FROM checkins WHERE id = ?').bind(id).first()
       createdCheckins.push(row)
+
+      // FR19: trigger achievement compute on every verified check-in
+      if (verifiedAt != null) {
+        computeAchievements({ dogId, triggerCheckinId: id, db }).catch(err => {
+          console.error('[fr19] computeAchievements error', err)
+        })
+      }
     }
 
     return json(createdCheckins, 201)
