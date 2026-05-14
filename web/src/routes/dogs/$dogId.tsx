@@ -2,10 +2,10 @@
 // Social attribution is by dog only — no user name or email on this page.
 // FR17 adds: social counts (woof/yip/rebark), locked-rebark cards, @mention text.
 
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, Outlet } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Bone, Flame, MapPin, Moon, Sunrise, Zap, Users } from 'lucide-react'
-import { DogSilhouette, Stick } from '~/components/icons'
+import { DogSilhouette } from '~/components/icons'
 import { BarkCard, type SocialPost } from '~/components/bark/BarkCard'
 import { useImageUpload } from '~/lib/upload/useImageUpload'
 
@@ -33,8 +33,8 @@ interface PublicDog {
   breed: string | null
   age_years: number | null
   bio: string | null
-  favorite_stick: string | null
-  nemesis: string | null
+  favorite_toy: string | null
+  favorite_activity: string | null
   photo_url: string | null
   created_at: number
 }
@@ -376,6 +376,15 @@ function AchievementsSection({ dogId }: { dogId: string }) {
           )
         })}
       </div>
+      <div className="mt-3 text-center">
+        <Link
+          to="/dogs/$dogId/achievements"
+          params={{ dogId }}
+          className="text-xs text-[color:var(--color-paw)] hover:underline"
+        >
+          View all achievements →
+        </Link>
+      </div>
     </div>
   )
 }
@@ -687,29 +696,17 @@ function DogProfilePage() {
             </div>
           )}
 
-          {(dog.favorite_stick || dog.nemesis) && (
-            <div className="grid grid-cols-2 gap-4">
-              {dog.favorite_stick && (
-                <div className="bg-[color:var(--color-cloud)] rounded-xl p-4">
-                  <div className="mb-1" aria-hidden><Stick size={18} /></div>
-                  <p className="text-xs font-semibold text-[color:var(--color-mud)] opacity-60 mb-0.5">
-                    Favorite stick
-                  </p>
-                  <p className="text-sm font-medium text-[color:var(--color-bark)]">
-                    {dog.favorite_stick}
-                  </p>
-                </div>
+          {(dog.favorite_toy || dog.favorite_activity) && (
+            <div className="space-y-2">
+              {dog.favorite_toy && (
+                <p className="text-sm italic text-[color:var(--color-bark)] leading-relaxed">
+                  "{dog.favorite_toy}"
+                </p>
               )}
-              {dog.nemesis && (
-                <div className="bg-[color:var(--color-cloud)] rounded-xl p-4">
-                  <div className="mb-1" aria-hidden><Flame size={18} /></div>
-                  <p className="text-xs font-semibold text-[color:var(--color-mud)] opacity-60 mb-0.5">
-                    Nemesis
-                  </p>
-                  <p className="text-sm font-medium text-[color:var(--color-bark)]">
-                    {dog.nemesis}
-                  </p>
-                </div>
+              {dog.favorite_activity && (
+                <p className="text-sm italic text-[color:var(--color-bark)] leading-relaxed">
+                  "{dog.favorite_activity}"
+                </p>
               )}
             </div>
           )}
