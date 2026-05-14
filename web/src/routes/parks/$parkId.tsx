@@ -267,7 +267,7 @@ function ReportBadge({
         )}
         <div className="flex items-center gap-2 mt-1 flex-wrap">
           <p className="text-xs opacity-60">
-            {report.reporter_dog_name} · {stalenessLabel}
+            {report.reporter_dog_name}{report.expires_at !== null ? ` · ${stalenessLabel}` : ''}
           </p>
           {onUpvote && (
             <button
