@@ -11,6 +11,7 @@ import type { Auth } from '~/lib/auth'
 import { computeAchievements } from '~/lib/achievements/compute'
 import { extractExifGpsFromUrl } from '~/lib/upload/api/extract-exif'
 import { notifyBuddyCheckin } from '~/lib/notifications/fanout'
+import { haversineMeters } from '~/lib/utils/haversine'
 
 export interface Env {
   BARK_DB: D1Database
@@ -30,20 +31,6 @@ const CheckinInput = z.object({
   // FR18: optional uploaded photo URL for EXIF GPS verification (preferred over geolocation)
   photoUrl: z.string().url().optional(),
 })
-
-// ─── Haversine distance (meters) ─────────────────────────────────────────────
-
-function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const R = 6_371_000 // Earth radius in metres
-  const φ1 = (lat1 * Math.PI) / 180
-  const φ2 = (lat2 * Math.PI) / 180
-  const Δφ = ((lat2 - lat1) * Math.PI) / 180
-  const Δλ = ((lng2 - lng1) * Math.PI) / 180
-  const a =
-    Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
-    Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2)
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-}
 
 // ─── Helper ─────────────────────────────────────────────────────────────────
 

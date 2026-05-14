@@ -331,3 +331,56 @@ decisions:
     applies_to:
       - routes/me/settings.tsx
       - routes/__root.tsx (OverflowMenu)
+
+  - slug: test-runner-setup
+    question: Which test runner + environment for bark?
+    options_considered:
+      - "@cloudflare/vitest-pool-workers (worker environment)"
+      - "vitest + jsdom (already configured)"
+    chosen: vitest-jsdom-for-pure-logic
+    chosen_at: 2026-05-14
+    rationale: >
+      vitest + jsdom was already configured (vitest.config.ts, test-setup.ts).
+      Priority 1 (pure-logic) and Priority 3 (bundle-checks) tests pass clean
+      with jsdom. Priority 2 (API handler tests) deferred — they require
+      miniflare D1 simulation and the jsdom environment can't run CF worker code.
+      One configuration per wake; ship what works, layer miniflare later.
+    canonical_example: web/src/lib/__tests__/conditions-registry.test.ts
+    applies_to:
+      - web/vitest.config.ts
+      - web/src/lib/__tests__/
+
+  - slug: registry-divergence-reports-vs-conditions
+    question: Which condition TTL registry is authoritative?
+    options_considered:
+      - conditions/registry.ts CONDITION_TTL_REGISTRY (exported, used by ux+infra workers)
+      - reports.ts internal KIND_REGISTRY (used only by the reports API handler)
+    chosen: conditions-registry-is-canonical
+    chosen_at: 2026-05-14
+    rationale: >
+      Two registries disagree on legacy kind TTLs (e.g. flooded: 6h drop in reports.ts
+      vs 24h in conditions/registry.ts; crowded: 1h drop vs 4h). The exported
+      CONDITION_TTL_REGISTRY is the canonical source — it's what ux-worker and infra-worker
+      consume. reports.ts should be updated to import getConditionConfig and drop its
+      internal KIND_REGISTRY. Deferred: fix in a dedicated refactor wake to avoid scope
+      creep. Tests cover the exported registry only.
+    canonical_example: web/src/lib/conditions/registry.ts
+    applies_to:
+      - web/src/lib/api/reports.ts
+      - web/src/lib/conditions/registry.ts
+
+  - slug: haversine-extraction
+    question: Where does the haversine distance function live?
+    options_considered:
+      - inline private function in checkins.ts (original)
+      - extracted utility in lib/utils/haversine.ts (exported)
+    chosen: extracted-utility
+    chosen_at: 2026-05-14
+    rationale: >
+      Test harness requires the function to be exported. lib/utils/ is the right
+      home for pure-math utilities with no external deps. checkins.ts now imports
+      from the utility; behavior is identical.
+    canonical_example: web/src/lib/utils/haversine.ts
+    applies_to:
+      - web/src/lib/api/checkins.ts
+      - web/src/lib/utils/haversine.ts

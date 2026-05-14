@@ -71,6 +71,7 @@ export async function handleSmoketestRoute(
 
   try {
     await auth.api.signInMagicLink({
+      headers: request.headers,
       body: { email: SMOKETEST_EMAIL, callbackURL: '/' },
     })
   } catch {
