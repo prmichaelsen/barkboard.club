@@ -34,6 +34,53 @@ function relativeTime(ts: number): string {
   return `${Math.floor(hrs / 24)}d ago`
 }
 
+// ─── BuddyCheckinCard ────────────────────────────────────────────────────────
+
+function BuddyCheckinCard({ c }: { c: BuddyCheckin }) {
+  return (
+    <li className="bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl p-4">
+      <div className="flex items-center gap-3 mb-2">
+        <div className="w-10 h-10 rounded-full bg-[color:var(--color-bone)] border-2 border-white shadow overflow-hidden flex items-center justify-center shrink-0">
+          {c.dog_photo_url
+            ? <img src={c.dog_photo_url} alt={c.dog_name} className="w-full h-full object-cover" />
+            : <div className="w-full h-full rounded-full bg-[color:var(--color-bone)]" aria-hidden />}
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-[color:var(--color-bark)] truncate">
+            {c.dog_name}
+            {c.dog_breed && (
+              <span className="font-normal text-[color:var(--color-mud)] opacity-70"> · {c.dog_breed}</span>
+            )}
+          </p>
+          <p className="text-xs text-[color:var(--color-mud)]">
+            {c.park_name}
+          </p>
+        </div>
+        <span className="text-xs text-[color:var(--color-mud)] opacity-60 shrink-0">
+          {relativeTime(c.arrived_at)}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-xs px-2 py-0.5 rounded-full bg-[color:var(--color-bone)] text-[color:var(--color-mud)] font-medium">
+          {c.eta_label}
+        </span>
+        {c.departed_at && (
+          <span className="text-xs px-2 py-0.5 rounded-full bg-[color:var(--color-bone)] text-[color:var(--color-mud)] opacity-60">
+            left {relativeTime(c.departed_at)}
+          </span>
+        )}
+      </div>
+
+      {c.vibe_note && (
+        <p className="mt-2 text-sm text-[color:var(--color-bark)] leading-relaxed italic">
+          &ldquo;{c.vibe_note}&rdquo;
+        </p>
+      )}
+    </li>
+  )
+}
+
 // ─── BuddyFeed ───────────────────────────────────────────────────────────────
 
 function BuddyFeed() {
@@ -50,16 +97,6 @@ function BuddyFeed() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12">
-      {/* Nav */}
-      <nav className="flex items-center gap-4 mb-8 text-sm text-[color:var(--color-mud)]">
-        <Link to="/parks" className="hover:text-[color:var(--color-paw)] transition-colors">
-          Parks
-        </Link>
-        <Link to="/me/dogs" className="hover:text-[color:var(--color-paw)] transition-colors">
-          My dogs
-        </Link>
-      </nav>
-
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-[color:var(--color-bark)] mb-2">
@@ -82,51 +119,7 @@ function BuddyFeed() {
         </div>
       ) : (
         <ul className="space-y-3">
-          {checkins.map(c => (
-            <li
-              key={c.id}
-              className="bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl p-4"
-            >
-              <div className="flex items-center gap-3 mb-2">
-                <div className="w-10 h-10 rounded-full bg-[color:var(--color-bone)] border-2 border-white shadow overflow-hidden flex items-center justify-center shrink-0">
-                  {c.dog_photo_url
-                    ? <img src={c.dog_photo_url} alt={c.dog_name} className="w-full h-full object-cover" />
-                    : <div className="w-full h-full rounded-full bg-[color:var(--color-bone)]" />}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-[color:var(--color-bark)] truncate">
-                    {c.dog_name}
-                    {c.dog_breed && (
-                      <span className="font-normal text-[color:var(--color-mud)] opacity-70"> · {c.dog_breed}</span>
-                    )}
-                  </p>
-                  <p className="text-xs text-[color:var(--color-mud)]">
-                    {c.park_name}
-                  </p>
-                </div>
-                <span className="text-xs text-[color:var(--color-mud)] opacity-60 shrink-0">
-                  {relativeTime(c.arrived_at)}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs px-2 py-0.5 rounded-full bg-[color:var(--color-bone)] text-[color:var(--color-mud)] font-medium">
-                  {c.eta_label}
-                </span>
-                {c.departed_at && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-[color:var(--color-bone)] text-[color:var(--color-mud)] opacity-60">
-                    left {relativeTime(c.departed_at)}
-                  </span>
-                )}
-              </div>
-
-              {c.vibe_note && (
-                <p className="mt-2 text-sm text-[color:var(--color-bark)] leading-relaxed italic">
-                  "{c.vibe_note}"
-                </p>
-              )}
-            </li>
-          ))}
+          {checkins.map(c => <BuddyCheckinCard key={c.id} c={c} />)}
         </ul>
       )}
 
