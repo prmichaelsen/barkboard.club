@@ -3,7 +3,7 @@
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Waves, Ban, TriangleAlert, Dog, Trees, MapPin, ArrowLeft, ThumbsUp, Shield, Droplets, Sun, Car, Armchair, Building2, Snowflake, Flame, Droplet, X } from 'lucide-react'
+import { Waves, Ban, TriangleAlert, Dog, Trees, MapPin, ArrowLeft, ThumbsUp, Shield, Droplets, Sun, Car, Armchair, Building2, Snowflake, Flame, Droplet, X, Star } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
 import { ImageUploader } from '~/lib/upload/ImageUploader'
 import type { IdleSlotProps } from '~/lib/upload/ImageUploader'
@@ -36,6 +36,7 @@ interface Park {
   notes: string | null
   created_at: number
   features?: string | null  // JSON: { fenced?: boolean, water?: boolean, shade?: boolean, ... }
+  is_favorited?: boolean
 }
 
 interface HeatmapDog {
@@ -544,6 +545,8 @@ function ParkDetailPage() {
   const [myDogs, setMyDogs] = useState<MyDog[]>([])
   const [upvoting, setUpvoting] = useState<string | null>(null)
   const [clearing, setClearing] = useState<string | null>(null)
+  const [isFavorited, setIsFavorited] = useState<boolean>(false)
+  const [favoriting, setFavoriting] = useState(false)
 
   async function loadData() {
     try {
@@ -558,6 +561,7 @@ function ParkDetailPage() {
       }
       const json = await res.json() as ParkDetailData
       setData(json)
+      if ('is_favorited' in json.park) setIsFavorited(!!json.park.is_favorited)
       setError(null)
     } catch {
       setError('Network error. Please try again.')
@@ -619,6 +623,21 @@ function ParkDetailPage() {
     }
   }
 
+  async function handleFavorite() {
+    setFavoriting(true)
+    const next = !isFavorited
+    setIsFavorited(next) // optimistic
+    try {
+      await fetch(`/api/parks/${parkId}/favorite`, {
+        method: next ? 'POST' : 'DELETE',
+      })
+    } catch {
+      setIsFavorited(!next) // revert
+    } finally {
+      setFavoriting(false)
+    }
+  }
+
   if (loading) {
     return (
       <PrimaryRouteLayout>
@@ -671,7 +690,20 @@ function ParkDetailPage() {
             )}
             <FeatureBadges featuresJson={park.features} />
           </div>
-          <div className="shrink-0">
+          <div className="shrink-0 flex items-center gap-2">
+            <button
+              onClick={() => { void handleFavorite() }}
+              disabled={favoriting || !authed}
+              aria-label={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
+              title={!authed ? 'Sign in to favorite parks' : undefined}
+              className="flex items-center gap-1 px-3 py-2 rounded-full border border-[color:var(--color-bone)] text-[color:var(--color-mud)] hover:text-amber-500 hover:border-amber-300 transition-colors disabled:opacity-40 text-xs font-medium"
+            >
+              <Star
+                size={16}
+                className={isFavorited ? 'fill-amber-400 text-amber-400' : ''}
+              />
+              <span className="hidden sm:inline">{isFavorited ? 'Favorited' : 'Favorite'}</span>
+            </button>
             <Link
               to="/check-in"
               search={{ parkId: park.id }}

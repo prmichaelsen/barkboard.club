@@ -9,7 +9,7 @@ import {
   createRootRoute,
   useRouterState,
 } from '@tanstack/react-router'
-import { Home, Trees, Dog, LogIn, HeartHandshake, Trophy, UserCircle2 } from 'lucide-react'
+import { Home, Trees, Dog, LogIn, HeartHandshake, Trophy, UserCircle2, Bell } from 'lucide-react'
 import { getAuthSession } from '~/lib/auth/server-fn'
 import appCss from '~/index.css?url'
 
@@ -21,6 +21,25 @@ function NotFound() {
       <Link to="/" className="text-[color:var(--color-paw)] underline">Back home</Link>
     </div>
   )
+}
+
+// ─── useUnreadCount ───────────────────────────────────────────────────────────
+
+function useUnreadCount(authed: boolean) {
+  const [count, setCount] = React.useState(0)
+  React.useEffect(() => {
+    if (!authed) return
+    const refresh = () => {
+      fetch('/api/notifications/unread-count')
+        .then(r => r.ok ? r.json() as Promise<{ count: number }> : Promise.resolve({ count: 0 }))
+        .then(({ count }) => setCount(count))
+        .catch(() => {})
+    }
+    refresh()
+    const id = setInterval(refresh, 5 * 60_000)
+    return () => clearInterval(id)
+  }, [authed])
+  return count
 }
 
 // ─── BottomNav ────────────────────────────────────────────────────────────────
@@ -78,6 +97,16 @@ function OverflowMenu() {
           {/* Divider */}
           <div className="my-1 border-t border-[color:var(--color-bone)]" role="separator" />
 
+          {/* Settings */}
+          <Link
+            to="/me/settings"
+            role="menuitem"
+            className="block w-full text-left px-4 py-2.5 text-sm text-[color:var(--color-bark)] hover:bg-[color:var(--color-bone)]/40 transition-colors"
+            onClick={() => setOpen(false)}
+          >
+            Settings
+          </Link>
+
           {/* Support & info */}
           <a
             href="mailto:support@barkboard.club"
@@ -118,6 +147,30 @@ function OverflowMenu() {
         </div>
       )}
     </div>
+  )
+}
+
+// ─── NotificationBell ─────────────────────────────────────────────────────────
+
+function NotificationBell({ count, pathname }: { count: number; pathname: string }) {
+  // Clear badge locally when on /notifications page
+  const displayCount = pathname === '/notifications' ? 0 : count
+  return (
+    <Link
+      to="/notifications"
+      aria-label={displayCount > 0 ? `${displayCount} unread notifications` : 'Notifications'}
+      className="fixed top-2 right-2 z-40 flex items-center justify-center w-9 h-9 rounded-full bg-[color:var(--color-cloud)]/90 backdrop-blur-sm border border-[color:var(--color-bone)] text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)] transition-colors shadow-sm"
+    >
+      <Bell size={18} />
+      {displayCount > 0 && (
+        <span
+          aria-hidden
+          className="absolute -top-0.5 -right-0.5 min-w-[1.1rem] h-[1.1rem] flex items-center justify-center text-[9px] font-bold bg-amber-500 text-white rounded-full px-0.5"
+        >
+          {displayCount > 99 ? '99+' : displayCount}
+        </span>
+      )}
+    </Link>
   )
 }
 
@@ -206,6 +259,7 @@ function RootLayout() {
   const { initialUser } = Route.useRouteContext()
   const { location } = useRouterState()
   const showHeader = isAuthRoute(location.pathname)
+  const unreadCount = useUnreadCount(!!initialUser)
 
   // Stale-chunk recovery: after a new deploy, cached HTML references old chunk
   // hashes. When those 404, Vite fires 'vite:preloadError'. Auto-reload fetches
@@ -226,6 +280,9 @@ function RootLayout() {
       >
         Skip to main content
       </a>
+      {!!initialUser && !showHeader && (
+        <NotificationBell count={unreadCount} pathname={location.pathname} />
+      )}
       {showHeader && (
         <header className="sticky top-0 z-50 border-b border-[color:var(--color-bone)] bg-[color:var(--color-cloud)]/95 backdrop-blur-sm">
           <div className="max-w-2xl mx-auto px-4 sm:px-6 py-4">

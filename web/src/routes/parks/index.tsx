@@ -6,7 +6,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import React from 'react'
-import { Waves, Ban, TriangleAlert, Dog, ThumbsUp, MapPin, Shield } from 'lucide-react'
+import { Waves, Ban, TriangleAlert, Dog, ThumbsUp, MapPin, Shield, Star } from 'lucide-react'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 
 export const Route = createFileRoute('/parks/')({
@@ -25,6 +25,7 @@ interface Park {
   created_at: number
   active_dog_count: number
   active_report_count: number
+  is_favorited?: boolean
 }
 
 interface Dog {
@@ -570,6 +571,7 @@ function ParksPage() {
 
   // Per-park expanded state
   const [expandedParkId, setExpandedParkId] = useState<string | null>(null)
+  const [filterFavorites, setFilterFavorites] = useState(false)
 
   useEffect(() => {
     // Load parks
@@ -600,6 +602,10 @@ function ParksPage() {
     setExpandedParkId(prev => (prev === parkId ? null : parkId))
   }
 
+  const displayedParks = filterFavorites
+    ? parks.filter(p => p.is_favorited)
+    : parks
+
   return (
     <PrimaryRouteLayout>
       {/* Header */}
@@ -612,6 +618,25 @@ function ParksPage() {
         </p>
       </div>
 
+      {/* Favorites filter — only show when authed (is_favorited only populated for auth'd users) */}
+      {authed && (
+        <div className="flex gap-2 mb-4">
+          <button
+            onClick={() => setFilterFavorites(false)}
+            className={`text-xs font-semibold px-4 py-1.5 rounded-full border transition-colors ${!filterFavorites ? 'bg-[color:var(--color-paw)] text-white border-[color:var(--color-paw)]' : 'border-[color:var(--color-bone)] text-[color:var(--color-mud)] hover:bg-[color:var(--color-bone)]/40'}`}
+          >
+            All parks
+          </button>
+          <button
+            onClick={() => setFilterFavorites(true)}
+            className={`inline-flex items-center gap-1 text-xs font-semibold px-4 py-1.5 rounded-full border transition-colors ${filterFavorites ? 'bg-amber-500 text-white border-amber-500' : 'border-[color:var(--color-bone)] text-[color:var(--color-mud)] hover:bg-[color:var(--color-bone)]/40'}`}
+          >
+            <Star size={12} className={filterFavorites ? 'fill-white' : ''} />
+            Favorites
+          </button>
+        </div>
+      )}
+
       {/* Park list */}
       {loading ? (
         <div className="text-center py-16 text-[color:var(--color-mud)] text-sm">Loading…</div>
@@ -619,9 +644,14 @@ function ParksPage() {
         <div className="text-center py-16">
           <p className="text-sm text-[color:var(--color-mud)]">No parks listed yet — check back soon.</p>
         </div>
+      ) : filterFavorites && displayedParks.length === 0 ? (
+        <div className="text-center py-16">
+          <Star size={32} className="mx-auto text-[color:var(--color-mud)] mb-3" aria-hidden />
+          <p className="text-sm text-[color:var(--color-mud)]">Favorite a park to see it here.</p>
+        </div>
       ) : (
         <ul className="space-y-3">
-          {parks.map(park => (
+          {displayedParks.map(park => (
             <ParkListItem
               key={park.id}
               park={park}
