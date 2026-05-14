@@ -171,9 +171,13 @@ export async function handleDogsRoute(
     // Moderate photo if updating photo_url (FR12)
     if (d.photoUrl) {
       if (!env.ANTHROPIC_API_KEY) return json({ error: 'Image moderation unavailable' }, 503)
+      const photoKey = d.photoUrl.startsWith(R2_PUBLIC_PREFIX + '/')
+        ? d.photoUrl.slice(R2_PUBLIC_PREFIX.length + 1)
+        : null
+      if (!photoKey) return json({ error: 'Invalid photo URL' }, 422)
       let modResult
       try {
-        modResult = await moderateImage(d.photoUrl, { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY })
+        modResult = await moderateImage(photoKey, { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, BARK_PHOTOS: env.BARK_PHOTOS })
       } catch {
         return json({ error: 'Image moderation service unavailable, please try again' }, 503)
       }
@@ -239,9 +243,13 @@ export async function handleDogsRoute(
     // Moderate photo if provided (FR12)
     if (d.photoUrl) {
       if (!env.ANTHROPIC_API_KEY) return json({ error: 'Image moderation unavailable' }, 503)
+      const photoKey = d.photoUrl.startsWith(R2_PUBLIC_PREFIX + '/')
+        ? d.photoUrl.slice(R2_PUBLIC_PREFIX.length + 1)
+        : null
+      if (!photoKey) return json({ error: 'Invalid photo URL' }, 422)
       let modResult
       try {
-        modResult = await moderateImage(d.photoUrl, { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY })
+        modResult = await moderateImage(photoKey, { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, BARK_PHOTOS: env.BARK_PHOTOS })
       } catch {
         return json({ error: 'Image moderation service unavailable, please try again' }, 503)
       }

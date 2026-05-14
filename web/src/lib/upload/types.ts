@@ -34,13 +34,13 @@ export const KIND_CONFIG: Record<UploadKind, KindConfig> = {
     moderationStrictness: 'strict',
   },
   post: {
-    maxSizeBytes: 10 * 1024 * 1024, // 10 MB
+    maxSizeBytes: 5 * 1024 * 1024, // 5 MB
     allowedMimes: ['image/jpeg', 'image/png', 'image/webp'],
     moderationStrictness: 'strict',
   },
   report: {
     // reports may show distressed scenes (flooding, aggressive dog warning) — lenient
-    maxSizeBytes: 10 * 1024 * 1024,
+    maxSizeBytes: 5 * 1024 * 1024,
     allowedMimes: ['image/jpeg', 'image/png', 'image/webp'],
     moderationStrictness: 'lenient',
   },

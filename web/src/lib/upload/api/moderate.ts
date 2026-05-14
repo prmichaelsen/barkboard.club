@@ -10,6 +10,8 @@ import { z } from 'zod'
 import type { Env } from '~/worker'
 import type { ModerationStrictness } from '../types'
 
+export const R2_PUBLIC_PREFIX = 'https://pub-bark-photos.r2.dev'
+
 // ─── Prompts ──────────────────────────────────────────────────────────────────
 
 const STRICT_PROMPT = `Classify this image for a dog park social app. Respond with ONLY valid JSON — no markdown, no commentary.
@@ -62,20 +64,40 @@ type AnthropicResponse = {
 }
 
 /**
- * Calls claude-haiku-4-5 vision to classify a photo URL.
+ * Calls claude-haiku-4-5 vision to classify an R2 object by fetching bytes directly.
  *
  * Throws on Anthropic API errors — caller should catch and return 503.
  * Returns { safe: false } when the response is unparseable (fail-closed).
  *
+ * @param photoKey    R2 object key (e.g. "uploads/abc123.jpg")
  * @param strictness  'strict' for avatar/post uploads; 'lenient' for condition reports.
  *                    Defaults to 'strict' — existing callers that omit it get strict behavior.
  */
 export async function moderateImage(
-  photoUrl: string,
-  env: { ANTHROPIC_API_KEY: string },
+  photoKey: string,
+  env: { ANTHROPIC_API_KEY: string; BARK_PHOTOS: R2Bucket },
   strictness: ModerationStrictness = 'strict',
 ): Promise<ModerationResult> {
   const prompt = strictness === 'lenient' ? LENIENT_PROMPT : STRICT_PROMPT
+
+  const r2Object = await env.BARK_PHOTOS.get(photoKey)
+  if (!r2Object) {
+    return { safe: false, categories: [], reason: 'photo not found in R2' }
+  }
+
+  const allowedMediaTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+  const mediaType = r2Object.httpMetadata?.contentType ?? 'image/jpeg'
+  if (!allowedMediaTypes.includes(mediaType)) {
+    return { safe: false, categories: [], reason: `unsupported image type: ${mediaType}` }
+  }
+
+  const bytes = await r2Object.arrayBuffer()
+  const u8 = new Uint8Array(bytes)
+  let binary = ''
+  for (let i = 0; i < u8.length; i += 0x8000) {
+    binary += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000) as unknown as number[])
+  }
+  const base64 = btoa(binary)
 
   const response = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -91,7 +113,7 @@ export async function moderateImage(
         {
           role: 'user',
           content: [
-            { type: 'image', source: { type: 'url', url: photoUrl } },
+            { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64 } },
             { type: 'text', text: prompt },
           ],
         },
@@ -157,14 +179,19 @@ export const moderate = createServerFn({ method: 'POST' })
   .inputValidator(ModerateInput)
   .handler(async ({ data }): Promise<ModerateResult> => {
     const env = globalThis.__env__ as Env | undefined
-    if (!env?.ANTHROPIC_API_KEY) {
-      // Fail closed when API key absent — don't let unmoderated content through
-      throw new Error('ANTHROPIC_API_KEY not configured')
+    if (!env?.ANTHROPIC_API_KEY || !env?.BARK_PHOTOS) {
+      // Fail closed when API key or R2 bucket absent — don't let unmoderated content through
+      throw new Error('ANTHROPIC_API_KEY or BARK_PHOTOS not configured')
     }
 
+    const photoKey = data.photoUrl.startsWith(R2_PUBLIC_PREFIX + '/')
+      ? data.photoUrl.slice(R2_PUBLIC_PREFIX.length + 1)
+      : null
+    if (!photoKey) throw new Error('Invalid photo URL — must be an R2 public URL')
+
     const result = await moderateImage(
-      data.photoUrl,
-      { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY },
+      photoKey,
+      { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY, BARK_PHOTOS: env.BARK_PHOTOS },
       data.strictness,
     )
     return { safe: result.safe, reason: result.reason }
