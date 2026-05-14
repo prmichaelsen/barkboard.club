@@ -1,9 +1,9 @@
 // /parks/:parkId — Park detail: heatmap + condition reports + recent feed (DR5, DR8, DR9, DR14)
-// Public: heatmap + reports visible to all. Recent feed requires auth (friends-only, FR4).
+// Public: heatmap + reports visible to all. Recent feed + reporting requires auth (friends-only, FR4).
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
-import { Waves, Ban, TriangleAlert, Dog, Bone, Trees, MapPin, ArrowLeft, RefreshCw } from 'lucide-react'
+import { Waves, Ban, TriangleAlert, Dog, Bone, Trees, MapPin, ArrowLeft, RefreshCw, Plus, X, ChevronDown } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
 
 export const Route = createFileRoute('/parks/$parkId')({
@@ -71,12 +71,28 @@ interface FeedPost {
 
 type FeedItem = FeedCheckin | FeedPost
 
+interface MyDog {
+  id: string
+  name: string
+}
+
 interface ParkDetailData {
   park: Park
   heatmap: Heatmap
   activeReports: Report[]
   recentFeed: FeedItem[]
 }
+
+// ─── Report kinds ─────────────────────────────────────────────────────────────
+
+const REPORT_KINDS = [
+  { value: 'flooded',         label: 'Flooded',         desc: 'Water on the ground' },
+  { value: 'closed',          label: 'Closed',          desc: 'Gate locked or blocked' },
+  { value: 'aggressive_dog',  label: 'Aggressive dog',  desc: 'Unsafe dog at the park' },
+  { value: 'crowded',         label: 'Crowded',         desc: 'Very busy right now' },
+  { value: 'treats',          label: 'Treats spotted',  desc: 'Treats available here' },
+  { value: 'shady_spot_open', label: 'Shady spot',      desc: 'Cool shady area open' },
+] as const
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -249,6 +265,16 @@ function ParkDetailPage() {
   const [refreshing, setRefreshing] = useState(false)
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
+  // Report form state
+  const [myDogs, setMyDogs] = useState<MyDog[]>([])
+  const [reportOpen, setReportOpen] = useState(false)
+  const [reportKind, setReportKind] = useState<string>('')
+  const [reportDogId, setReportDogId] = useState<string>('')
+  const [reportNote, setReportNote] = useState('')
+  const [reportSubmitting, setReportSubmitting] = useState(false)
+  const [reportError, setReportError] = useState<string | null>(null)
+  const [reportSuccess, setReportSuccess] = useState<string | null>(null)
+
   async function loadData(isRefresh = false) {
     if (isRefresh) setRefreshing(true)
     try {
@@ -273,10 +299,22 @@ function ParkDetailPage() {
   }
 
   useEffect(() => {
-    // Load session
+    // Load session + dogs for report form
     fetch('/api/auth/get-session')
       .then(r => r.json() as Promise<{ user?: unknown } | null>)
-      .then(d => setAuthed(!!(d && d.user)))
+      .then(d => {
+        const isAuthed = !!(d && d.user)
+        setAuthed(isAuthed)
+        if (isAuthed) {
+          fetch('/api/dogs')
+            .then(r => r.json() as Promise<MyDog[]>)
+            .then(dogs => {
+              setMyDogs(dogs)
+              if (dogs.length > 0) setReportDogId(dogs[0].id)
+            })
+            .catch(() => {})
+        }
+      })
       .catch(() => setAuthed(false))
 
     loadData()
@@ -291,6 +329,41 @@ function ParkDetailPage() {
       if (intervalRef.current) clearInterval(intervalRef.current)
     }
   }, [parkId])
+
+  async function handleReportSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!reportKind || !reportDogId) return
+    setReportSubmitting(true)
+    setReportError(null)
+    setReportSuccess(null)
+    try {
+      const res = await fetch('/api/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          parkId,
+          reporterDogId: reportDogId,
+          kind: reportKind,
+          note: reportNote.trim() || undefined,
+        }),
+      })
+      if (!res.ok) {
+        const err = await res.json() as { error: unknown }
+        setReportError(typeof err.error === 'string' ? err.error : 'Report failed.')
+        return
+      }
+      const meta = REPORT_KINDS.find(k => k.value === reportKind)
+      setReportSuccess(meta ? `"${meta.label}" report submitted.` : 'Report submitted.')
+      setReportKind('')
+      setReportNote('')
+      setReportOpen(false)
+      void loadData(true)
+    } catch {
+      setReportError('Network error. Please try again.')
+    } finally {
+      setReportSubmitting(false)
+    }
+  }
 
   if (loading) {
     return (
@@ -421,21 +494,108 @@ function ParkDetailPage() {
           </div>
         )}
 
-        {/* Report prompt — authed only */}
+        {/* Report prompt / form — authed only */}
         {authed === false && (
           <p className="text-xs text-[color:var(--color-mud)]">
             <Link to="/signin" className="underline hover:text-[color:var(--color-bark)] transition-colors">Sign in</Link>{' '}
             to report a park condition.
           </p>
         )}
-        {authed === true && (
-          <p className="text-xs text-[color:var(--color-mud)]">
-            See flooded fields, aggressive dogs, treats?{' '}
-            <Link to="/parks" className="underline hover:text-[color:var(--color-bark)] transition-colors">
-              Report from the parks list
-            </Link>
-            .
-          </p>
+
+        {authed === true && reportSuccess && !reportOpen && (
+          <p className="text-xs text-green-700 font-medium">{reportSuccess}</p>
+        )}
+
+        {authed === true && !reportOpen && (
+          <button
+            onClick={() => { setReportOpen(true); setReportSuccess(null) }}
+            disabled={myDogs.length === 0}
+            className="inline-flex items-center gap-1.5 text-xs text-[color:var(--color-mud)] border border-[color:var(--color-bone)] rounded-full px-3 py-1.5 hover:border-[color:var(--color-paw)]/50 hover:text-[color:var(--color-paw)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            title={myDogs.length === 0 ? 'Add a dog first to report conditions' : undefined}
+          >
+            <Plus size={12} aria-hidden /> Report a condition
+          </button>
+        )}
+
+        {authed === true && reportOpen && (
+          <form
+            onSubmit={handleReportSubmit}
+            className="bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl p-4 space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] font-semibold text-[color:var(--color-mud)] uppercase tracking-wide">
+                What's the condition?
+              </p>
+              <button
+                type="button"
+                onClick={() => { setReportOpen(false); setReportError(null) }}
+                className="text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)] transition-colors"
+              >
+                <X size={14} aria-hidden />
+              </button>
+            </div>
+
+            {/* Kind picker */}
+            <div className="grid grid-cols-2 gap-1.5">
+              {REPORT_KINDS.map(k => (
+                <button
+                  key={k.value}
+                  type="button"
+                  onClick={() => setReportKind(k.value)}
+                  className={`text-left rounded-xl border px-3 py-2 transition-colors ${
+                    reportKind === k.value
+                      ? 'bg-[color:var(--color-paw)] text-white border-[color:var(--color-paw)]'
+                      : 'border-[color:var(--color-bone)] text-[color:var(--color-bark)] hover:border-[color:var(--color-paw)]/40'
+                  }`}
+                >
+                  <p className="text-xs font-semibold leading-tight">{k.label}</p>
+                  <p className={`text-[10px] mt-0.5 ${reportKind === k.value ? 'opacity-80' : 'text-[color:var(--color-mud)]'}`}>
+                    {k.desc}
+                  </p>
+                </button>
+              ))}
+            </div>
+
+            {/* Dog selector */}
+            {myDogs.length > 1 && (
+              <div>
+                <label className="block text-[10px] font-semibold text-[color:var(--color-mud)] uppercase tracking-wide mb-1">
+                  Reporting as
+                </label>
+                <div className="relative">
+                  <select
+                    value={reportDogId}
+                    onChange={e => setReportDogId(e.target.value)}
+                    className="w-full appearance-none rounded-xl border border-[color:var(--color-bone)] bg-white px-3 py-1.5 text-xs text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30 pr-7"
+                  >
+                    {myDogs.map(d => (
+                      <option key={d.id} value={d.id}>{d.name}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[color:var(--color-mud)] pointer-events-none" aria-hidden />
+                </div>
+              </div>
+            )}
+
+            {/* Optional note */}
+            <input
+              type="text"
+              value={reportNote}
+              onChange={e => setReportNote(e.target.value.slice(0, 200))}
+              placeholder="Add a note (optional)"
+              className="w-full rounded-xl border border-[color:var(--color-bone)] bg-white px-3 py-1.5 text-xs text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+            />
+
+            {reportError && <p className="text-[10px] text-red-500">{reportError}</p>}
+
+            <button
+              type="submit"
+              disabled={reportSubmitting || !reportKind}
+              className="w-full py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity disabled:opacity-40"
+            >
+              {reportSubmitting ? 'Submitting…' : 'Submit report'}
+            </button>
+          </form>
         )}
       </section>
 

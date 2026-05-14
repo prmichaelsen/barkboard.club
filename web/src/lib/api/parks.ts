@@ -145,14 +145,16 @@ export async function handleParksRoute(
       dogs: activeDogs.results,
     }
 
-    // Active reports: not cleared, not expired
+    // Active reports: not cleared, not expired — join dogs for reporter_dog_name
     const activeReports = await db
       .prepare(
-        `SELECT * FROM reports
-         WHERE park_id = ?
-           AND cleared_at IS NULL
-           AND (expires_at / 1000) > ?
-         ORDER BY created_at DESC`,
+        `SELECT r.*, d.name as reporter_dog_name
+         FROM reports r
+         JOIN dogs d ON r.reporter_dog_id = d.id
+         WHERE r.park_id = ?
+           AND r.cleared_at IS NULL
+           AND (r.expires_at / 1000) > ?
+         ORDER BY r.upvotes DESC, r.created_at DESC`,
       )
       .bind(parkId, nowSec)
       .all()
