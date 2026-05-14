@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bark-worker",
+  "compatibility_date": "2025-09-24",
+  "compatibility_flags": ["nodejs_compat"],
+  // Custom entry wraps TanStack Start to expose Cloudflare env to server functions
+  "main": "src/worker.ts",
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "barkboard.club/*", "zone_name": "barkboard.club" },
+    { "pattern": "www.barkboard.club/*", "zone_name": "barkboard.club" }
+  ],
+  "d1_databases": [
+    {
+      "binding": "BARK_DB",
+      "database_name": "bark-db",
+      "database_id": "8fdcdcbd-cf99-4bfc-b3a5-2ed3a80761a1",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "BARK_PHOTOS",
+      "bucket_name": "bark-photos",
+      "preview_bucket_name": "bark-photos-preview"
+    }
+  ]
+  // Secrets managed via wrangler CLI:
+  //   wrangler secret put BETTER_AUTH_SECRET
+  //   wrangler secret put RESEND_API_KEY (or CF Email routing token)
+}
