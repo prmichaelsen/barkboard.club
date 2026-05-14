@@ -3,7 +3,7 @@
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Waves, Ban, TriangleAlert, Dog, Bone, Trees, MapPin, ArrowLeft, RefreshCw, ThumbsUp, Shield, Droplets, Sun, Car, Armchair, Building2 } from 'lucide-react'
+import { Waves, Ban, TriangleAlert, Dog, Bone, Trees, MapPin, ArrowLeft, ThumbsUp, Shield, Droplets, Sun, Car, Armchair, Building2 } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
 import { ImageUploader } from '~/lib/upload/ImageUploader'
 import type { IdleSlotProps } from '~/lib/upload/ImageUploader'
@@ -169,10 +169,6 @@ function relativeTime(ts: number): string {
   const hrs = Math.floor(mins / 60)
   if (hrs < 24) return `${hrs}h ago`
   return `${Math.floor(hrs / 24)}d ago`
-}
-
-function PawIcon() {
-  return <span aria-hidden className="text-[color:var(--color-paw)]">🐾</span>
 }
 
 // ─── DogChip ─────────────────────────────────────────────────────────────────
@@ -489,13 +485,11 @@ function ParkDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [authed, setAuthed] = useState<boolean | null>(null)
-  const [refreshing, setRefreshing] = useState(false)
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const [myDogs, setMyDogs] = useState<MyDog[]>([])
   const [upvoting, setUpvoting] = useState<string | null>(null)
 
-  async function loadData(isRefresh = false) {
-    if (isRefresh) setRefreshing(true)
+  async function loadData() {
     try {
       const res = await fetch(`/api/parks/${parkId}`)
       if (!res.ok) {
@@ -513,7 +507,6 @@ function ParkDetailPage() {
       setError('Network error. Please try again.')
     } finally {
       setLoading(false)
-      setRefreshing(false)
     }
   }
 
@@ -536,9 +529,9 @@ function ParkDetailPage() {
     loadData()
 
     // FR14: 30s poll while focused (per spec recommendation)
-    function onFocus() { void loadData(true) }
+    function onFocus() { void loadData() }
     window.addEventListener('focus', onFocus)
-    intervalRef.current = setInterval(() => loadData(true), 30_000)
+    intervalRef.current = setInterval(loadData, 30_000)
 
     return () => {
       window.removeEventListener('focus', onFocus)
@@ -550,7 +543,7 @@ function ParkDetailPage() {
     setUpvoting(reportId)
     try {
       await fetch(`/api/reports/${reportId}/upvote`, { method: 'POST' })
-      await loadData(true)
+      await loadData()
     } catch {
       // silent
     } finally {
@@ -583,7 +576,7 @@ function ParkDetailPage() {
   const { park, heatmap, activeReports, recentFeed } = data
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12">
+    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12" style={{ paddingBottom: 'max(3rem, env(safe-area-inset-bottom))' }}>
 
       {/* Back link */}
       <Link
@@ -597,8 +590,8 @@ function ParkDetailPage() {
       <div className="mb-8">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <h1 className="text-3xl font-display font-extrabold text-[color:var(--color-bark)] flex items-center gap-2 flex-wrap">
-              <PawIcon /> {park.name}
+            <h1 className="text-3xl font-display font-extrabold text-[color:var(--color-bark)]">
+              {park.name}
             </h1>
             <p className="text-sm text-[color:var(--color-mud)] mt-1 flex items-center gap-1">
               <MapPin size={12} /> {park.address_text}
@@ -610,7 +603,7 @@ function ParkDetailPage() {
             )}
             <FeatureBadges featuresJson={park.features} />
           </div>
-          <div className="flex flex-col items-end gap-2 shrink-0">
+          <div className="shrink-0">
             <Link
               to="/check-in"
               search={{ parkId: park.id }}
@@ -618,14 +611,6 @@ function ParkDetailPage() {
             >
               Check in
             </Link>
-            <button
-              onClick={() => loadData(true)}
-              disabled={refreshing}
-              className="inline-flex items-center gap-1 text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)] transition-colors disabled:opacity-40"
-            >
-              <RefreshCw size={11} className={refreshing ? 'animate-spin' : ''} />
-              {refreshing ? 'Refreshing…' : 'Refresh'}
-            </button>
           </div>
         </div>
 
@@ -745,7 +730,7 @@ function ParkDetailPage() {
           <InlineReportForm
             parkId={parkId}
             myDogs={myDogs}
-            onReported={() => { void loadData(true) }}
+            onReported={() => { void loadData() }}
           />
         )}
       </section>

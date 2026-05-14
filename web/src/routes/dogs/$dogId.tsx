@@ -8,6 +8,7 @@ import { ArrowLeft, Bone, Flame, MapPin, Moon, Sunrise, Zap, Users } from 'lucid
 import { DogSilhouette } from '~/components/icons'
 import { BarkCard, type SocialPost } from '~/components/bark/BarkCard'
 import { useImageUpload } from '~/lib/upload/useImageUpload'
+import { ACHIEVEMENT_COPY, ACHIEVEMENTS_SECTION_HEADER, ACHIEVEMENTS_EMPTY_STATE } from '~/lib/achievements/copy'
 
 export const Route = createFileRoute('/dogs/$dogId')({
   component: DogProfilePage,
@@ -128,7 +129,7 @@ function BarkBuddySection({ dog }: BarkBuddySectionProps) {
   return (
     <div className="mt-6">
       <h2 className="text-base font-display font-bold text-[color:var(--color-bark)] mb-4 flex items-center gap-2">
-        🐾 Bark Buddies
+        <span aria-hidden>🐾</span> Bark Buddies
       </h2>
 
       {loading ? (
@@ -305,21 +306,20 @@ interface AchievementEntry {
   metadata: string | null
 }
 
-const ACHIEVEMENT_META: Record<string, {
-  Icon: React.ComponentType<{ size?: number; className?: string }>
-  label: string
-  caption: string
-}> = {
-  barkstreak_3:   { Icon: Flame,   label: '3-day streak',   caption: '3 days in a row at the park' },
-  barkstreak_7:   { Icon: Flame,   label: 'Week warrior',   caption: '7 days straight at the park' },
-  barkstreak_30:  { Icon: Flame,   label: 'Park obsessed',  caption: '30 days in a row — wow' },
-  double_trouble: { Icon: Zap,     label: 'Double trouble', caption: 'Two visits in one day' },
-  pawplorer_3:    { Icon: MapPin,  label: 'Pawplorer',      caption: 'Visited 3 different parks' },
-  pawplorer_5:    { Icon: MapPin,  label: 'Park hopper',    caption: 'Visited 5 different parks' },
-  pawplorer_10:   { Icon: MapPin,  label: 'Explorer dog',   caption: 'Visited 10 different parks' },
-  early_bird:     { Icon: Sunrise, label: 'Early bird',     caption: 'First at the park that day' },
-  night_howl:     { Icon: Moon,    label: 'Night howl',     caption: 'Checked in after dark' },
-  dog_pack_3:     { Icon: Users,   label: 'Pack goals',     caption: '3 sniff friends at the park together' },
+// Icon map — decoupled from copy registry (which carries displayName + flavorText).
+// Add new kinds here as compute.ts grows.
+const ACHIEVEMENT_ICON: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
+  barkstreak_3:   Flame,
+  barkstreak_7:   Flame,
+  barkstreak_30:  Flame,
+  double_trouble: Zap,
+  pawplorer_3:    MapPin,
+  pawplorer_5:    MapPin,
+  pawplorer_10:   MapPin,
+  pack_leader:    Users,
+  early_bird:     Sunrise,
+  night_howl:     Moon,
+  dog_pack_3:     Users,
 }
 
 function relativeAwardTime(ts: number): string {
@@ -344,38 +344,52 @@ function AchievementsSection({ dogId }: { dogId: string }) {
   }, [dogId])
 
   if (loading) return null
-  if (!awards || awards.length === 0) return null
+
+  if (!awards || awards.length === 0) {
+    return (
+      <div className="mt-8">
+        <h2 className="font-display font-bold text-[color:var(--color-bark)] text-lg mb-3">
+          {ACHIEVEMENTS_SECTION_HEADER}
+        </h2>
+        <div className="text-center py-6 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
+          <p className="text-sm text-[color:var(--color-mud)]">{ACHIEVEMENTS_EMPTY_STATE}</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="mt-8">
       <h2 className="font-display font-bold text-[color:var(--color-bark)] text-lg mb-3">
-        Recent achievements
+        {ACHIEVEMENTS_SECTION_HEADER}
       </h2>
-      <div className="grid grid-cols-2 gap-2">
+      <ul role="list" className="grid grid-cols-2 gap-2">
         {awards.map(award => {
-          const meta = ACHIEVEMENT_META[award.kind] ?? {
-            Icon: Zap,
-            label: award.kind,
-            caption: '',
-          }
-          const { Icon, label, caption } = meta
+          const copy = ACHIEVEMENT_COPY[award.kind]
+          const Icon = ACHIEVEMENT_ICON[award.kind] ?? Zap
+          const label = copy?.displayName ?? award.kind
+          const caption = copy?.flavorText ?? ''
           return (
-            <div
+            <li
               key={award.id}
+              aria-label={`${label}${caption ? ': ' + caption : ''}`}
               className="flex items-start gap-2.5 p-3 bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-xl"
             >
-              <div className="shrink-0 w-8 h-8 rounded-full bg-[color:var(--color-paw)]/10 flex items-center justify-center">
-                <Icon size={16} className="text-[color:var(--color-paw)]" />
+              <div
+                className="shrink-0 w-8 h-8 rounded-full bg-[color:var(--color-paw)]/10 flex items-center justify-center"
+                aria-hidden="true"
+              >
+                <Icon size={16} className="text-[color:var(--color-paw)]" aria-hidden />
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-[color:var(--color-bark)] truncate">{label}</p>
                 <p className="text-[10px] text-[color:var(--color-mud)] opacity-70 leading-snug">{caption}</p>
                 <p className="text-[10px] text-[color:var(--color-mud)] opacity-50 mt-0.5">{relativeAwardTime(award.awarded_at)}</p>
               </div>
-            </div>
+            </li>
           )
         })}
-      </div>
+      </ul>
       <div className="mt-3 text-center">
         <Link
           to="/dogs/$dogId/achievements"
