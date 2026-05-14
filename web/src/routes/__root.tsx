@@ -45,9 +45,14 @@ function RootLayout() {
               Parks
             </Link>
             {initialUser ? (
-              <Link to="/me/dogs" className="text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)]">
-                My dogs
-              </Link>
+              <>
+                <Link to="/check-in" className="text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)]">
+                  Check in
+                </Link>
+                <Link to="/me/dogs" className="text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)]">
+                  My dogs
+                </Link>
+              </>
             ) : (
               <Link to="/signin" className="text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)]">
                 Sign in

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1540" height="240" viewBox="0 0 1540 240" font-family="system-ui, -apple-system, sans-serif">
   <!-- Title -->
   <text x="12" y="22" font-size="13" fill="#1A3528" font-weight="600" letter-spacing="0.05em">BARKBOARD.CLUB — FINAL PALETTE</text>
-  <text x="12" y="38" font-size="11" fill="#52B788">Greens + both Barks + Sky tertiary · sublabels: --color-{name}</text>
+  <text x="12" y="38" font-size="11" fill="#52B788">Greens + both Barks + Sky tertiary · CSS tokens: color-{name}</text>
 
   <!-- Swatch 1: Forest / color-primary -->
   <rect x="0"    y="50" width="140" height="110" fill="#2D6A4F" rx="4"/>
