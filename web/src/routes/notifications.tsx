@@ -1,14 +1,12 @@
 // /notifications — Notification inbox (auth-gated)
-// SSR: loader fetches initial page; pagination + optimistic mark-read stay client-side.
 
-import { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { Bell } from 'lucide-react'
 import { relativeTime } from '~/lib/utils/relativeTime'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
-import { EmptyState } from '~/components/ui'
+import { EmptyState, Spinner } from '~/components/ui'
 import { NOTIFICATIONS_EMPTY_STATE, NOTIFICATIONS_MARK_ALL_READ } from '~/lib/notifications/copy'
-import { getNotifications, type NotificationData } from '~/lib/notifications/get-notifications.server-fn'
 
 export const Route = createFileRoute('/notifications')({
   head: () => ({ meta: [{ title: 'Notifications — barkboard.club' }] }),
@@ -17,20 +15,23 @@ export const Route = createFileRoute('/notifications')({
       throw redirect({ to: '/signin', search: { redirect: location.href } })
     }
   },
-  loader: async () => {
-    const notifications = await getNotifications({ data: { limit: 50 } })
-    return { initialNotifications: notifications, initialHasMore: notifications.length === 50 }
-  },
   component: NotificationsPage,
 })
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
+// ─── Types ───────────────────────────────────────────────────────────────────
 
 type NotificationKind = 'bark-buddy-checkin' | 'park-condition-change' | 'sniff-received' | 'bark-post'
 
-interface Notification extends NotificationData {
+interface Notification {
+  id: string
   kind: NotificationKind
+  text: string
+  payload_json: Record<string, string>
+  read_at: number | null
+  created_at: number
 }
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function notificationHref(n: Notification): string {
   const p = n.payload_json
@@ -46,24 +47,35 @@ function notificationHref(n: Notification): string {
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 function NotificationsPage() {
-  const { initialNotifications, initialHasMore } = Route.useLoaderData()
-  const [notifications, setNotifications] = useState<Notification[]>(initialNotifications as Notification[])
-  const [hasMore, setHasMore] = useState(initialHasMore)
+  const [notifications, setNotifications] = useState<Notification[]>([])
+  const [loading, setLoading] = useState(true)
+  const [hasMore, setHasMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
 
-  async function fetchMoreNotifications(before: number) {
-    const params = new URLSearchParams({ limit: '50', before: String(before) })
+  async function fetchNotifications(before?: number) {
+    const params = new URLSearchParams({ limit: '50' })
+    if (before != null) params.set('before', String(before))
     const res = await fetch(`/api/notifications?${params.toString()}`)
     if (!res.ok) return []
     return res.json() as Promise<Notification[]>
   }
+
+  useEffect(() => {
+    fetchNotifications()
+      .then(data => {
+        setNotifications(data)
+        setHasMore(data.length === 50)
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [])
 
   async function handleLoadMore() {
     const last = notifications[notifications.length - 1]
     if (!last) return
     setLoadingMore(true)
     try {
-      const more = await fetchMoreNotifications(last.created_at)
+      const more = await fetchNotifications(last.created_at)
       setNotifications(prev => [...prev, ...more])
       setHasMore(more.length === 50)
     } catch {
@@ -110,7 +122,11 @@ function NotificationsPage() {
         )}
       </div>
 
-      {notifications.length === 0 ? (
+      {loading ? (
+        <div className="flex justify-center py-16">
+          <Spinner size="lg" />
+        </div>
+      ) : notifications.length === 0 ? (
         <EmptyState
           icon={<Bell size={40} />}
           title="No notifications yet."
@@ -120,7 +136,7 @@ function NotificationsPage() {
         <ul className="space-y-2">
           {notifications.map(n => {
             const unread = n.read_at === null
-            const href = notificationHref(n as Notification)
+            const href = notificationHref(n)
             return (
               <li key={n.id}>
                 <a

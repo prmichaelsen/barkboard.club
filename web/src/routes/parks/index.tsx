@@ -4,30 +4,17 @@
 // Auth required to check in.
 
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { MapPin, Star, Map as MapIcon } from 'lucide-react'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 import { LoadingState, EmptyState } from '~/components/ui'
 import { ParkListItem } from '~/components/parks/ParkListItem'
 import type { Park, Dog } from '~/components/parks/types'
-import { getParks } from '~/lib/parks/get-parks.server-fn'
-import { getDogs } from '~/lib/dogs/server-fn'
 
 const ParksMapView = lazy(() => import('~/components/parks/ParksMapView'))
 
 export const Route = createFileRoute('/parks/')({
   head: () => ({ meta: [{ title: 'Parks — barkboard.club' }] }),
-  loader: async ({ context }) => {
-    const parks = await getParks()
-    let myDogs: Dog[] = []
-    if (context.initialUser) {
-      try {
-        const dogs = await getDogs()
-        myDogs = dogs.map(d => ({ id: d.id, name: d.name, photo_url: d.photo_url })) as Dog[]
-      } catch { /* non-critical */ }
-    }
-    return { parks: parks as unknown as Park[], myDogs }
-  },
   component: ParksPage,
 })
 
@@ -50,17 +37,36 @@ type Tab = 'all' | 'favorites' | 'map'
 
 function ParksPage() {
   const { initialUser } = Route.useRouteContext()
-  const { parks, myDogs } = Route.useLoaderData()
   const navigate = useNavigate()
+  const [parks, setParks] = useState<Park[]>([])
+  const [loading, setLoading] = useState(true)
+  const [myDogs, setMyDogs] = useState<Dog[]>([])
 
   // Per-park expanded state
   const [expandedParkId, setExpandedParkId] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<Tab>('all')
 
-  // Geolocation — stays client-side (requires browser API)
+  // Geolocation
   const [userLat, setUserLat] = useState<number | undefined>(undefined)
   const [userLng, setUserLng] = useState<number | undefined>(undefined)
   const [locationGranted, setLocationGranted] = useState(false)
+
+  useEffect(() => {
+    // Load parks
+    fetch('/api/parks')
+      .then(r => r.json() as Promise<Park[]>)
+      .then(setParks)
+      .catch(() => {})
+      .finally(() => setLoading(false))
+
+    // Load my dogs for check-in form if authenticated (no session fetch — context-driven)
+    if (initialUser) {
+      fetch('/api/dogs')
+        .then(r => r.json() as Promise<Dog[]>)
+        .then(setMyDogs)
+        .catch(() => {})
+    }
+  }, [initialUser])
 
   // Request geolocation on mount — non-blocking
   useEffect(() => {
@@ -165,6 +171,8 @@ function ParksPage() {
             onParkSelect={handleMapParkSelect}
           />
         </Suspense>
+      ) : loading ? (
+        <LoadingState />
       ) : parks.length === 0 ? (
         <EmptyState
           title="No parks listed yet"
