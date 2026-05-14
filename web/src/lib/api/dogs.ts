@@ -10,7 +10,7 @@
 
 import { z } from 'zod'
 import type { Auth } from '~/lib/auth'
-import { moderateImage, R2_PUBLIC_PREFIX } from '~/lib/upload/api/moderate'
+import { moderateImage, extractPhotoKey } from '~/lib/upload/api/moderate'
 import { computeAchievements } from '~/lib/achievements/compute'
 
 export interface Env {
@@ -171,9 +171,7 @@ export async function handleDogsRoute(
     // Moderate photo if updating photo_url (FR12)
     if (d.photoUrl) {
       if (!env.ANTHROPIC_API_KEY) return json({ error: 'Image moderation unavailable' }, 503)
-      const photoKey = d.photoUrl.startsWith(R2_PUBLIC_PREFIX + '/')
-        ? d.photoUrl.slice(R2_PUBLIC_PREFIX.length + 1)
-        : null
+      const photoKey = extractPhotoKey(d.photoUrl)
       if (!photoKey) return json({ error: 'Invalid photo URL' }, 422)
       let modResult
       try {
@@ -243,9 +241,7 @@ export async function handleDogsRoute(
     // Moderate photo if provided (FR12)
     if (d.photoUrl) {
       if (!env.ANTHROPIC_API_KEY) return json({ error: 'Image moderation unavailable' }, 503)
-      const photoKey = d.photoUrl.startsWith(R2_PUBLIC_PREFIX + '/')
-        ? d.photoUrl.slice(R2_PUBLIC_PREFIX.length + 1)
-        : null
+      const photoKey = extractPhotoKey(d.photoUrl)
       if (!photoKey) return json({ error: 'Invalid photo URL' }, 422)
       let modResult
       try {

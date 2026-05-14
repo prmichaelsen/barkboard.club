@@ -8,6 +8,7 @@
 import { z } from 'zod'
 import type { Auth } from '~/lib/auth'
 import { extractPhotoKey, moderateImage } from '~/lib/upload/api/moderate'
+import { getConditionConfig } from '~/lib/conditions/registry'
 
 export interface Env {
   BARK_DB: D1Database
@@ -92,7 +93,7 @@ export async function handleReportsRoute(
     const result = await db
       .prepare(
         `SELECT r.id, r.park_id, r.kind, r.note, r.photo_url, r.created_at,
-                r.expires_at, r.upvotes, r.clear_votes, r.fresh_window_hours,
+                r.expires_at, r.upvotes, r.clear_votes, r.cleared_by,
                 d.name as reporter_dog_name
          FROM reports r
          JOIN dogs d ON r.reporter_dog_id = d.id
@@ -112,15 +113,22 @@ export async function handleReportsRoute(
         expires_at: number | null
         upvotes: number
         clear_votes: number
-        fresh_window_hours: number | null
+        cleared_by: string | null
         reporter_dog_name: string
       }>()
 
-    const rows = result.results.map((r) => ({
-      ...r,
-      reported_at: new Date(r.created_at).toISOString(),
-      is_fresh: computeIsFresh(r.created_at, r.fresh_window_hours),
-    }))
+    const rows = result.results.map((r) => {
+      const cfg = getConditionConfig(r.kind)
+      const isFresh =
+        cfg.fresh_window_hours === null
+          ? true
+          : r.created_at + cfg.fresh_window_hours * 3600 * 1000 > nowMs
+      return {
+        ...r,
+        reported_at: new Date(r.created_at).toISOString(),
+        is_fresh: isFresh,
+      }
+    })
 
     return json(rows)
   }
@@ -261,6 +269,47 @@ export async function handleReportsRoute(
     if (!report) return json({ error: 'Report not found' }, 404)
 
     return json({ upvotes: report.upvotes })
+  }
+
+  // POST /api/parks/:parkId/reports/:id/clear — park-scoped community-clear alias
+  const parkClearMatch = path.match(/^\/api\/parks\/[^/]+\/reports\/([^/]+)\/clear$/)
+  if (request.method === 'POST' && parkClearMatch) {
+    const reportId = parkClearMatch[1]
+    const report = await db
+      .prepare(
+        `SELECT r.id, r.reporter_dog_id, r.expires_at, r.clear_votes, r.cleared_at,
+                d.owner_user_id as reporter_user_id
+         FROM reports r
+         JOIN dogs d ON r.reporter_dog_id = d.id
+         WHERE r.id = ?`,
+      )
+      .bind(reportId)
+      .first<{
+        id: string
+        reporter_dog_id: string
+        expires_at: number | null
+        clear_votes: number
+        cleared_at: number | null
+        reporter_user_id: string
+      }>()
+    if (!report) return json({ error: 'Report not found' }, 404)
+    if (report.cleared_at !== null) return json({ error: 'Already cleared' }, 409)
+    const now = Date.now()
+    const isSelfClear = report.reporter_user_id === userId
+    const isTransient = report.expires_at !== null
+    const threshold = isTransient ? 1 : 2
+    if (isSelfClear) {
+      await db.prepare('UPDATE reports SET cleared_at = ?, cleared_by = ? WHERE id = ?').bind(now, userId, reportId).run()
+      return json({ ok: true, cleared: true })
+    }
+    const newVotes = report.clear_votes + 1
+    if (newVotes >= threshold) {
+      await db.prepare('UPDATE reports SET cleared_at = ?, cleared_by = ?, clear_votes = ? WHERE id = ?').bind(now, userId, newVotes, reportId).run()
+      return json({ ok: true, cleared: true, clear_votes: newVotes })
+    } else {
+      await db.prepare('UPDATE reports SET clear_votes = ? WHERE id = ?').bind(newVotes, reportId).run()
+      return json({ ok: true, cleared: false, clear_votes: newVotes, threshold })
+    }
   }
 
   // POST /api/reports/:id/clear — community-clear with threshold logic (FR9 + 0012)

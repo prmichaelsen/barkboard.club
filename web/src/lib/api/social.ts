@@ -10,7 +10,7 @@
 
 import { z } from 'zod'
 import type { Auth } from '~/lib/auth'
-import { moderateImage, R2_PUBLIC_PREFIX } from '~/lib/upload/api/moderate'
+import { moderateImage, extractPhotoKey } from '~/lib/upload/api/moderate'
 
 export interface Env {
   BARK_DB: D1Database
@@ -320,9 +320,7 @@ export async function handleSocialRoute(
     // Moderate photo if provided
     if (photoUrl) {
       if (!env.ANTHROPIC_API_KEY) return json({ error: 'Image moderation unavailable' }, 503)
-      const photoKey = photoUrl.startsWith(R2_PUBLIC_PREFIX + '/')
-        ? photoUrl.slice(R2_PUBLIC_PREFIX.length + 1)
-        : null
+      const photoKey = extractPhotoKey(photoUrl)
       if (!photoKey) return json({ error: 'Invalid photo URL' }, 422)
       let modResult
       try {
@@ -380,9 +378,7 @@ export async function handleSocialRoute(
     // Moderate photo if provided
     if (photoUrl) {
       if (!env.ANTHROPIC_API_KEY) return json({ error: 'Image moderation unavailable' }, 503)
-      const photoKey = photoUrl.startsWith(R2_PUBLIC_PREFIX + '/')
-        ? photoUrl.slice(R2_PUBLIC_PREFIX.length + 1)
-        : null
+      const photoKey = extractPhotoKey(photoUrl)
       if (!photoKey) return json({ error: 'Invalid photo URL' }, 422)
       let modResult
       try {

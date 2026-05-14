@@ -62,7 +62,7 @@ export const presign = createServerFn({ method: 'POST' })
 
     const origin = new URL(request.url).origin
     const uploadUrl = `${origin}/api/photos/upload/${encodeURIComponent(uploadToken)}`
-    const photoUrl = `${origin}/api/photos/${key}`
+    const photoUrl = `/api/photos/serve/${key}`
 
     return { uploadUrl, photoUrl }
   })
