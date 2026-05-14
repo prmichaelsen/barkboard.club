@@ -293,7 +293,7 @@ function FeedCard({ item }: { item: FeedItem }) {
             </span>
           )}
           {item.type === 'post' && (
-            <span className="text-xs text-[color:var(--color-mud)]">posted</span>
+            <span className="text-xs text-[color:var(--color-mud)]">barked</span>
           )}
           <span className="text-xs text-[color:var(--color-mud)] ml-auto">{relativeTime(item._ts)}</span>
         </div>
@@ -306,7 +306,7 @@ function FeedCard({ item }: { item: FeedItem }) {
             {item.photo_url && (
               <img
                 src={item.photo_url}
-                alt="post photo"
+                alt="bark photo"
                 className="mt-2 rounded-xl max-h-48 object-cover border border-[color:var(--color-bone)]"
               />
             )}

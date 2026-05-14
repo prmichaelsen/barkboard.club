@@ -308,7 +308,7 @@ function BarkboardSection({ dog, isOwner }: BarkboardSectionProps) {
       })
       if (!res.ok) {
         const err = await res.json() as { error: unknown }
-        setSubmitError(typeof err.error === 'string' ? err.error : 'Failed to post.')
+        setSubmitError(typeof err.error === 'string' ? err.error : 'Failed to bark.')
         return
       }
       const updated = await fetch(`/api/dogs/${dog.id}/posts`).then(r => r.json() as Promise<Post[]>)
@@ -384,7 +384,7 @@ function BarkboardSection({ dog, isOwner }: BarkboardSectionProps) {
               disabled={submitting || !text.trim()}
               className="px-5 py-1.5 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity disabled:opacity-40"
             >
-              {submitting ? 'Posting…' : 'Post'}
+              {submitting ? 'Barking…' : 'Bark'}
             </button>
           </div>
           {submitError && <p className="text-xs text-red-500">{submitError}</p>}
@@ -398,7 +398,7 @@ function BarkboardSection({ dog, isOwner }: BarkboardSectionProps) {
         <div className="text-center py-8 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
           <p className="text-2xl mb-2" aria-hidden>🐾</p>
           <p className="text-sm text-[color:var(--color-mud)]">
-            {isOwner ? `${dog.name} hasn't posted yet. Be the first!` : `${dog.name} hasn't barked yet.`}
+            {isOwner ? `${dog.name} hasn't barked yet. Be the first!` : `${dog.name} hasn't barked yet.`}
           </p>
         </div>
       ) : (
@@ -414,7 +414,7 @@ function BarkboardSection({ dog, isOwner }: BarkboardSectionProps) {
                     onClick={() => handleDelete(post.id)}
                     disabled={deletingId === post.id}
                     className="shrink-0 text-[color:var(--color-mud)] hover:text-red-500 transition-colors disabled:opacity-50"
-                    title="Delete post"
+                    title="Delete bark"
                   >
                     {deletingId === post.id ? '…' : <X size={14} aria-hidden />}
                   </button>
@@ -423,7 +423,7 @@ function BarkboardSection({ dog, isOwner }: BarkboardSectionProps) {
               {post.photo_url && (
                 <img
                   src={post.photo_url}
-                  alt="Post photo"
+                  alt="Bark photo"
                   className="mt-3 rounded-xl w-full max-h-64 object-cover border border-[color:var(--color-bone)]"
                 />
               )}

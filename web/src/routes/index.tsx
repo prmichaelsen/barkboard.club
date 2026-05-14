@@ -156,7 +156,7 @@ function Landing() {
         The dog park — but make it social.
       </p>
       <p className="text-sm text-[color:var(--color-mud)] mb-10 max-w-md mx-auto">
-        Check in at the park. Post in your dog's voice. Sniff new friends via link or QR.
+        Check in at the park. Bark in your dog's voice. Sniff new friends via link or QR.
         See who's there before you drive over.
       </p>
       <div className="flex flex-col sm:flex-row gap-3 justify-center">
