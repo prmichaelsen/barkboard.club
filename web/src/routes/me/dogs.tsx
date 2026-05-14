@@ -7,6 +7,7 @@ import { createFileRoute, redirect, Link, useRouter } from '@tanstack/react-rout
 import { getDogs, type Dog } from '~/lib/dogs/server-fn'
 import React, { useState, useEffect } from 'react'
 import { Dog as DogIcon, X, Share2 } from 'lucide-react'
+import { ImageUploader } from '~/lib/upload/ImageUploader'
 
 // ─── Invite/Share panel ────────────────────────────────────────────────────────
 
@@ -130,6 +131,7 @@ interface DogFormData {
   favoriteStick: string
   nemesis: string
   allowRebarks: boolean
+  photoUrl?: string
 }
 
 function DogForm({ initial, onSave, onCancel, saving }: DogFormProps) {
@@ -141,6 +143,7 @@ function DogForm({ initial, onSave, onCancel, saving }: DogFormProps) {
     favoriteStick: initial?.favorite_stick ?? '',
     nemesis: initial?.nemesis ?? '',
     allowRebarks: initial?.allow_rebarks !== 0,
+    photoUrl: initial?.photo_url ?? undefined,
   })
   const [error, setError] = useState<string | null>(null)
 
@@ -165,6 +168,14 @@ function DogForm({ initial, onSave, onCancel, saving }: DogFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      <div>
+        <label className={labelClass}>Profile photo</label>
+        <ImageUploader
+          kind="avatar"
+          initial={initial?.photo_url ?? undefined}
+          onUploaded={({ photoUrl }) => setForm(prev => ({ ...prev, photoUrl }))}
+        />
+      </div>
       <div>
         <label htmlFor="dog-name" className={labelClass}>Dog's name *</label>
         <input id="dog-name" className={inputClass} required maxLength={80}
@@ -297,6 +308,7 @@ function DogsPage() {
           favoriteStick: form.favoriteStick || undefined,
           nemesis: form.nemesis || undefined,
           allowRebarks: form.allowRebarks,
+          photoUrl: form.photoUrl || undefined,
         }),
       })
       setShowAdd(false)
@@ -320,6 +332,7 @@ function DogsPage() {
           favoriteStick: form.favoriteStick || undefined,
           nemesis: form.nemesis || undefined,
           allowRebarks: form.allowRebarks,
+          photoUrl: form.photoUrl || undefined,
         }),
       })
       setEditDog(null)
