@@ -11,8 +11,8 @@ export interface Dog {
   breed: string | null
   age_years: number | null
   bio: string | null
-  favorite_stick: string | null
-  nemesis: string | null
+  favorite_toy: string | null
+  favorite_activity: string | null
   photo_url: string | null
   allow_rebarks: 0 | 1
   archived: 0 | 1

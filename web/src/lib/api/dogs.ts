@@ -26,8 +26,8 @@ const CreateDogSchema = z.object({
   breed: z.string().max(80).optional(),
   ageYears: z.number().min(0).max(40).optional(),
   bio: z.string().max(500).optional(),
-  favoriteStick: z.string().max(80).optional(),
-  nemesis: z.string().max(80).optional(),
+  favoriteToy: z.string().max(120).optional(),
+  favoriteActivity: z.string().max(120).optional(),
   photoUrl: z.string().url().optional(),
   allowRebarks: z.boolean().optional(),
 })
@@ -60,7 +60,7 @@ export async function handleDogsRoute(
     const dogId = dogIdMatch[1]
     const dog = await db
       .prepare(`
-        SELECT id, name, breed, age_years, bio, favorite_stick, nemesis, photo_url, created_at
+        SELECT id, name, breed, age_years, bio, favorite_toy, favorite_activity, photo_url, created_at
         FROM dogs
         WHERE id = ? AND archived = 0
       `)
@@ -88,7 +88,7 @@ export async function handleDogsRoute(
     if (!invite) return json({ error: 'Not found' }, 404)
     const dog = await db
       .prepare(`
-        SELECT id, name, breed, age_years, bio, favorite_stick, nemesis, photo_url, created_at
+        SELECT id, name, breed, age_years, bio, favorite_toy, favorite_activity, photo_url, created_at
         FROM dogs WHERE id = ? AND archived = 0
       `)
       .bind(invite.owner_dog_id)
@@ -192,23 +192,23 @@ export async function handleDogsRoute(
     const allowRebarksValue = d.allowRebarks !== undefined ? (d.allowRebarks ? 1 : 0) : null
     await db.prepare(`
       UPDATE dogs SET
-        name          = COALESCE(?, name),
-        breed         = COALESCE(?, breed),
-        age_years     = COALESCE(?, age_years),
-        bio           = COALESCE(?, bio),
-        favorite_stick = COALESCE(?, favorite_stick),
-        nemesis       = COALESCE(?, nemesis),
-        photo_url     = COALESCE(?, photo_url),
-        allow_rebarks = COALESCE(?, allow_rebarks),
-        updated_at    = ?
+        name              = COALESCE(?, name),
+        breed             = COALESCE(?, breed),
+        age_years         = COALESCE(?, age_years),
+        bio               = COALESCE(?, bio),
+        favorite_toy      = COALESCE(?, favorite_toy),
+        favorite_activity = COALESCE(?, favorite_activity),
+        photo_url         = COALESCE(?, photo_url),
+        allow_rebarks     = COALESCE(?, allow_rebarks),
+        updated_at        = ?
       WHERE id = ?
     `).bind(
       d.name ?? null,
       d.breed ?? null,
       d.ageYears ?? null,
       d.bio ?? null,
-      d.favoriteStick ?? null,
-      d.nemesis ?? null,
+      d.favoriteToy ?? null,
+      d.favoriteActivity ?? null,
       d.photoUrl ?? null,
       allowRebarksValue,
       now,
@@ -262,7 +262,7 @@ export async function handleDogsRoute(
     const now = Date.now()
 
     await db.prepare(`
-      INSERT INTO dogs (id, owner_user_id, name, breed, age_years, bio, favorite_stick, nemesis, photo_url, archived, created_at, updated_at)
+      INSERT INTO dogs (id, owner_user_id, name, breed, age_years, bio, favorite_toy, favorite_activity, photo_url, archived, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
     `).bind(
       id,
@@ -271,8 +271,8 @@ export async function handleDogsRoute(
       d.breed ?? null,
       d.ageYears ?? null,
       d.bio ?? null,
-      d.favoriteStick ?? null,
-      d.nemesis ?? null,
+      d.favoriteToy ?? null,
+      d.favoriteActivity ?? null,
       d.photoUrl ?? null,
       now,
       now,
