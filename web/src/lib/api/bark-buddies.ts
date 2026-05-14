@@ -49,18 +49,16 @@ export async function handleBarkBuddiesRoute(
   // Recent check-ins from broadcasters that have added any of my dogs as audience.
   // Filtered to non-muted rows, last 48h, max 50.
   if (request.method === 'GET' && path === '/api/bark-buddies/feed') {
-    const myDogIds = await getMyDogIds()
-    if (myDogIds.length === 0) return json([])
-
-    const placeholders = myDogIds.map(() => '?').join(',')
     const cutoff = Date.now() - 48 * 60 * 60 * 1000
 
     // Owner-scoped fan-out: any check-in by any dog belonging to a broadcaster
     // owner that this user is subscribed to (via audience_owner_id = userId).
     // New dogs added to the broadcaster's account automatically appear here.
+    // DISTINCT guards against duplicate rows when a broadcaster-owner has
+    // multiple bark_buddy rows (one per audience dog).
     const rows = await db
       .prepare(
-        `SELECT
+        `SELECT DISTINCT
            c.id, c.dog_id, c.park_id, c.arrived_at, c.departed_at,
            c.eta_label, c.vibe_note,
            d.name  AS dog_name,
