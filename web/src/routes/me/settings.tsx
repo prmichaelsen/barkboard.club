@@ -1,9 +1,10 @@
 // /me/settings — Email notification preferences (auth-gated)
+// Data: loader calls getMePrefs() server fn; PATCH mutation stays client-side.
 
-import React, { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
-import { LoadingState } from '~/components/ui'
+import { getMePrefs } from '~/lib/dogs/get-me.server-fn'
 
 export const Route = createFileRoute('/me/settings')({
   head: () => ({ meta: [{ title: 'Settings — barkboard.club' }] }),
@@ -12,6 +13,7 @@ export const Route = createFileRoute('/me/settings')({
       throw redirect({ to: '/signin', search: { redirect: location.href } })
     }
   },
+  loader: () => getMePrefs(),
   component: SettingsPage,
 })
 
@@ -25,26 +27,10 @@ interface UserPrefs {
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 function SettingsPage() {
-  const [prefs, setPrefs] = useState<UserPrefs>({
-    email_buddy_checkins: false,
-    email_park_conditions: false,
-  })
-  const [loading, setLoading] = useState(true)
+  const loaderPrefs = Route.useLoaderData()
+  const [prefs, setPrefs] = useState<UserPrefs>(loaderPrefs)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
-
-  useEffect(() => {
-    fetch('/api/me')
-      .then(r => r.json() as Promise<Record<string, unknown>>)
-      .then(data => {
-        setPrefs({
-          email_buddy_checkins: !!data.email_buddy_checkins,
-          email_park_conditions: !!data.email_park_conditions,
-        })
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [])
 
   async function handleToggle(field: keyof UserPrefs) {
     const prev = prefs[field]
@@ -85,10 +71,7 @@ function SettingsPage() {
         )}
       </div>
 
-      {loading ? (
-        <LoadingState />
-      ) : (
-        <div className="space-y-6">
+      <div className="space-y-6">
           <section>
             <h2 className="text-xs font-semibold text-[color:var(--color-mud)] uppercase tracking-wide mb-3">
               Email notifications
@@ -138,7 +121,6 @@ function SettingsPage() {
             </div>
           </section>
         </div>
-      )}
     </PrimaryRouteLayout>
   )
 }
