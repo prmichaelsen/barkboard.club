@@ -8,6 +8,7 @@ import { DogSilhouette } from '~/components/icons'
 import { ImageUploader } from '~/lib/upload/ImageUploader'
 import type { IdleSlotProps } from '~/lib/upload/ImageUploader'
 import { relativeTime } from '~/lib/utils/relativeTime'
+import { HEATMAP_HERE_NOW, HEATMAP_ON_THE_WAY, ETA_CHIP_LABELS } from '~/lib/checkin/copy'
 
 const ParkMap = lazy(() => import('~/components/parks/ParkMap'))
 
@@ -34,6 +35,8 @@ interface HeatmapDog {
   breed: string | null
   photo_url: string | null
   bio: string | null
+  eta_label: string
+  arrived_at: number
 }
 
 interface Heatmap {
@@ -641,36 +644,83 @@ function ParkDetailPage() {
       </div>
 
       {/* ── Heatmap ── */}
-      <section className="mb-8">
-        <div className="flex items-center gap-3 mb-4">
-          <h2 className="font-display font-bold text-[color:var(--color-bark)] text-lg">
-            Who's here
-          </h2>
-          {heatmap.dogCount > 0 ? (
-            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold bg-[color:var(--color-paw)]/10 text-[color:var(--color-paw)] rounded-full px-2.5 py-0.5 border border-[color:var(--color-paw)]/20">
-              🐾 {heatmap.dogCount} {heatmap.dogCount === 1 ? 'dog' : 'dogs'} now
-            </span>
-          ) : (
-            <span className="inline-flex items-center text-[11px] font-medium text-[color:var(--color-mud)] rounded-full px-2.5 py-0.5 bg-[color:var(--color-bone)]/60 border border-[color:var(--color-bone)]">
-              Empty right now
-            </span>
-          )}
-        </div>
+      {(() => {
+        // ETA window durations for "heading over" expiry filtering
+        const ETA_WINDOW_MS: Record<string, number> = {
+          in_5min:  5  * 60_000,
+          in_15min: 15 * 60_000,
+          in_30min: 30 * 60_000,
+          in_1hour: 60 * 60_000,
+        }
+        const now = Date.now()
+        const hereNow = heatmap.dogs.filter(d => d.eta_label === 'here_now')
+        const headingOver = heatmap.dogs.filter(d => {
+          if (d.eta_label === 'here_now') return false
+          const windowMs = ETA_WINDOW_MS[d.eta_label] ?? 60 * 60_000
+          return now < d.arrived_at + 60 * 60_000 + windowMs
+        })
+        const totalCount = heatmap.dogCount
 
-        {heatmap.dogCount === 0 ? (
-          <div className="bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl px-5 py-6 text-center">
-            <p className="text-sm text-[color:var(--color-mud)]">
-              No dogs checked in right now. Be the first! 🐾
-            </p>
-          </div>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {heatmap.dogs.map(dog => (
-              <DogChip key={dog.id} dog={dog} />
-            ))}
-          </div>
-        )}
-      </section>
+        return (
+          <section className="mb-8">
+            <div className="flex items-center gap-3 mb-4">
+              <h2 className="font-display font-bold text-[color:var(--color-bark)] text-lg">
+                Who's here
+              </h2>
+              {totalCount > 0 ? (
+                <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold bg-[color:var(--color-paw)]/10 text-[color:var(--color-paw)] rounded-full px-2.5 py-0.5 border border-[color:var(--color-paw)]/20">
+                  🐾 {totalCount} {totalCount === 1 ? 'dog' : 'dogs'}
+                </span>
+              ) : (
+                <span className="inline-flex items-center text-[11px] font-medium text-[color:var(--color-mud)] rounded-full px-2.5 py-0.5 bg-[color:var(--color-bone)]/60 border border-[color:var(--color-bone)]">
+                  Empty right now
+                </span>
+              )}
+            </div>
+
+            {totalCount === 0 ? (
+              <div className="bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl px-5 py-6 text-center">
+                <p className="text-sm text-[color:var(--color-mud)]">
+                  No dogs checked in right now. Be the first!
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {/* Here now */}
+                {hereNow.length > 0 && (
+                  <div>
+                    <p className="text-[10px] font-semibold text-[color:var(--color-mud)] uppercase tracking-wide mb-2">
+                      {HEATMAP_HERE_NOW} ({hereNow.length})
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {hereNow.map(dog => <DogChip key={dog.id} dog={dog} />)}
+                    </div>
+                  </div>
+                )}
+
+                {/* Heading over */}
+                {headingOver.length > 0 && (
+                  <div>
+                    <p className="text-[10px] font-semibold text-[color:var(--color-mud)] uppercase tracking-wide mb-2">
+                      {HEATMAP_ON_THE_WAY} ({headingOver.length})
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {headingOver.map(dog => (
+                        <div key={dog.id} className="flex flex-col items-start">
+                          <DogChip dog={dog} />
+                          <span className="text-[10px] text-[color:var(--color-mud)] opacity-70 mt-0.5 pl-1">
+                            {ETA_CHIP_LABELS[dog.eta_label] ?? dog.eta_label}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        )
+      })()}
 
       {/* ── Condition Reports ── */}
       <section className="mb-8">
