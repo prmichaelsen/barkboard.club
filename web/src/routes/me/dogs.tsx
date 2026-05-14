@@ -51,7 +51,7 @@ function SharePanel({ dog, onClose }: { dog: Dog; onClose: () => void }) {
               <input
                 readOnly
                 value={inviteUrl}
-                className="flex-1 px-2 py-1.5 text-xs bg-white border border-[color:var(--color-bone)] rounded-lg text-[color:var(--color-bark)] select-all"
+                className="flex-1 px-2 py-1.5 bg-white border border-[color:var(--color-bone)] rounded-lg text-[color:var(--color-bark)] select-all"
                 onClick={e => (e.target as HTMLInputElement).select()}
               />
               <button
@@ -158,7 +158,7 @@ function DogForm({ initial, onSave, onCancel, saving }: DogFormProps) {
   }
 
   const inputClass =
-    'w-full px-3 py-2 rounded-lg border border-[color:var(--color-bone)] text-sm focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)] bg-white'
+    'w-full px-3 py-2 rounded-lg border border-[color:var(--color-bone)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)] bg-white'
   const labelClass = 'block text-xs font-medium text-[color:var(--color-mud)] mb-1'
 
   return (

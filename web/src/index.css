@@ -53,4 +53,10 @@
   a { color: var(--color-primary); }
   a:hover { color: var(--color-primary-hover); }
   ::selection { background: var(--color-clover); color: var(--color-bark); }
+  /* Prevent iOS Safari viewport zoom on input focus (requires ≥16px) */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1rem);
+  }
 }
