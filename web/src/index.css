@@ -1,35 +1,52 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "ui-serif", "Georgia", "Times New Roman", serif;
-  --font-sans: "ui-sans-serif", "system-ui", sans-serif;
-  --font-mono: "ui-monospace", "SFMono-Regular", monospace;
+  /* ─── Greens palette (Earthy · Outdoors · Dog-park-ish · Growth) ─────────── */
+  --color-forest: #2D6A4F;
+  --color-trail:  #40916C;
+  --color-meadow: #52B788;
+  --color-clover: #95D5B2;
+  --color-mist:   #D8F3DC;
+  --color-bark:   #1A3528;
+  --color-air:    #F8FFF9;
 
-  --color-bark: #78350f;
-  --color-paw: #f97316;
-  --color-grass: #16a34a;
-  --color-sky: #0ea5e9;
-  --color-fur: #fef3c7;
-  --color-mud: #57534e;
-  --color-cloud: #f8fafc;
-  --color-ink: #1c1917;
-  --color-bone: #e7e5e4;
+  /* ─── Semantic aliases ──────────────────────────────────────────────────── */
+  --color-bg:            var(--color-air);
+  --color-fg:            var(--color-bark);
+  --color-primary:       var(--color-forest);
+  --color-primary-hover: var(--color-trail);
+  --color-secondary:     var(--color-meadow);
+  --color-accent:        var(--color-clover);
+  --color-surface:       var(--color-mist);
+  --color-muted:         color-mix(in srgb, var(--color-bark) 55%, var(--color-air));
+  --color-border:        color-mix(in srgb, var(--color-bark) 12%, var(--color-air));
+
+  /* ─── Legacy aliases (routes use these var names; map to new palette) ───── */
+  --color-paw:   var(--color-forest);
+  --color-mud:   var(--color-muted);
+  --color-cloud: var(--color-mist);
+  --color-bone:  var(--color-border);
+
+  /* ─── Typography ─────────────────────────────────────────────────────────── */
+  --font-display: "ui-serif", "Georgia", "Times New Roman", serif;
+  --font-sans:    system-ui, -apple-system, sans-serif;
+  --font-mono:    "ui-monospace", "SFMono-Regular", monospace;
 }
 
 @layer base {
   html, body {
-    background-color: var(--color-cloud);
-    color: var(--color-ink);
-    overflow-x: hidden;
-  }
-  body {
+    background: var(--color-bg);
+    color: var(--color-fg);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
   }
   h1, h2, h3 {
     font-family: var(--font-display);
     font-weight: 800;
     letter-spacing: -0.02em;
-    color: var(--color-ink);
   }
+  a { color: var(--color-primary); }
+  a:hover { color: var(--color-primary-hover); }
+  ::selection { background: var(--color-clover); color: var(--color-bark); }
 }

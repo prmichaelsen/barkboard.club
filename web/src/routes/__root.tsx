@@ -75,6 +75,7 @@ export const Route = createRootRoute({
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { title: 'barkboard.club' },
       { name: 'description', content: 'The dog-park social app. Check in, bark board, sniff friends.' },
+      { name: 'theme-color', content: '#2D6A4F' },
     ],
     links: [
       { rel: 'stylesheet', href: appCss },

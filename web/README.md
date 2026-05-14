@@ -31,5 +31,20 @@ Dev mode (no secrets set): magic links are logged to `wrangler tail` instead of 
 pnpm build && wrangler deploy
 ```
 
-Live at: https://bark-worker.michaelsenpatrick.workers.dev (workers.dev)  
-Production: `barkboard.club` — DNS record pending at Cloudflare zone.
+Live at: https://barkboard.club (and `bark-worker.michaelsenpatrick.workers.dev`)
+
+## Brand
+
+Palette source: `brand/palette-candidates/01-greens/palette.svg` · Tagline: **Earthy · Outdoors · Dog-park-ish · Growth.**
+
+| Token | Hex | Role |
+|---|---|---|
+| `--color-forest` | `#2D6A4F` | Primary action (buttons, links) |
+| `--color-trail` | `#40916C` | Primary hover |
+| `--color-meadow` | `#52B788` | Secondary |
+| `--color-clover` | `#95D5B2` | Accent |
+| `--color-mist` | `#D8F3DC` | Surface / subtle background |
+| `--color-bark` | `#1A3528` | Foreground text |
+| `--color-air` | `#F8FFF9` | Page background |
+
+Semantic aliases (`--color-bg`, `--color-fg`, `--color-primary`, `--color-surface`, `--color-muted`, `--color-border`) are defined in `src/index.css`. Legacy tokens (`--color-paw`, `--color-mud`, `--color-cloud`, `--color-bone`) alias to the new palette.
