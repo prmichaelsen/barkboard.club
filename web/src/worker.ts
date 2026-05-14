@@ -27,7 +27,7 @@ export default {
     // Route /api/auth/* to better-auth
     const url = new URL(request.url)
     if (url.pathname.startsWith('/api/auth')) {
-      const auth = createAuth(env.BARK_DB, env.BETTER_AUTH_SECRET)
+      const auth = createAuth(env.BARK_DB, env.BETTER_AUTH_SECRET, env.RESEND_API_KEY)
       return auth.handler(request)
     }
 
