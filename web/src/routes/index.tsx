@@ -91,7 +91,7 @@ function BuddyFeed() {
                 <div className="w-10 h-10 rounded-full bg-[color:var(--color-bone)] border-2 border-white shadow overflow-hidden flex items-center justify-center shrink-0">
                   {c.dog_photo_url
                     ? <img src={c.dog_photo_url} alt={c.dog_name} className="w-full h-full object-cover" />
-                    : <span className="text-xl" aria-hidden>🐶</span>}
+                    : <div className="w-full h-full rounded-full bg-[color:var(--color-bone)]" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-[color:var(--color-bark)] truncate">
@@ -164,7 +164,7 @@ function Landing() {
           to="/signin"
           className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[color:var(--color-paw)] text-white font-semibold text-sm hover:opacity-90 transition-opacity"
         >
-          🐶 Get your dog on the board
+          Get your dog on the board
         </Link>
       </div>
       <p className="mt-8 text-xs text-[color:var(--color-mud)] opacity-60">

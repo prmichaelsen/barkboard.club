@@ -6,6 +6,7 @@
 import { createFileRoute, redirect, Link, useRouter } from '@tanstack/react-router'
 import { getDogs, type Dog } from '~/lib/dogs/server-fn'
 import React, { useState, useEffect } from 'react'
+import { Dog as DogIcon, X, Share2 } from 'lucide-react'
 
 // ─── Invite/Share panel ────────────────────────────────────────────────────────
 
@@ -30,13 +31,13 @@ function SharePanel({ dog, onClose }: { dog: Dog; onClose: () => void }) {
     <div className="p-4 bg-[color:var(--color-cloud)] rounded-xl border border-[color:var(--color-bone)]">
       <div className="flex items-center justify-between mb-3">
         <p className="text-sm font-semibold text-[color:var(--color-bark)]">
-          🔗 Share {dog.name}
+          <Share2 size={14} className="inline mr-1" /> Share {dog.name}
         </p>
         <button
           onClick={onClose}
-          className="text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)] transition-colors"
+          className="flex items-center gap-1 text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)] transition-colors"
         >
-          ✕ Close
+          <X size={12} aria-hidden /> Close
         </button>
       </div>
       {loading ? (
@@ -225,10 +226,10 @@ interface DogCardProps {
 function DogCard({ dog, onEdit, onArchive, onShare, sharing }: DogCardProps) {
   return (
     <div className="flex items-start gap-4 p-4 bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-xl">
-      <div className="w-12 h-12 rounded-full bg-[color:var(--color-cloud)] flex items-center justify-center text-2xl flex-shrink-0">
+      <div className="w-12 h-12 rounded-full bg-[color:var(--color-cloud)] flex items-center justify-center flex-shrink-0">
         {dog.photo_url
           ? <img src={dog.photo_url} alt={dog.name} className="w-full h-full object-cover rounded-full" />
-          : '🐶'}
+          : <DogIcon size={24} aria-hidden />}
       </div>
       <div className="flex-1 min-w-0">
         <p className="font-semibold text-[color:var(--color-bark)] truncate">{dog.name}</p>
@@ -348,7 +349,7 @@ function DogsPage() {
       {/* Dog list */}
       {dogs.length === 0 && !showAdd ? (
         <div className="text-center py-16 border-2 border-dashed border-[color:var(--color-bone)] rounded-xl">
-          <p className="text-4xl mb-3" aria-hidden>🐶</p>
+          <div className="flex justify-center mb-3" aria-hidden><DogIcon size={40} /></div>
           <p className="font-semibold text-[color:var(--color-bark)] mb-1">No dogs yet</p>
           <p className="text-sm text-[color:var(--color-mud)] mb-4">
             Add your first dog to get started.

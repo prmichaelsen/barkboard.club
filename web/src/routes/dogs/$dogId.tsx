@@ -3,6 +3,8 @@
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
+import { Camera, Dog, X, Zap } from 'lucide-react'
+import { Bone, Stick } from '~/components/icons'
 
 export const Route = createFileRoute('/dogs/$dogId')({
   component: DogProfilePage,
@@ -162,7 +164,7 @@ function BarkBuddySection({ dog }: BarkBuddySectionProps) {
                     <div className="w-6 h-6 rounded-full bg-[color:var(--color-bone)] border border-white shadow overflow-hidden flex items-center justify-center shrink-0">
                       {row.audience_dog_photo_url
                         ? <img src={row.audience_dog_photo_url} alt={row.audience_dog_name} className="w-full h-full object-cover" />
-                        : <span className="text-xs" aria-hidden>🐶</span>}
+                        : <Dog size={14} aria-hidden />}
                     </div>
                     <span className="text-sm text-[color:var(--color-bark)] flex-1 font-medium">
                       {row.audience_dog_name}
@@ -207,7 +209,7 @@ function BarkBuddySection({ dog }: BarkBuddySectionProps) {
                     <div className="w-6 h-6 rounded-full bg-[color:var(--color-bone)] border border-white shadow overflow-hidden flex items-center justify-center shrink-0">
                       {row.broadcaster_dog_photo_url
                         ? <img src={row.broadcaster_dog_photo_url} alt={row.broadcaster_dog_name} className="w-full h-full object-cover" />
-                        : <span className="text-xs" aria-hidden>🐶</span>}
+                        : <Dog size={14} aria-hidden />}
                     </div>
                     <span className="text-sm text-[color:var(--color-bark)] flex-1 font-medium">
                       {row.broadcaster_dog_name}
@@ -337,7 +339,7 @@ function BarkboardSection({ dog, isOwner }: BarkboardSectionProps) {
   return (
     <div className="mt-6">
       <h2 className="text-base font-display font-bold text-[color:var(--color-bark)] mb-4 flex items-center gap-2">
-        🦴 Bark-board
+        <Bone size={16} /> Bark-board
       </h2>
 
       {/* Post composer (owner only) */}
@@ -357,15 +359,15 @@ function BarkboardSection({ dog, isOwner }: BarkboardSectionProps) {
               <button
                 type="button"
                 onClick={() => { setPhotoFile(null); setPhotoPreview(null); if (fileRef.current) fileRef.current.value = '' }}
-                className="absolute -top-1.5 -right-1.5 bg-white border border-[color:var(--color-bone)] rounded-full w-5 h-5 flex items-center justify-center text-[10px] text-[color:var(--color-mud)] hover:text-red-500"
+                className="absolute -top-1.5 -right-1.5 bg-white border border-[color:var(--color-bone)] rounded-full w-5 h-5 flex items-center justify-center text-[color:var(--color-mud)] hover:text-red-500"
               >
-                ✕
+                <X size={10} aria-hidden />
               </button>
             </div>
           )}
           <div className="flex items-center gap-3">
             <label className="cursor-pointer text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)] transition-colors flex items-center gap-1">
-              📷 Photo
+              <Camera size={14} aria-hidden /> Photo
               <input
                 ref={fileRef}
                 type="file"
@@ -411,10 +413,10 @@ function BarkboardSection({ dog, isOwner }: BarkboardSectionProps) {
                   <button
                     onClick={() => handleDelete(post.id)}
                     disabled={deletingId === post.id}
-                    className="shrink-0 text-[10px] text-[color:var(--color-mud)] hover:text-red-500 transition-colors disabled:opacity-50"
+                    className="shrink-0 text-[color:var(--color-mud)] hover:text-red-500 transition-colors disabled:opacity-50"
                     title="Delete post"
                   >
-                    {deletingId === post.id ? '…' : '✕'}
+                    {deletingId === post.id ? '…' : <X size={14} aria-hidden />}
                   </button>
                 )}
               </div>
@@ -506,7 +508,7 @@ function DogProfilePage() {
           <div className="w-24 h-24 rounded-full bg-[color:var(--color-bone)] border-4 border-white shadow flex items-center justify-center overflow-hidden">
             {dog.photo_url
               ? <img src={dog.photo_url} alt={dog.name} className="w-full h-full object-cover" />
-              : <span className="text-5xl" aria-hidden>🐶</span>}
+              : <Dog size={48} aria-hidden />}
           </div>
           <div className="text-center">
             <h1 className="text-3xl font-display font-extrabold text-[color:var(--color-bark)]">
@@ -542,7 +544,7 @@ function DogProfilePage() {
             <div className="grid grid-cols-2 gap-4">
               {dog.favorite_stick && (
                 <div className="bg-[color:var(--color-cloud)] rounded-xl p-4">
-                  <p className="text-lg mb-1" aria-hidden>🪵</p>
+                  <div className="mb-1" aria-hidden><Stick size={18} /></div>
                   <p className="text-xs font-semibold text-[color:var(--color-mud)] opacity-60 mb-0.5">
                     Favorite stick
                   </p>
@@ -553,7 +555,7 @@ function DogProfilePage() {
               )}
               {dog.nemesis && (
                 <div className="bg-[color:var(--color-cloud)] rounded-xl p-4">
-                  <p className="text-lg mb-1" aria-hidden>😤</p>
+                  <div className="mb-1" aria-hidden><Zap size={18} /></div>
                   <p className="text-xs font-semibold text-[color:var(--color-mud)] opacity-60 mb-0.5">
                     Nemesis
                   </p>

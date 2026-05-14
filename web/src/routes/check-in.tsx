@@ -212,7 +212,7 @@ function CheckInPage() {
           {parks.map(p => (
             <option key={p.id} value={p.id}>
               {p.name}
-              {p.active_dog_count > 0 ? ` (${p.active_dog_count} 🐶)` : ''}
+              {p.active_dog_count > 0 ? ` (${p.active_dog_count})` : ''}
             </option>
           ))}
         </select>
@@ -234,7 +234,6 @@ function CheckInPage() {
                   return (
                     <li key={c.id} className="flex items-center justify-between gap-2">
                       <span className="text-xs text-[color:var(--color-bark)] min-w-0 truncate">
-                        🐶{' '}
                         <span className="font-medium">{c.dogName}</span>
                         {c.dogBreed && (
                           <span className="text-[color:var(--color-mud)]"> ({c.dogBreed})</span>
@@ -264,7 +263,7 @@ function CheckInPage() {
               </ul>
             ) : (
               <p className="text-xs text-[color:var(--color-mud)] italic">
-                No dogs here right now. Be first! 🌿
+                No dogs here right now. Be first!
               </p>
             )}
           </div>

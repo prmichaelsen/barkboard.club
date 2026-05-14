@@ -5,6 +5,8 @@
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
+import { Check, Dog, Zap } from 'lucide-react'
+import { Stick } from '~/components/icons'
 
 export const Route = createFileRoute('/sniff/$token')({
   component: SniffPage,
@@ -158,7 +160,7 @@ function SniffPage() {
           <div className="w-24 h-24 rounded-full bg-[color:var(--color-bone)] border-4 border-white shadow flex items-center justify-center overflow-hidden">
             {dog.photo_url
               ? <img src={dog.photo_url} alt={dog.name} className="w-full h-full object-cover" />
-              : <span className="text-5xl" aria-hidden>🐶</span>}
+              : <Dog size={48} aria-hidden />}
           </div>
           <div className="text-center">
             <h1 className="text-3xl font-display font-extrabold text-[color:var(--color-bark)]">
@@ -191,14 +193,14 @@ function SniffPage() {
             <div className="grid grid-cols-2 gap-4">
               {dog.favorite_stick && (
                 <div className="bg-[color:var(--color-cloud)] rounded-xl p-4">
-                  <p className="text-lg mb-1" aria-hidden>🪵</p>
+                  <div className="mb-1" aria-hidden><Stick size={18} /></div>
                   <p className="text-xs font-semibold text-[color:var(--color-mud)] opacity-60 mb-0.5">Favorite stick</p>
                   <p className="text-sm font-medium text-[color:var(--color-bark)]">{dog.favorite_stick}</p>
                 </div>
               )}
               {dog.nemesis && (
                 <div className="bg-[color:var(--color-cloud)] rounded-xl p-4">
-                  <p className="text-lg mb-1" aria-hidden>😤</p>
+                  <div className="mb-1" aria-hidden><Zap size={18} /></div>
                   <p className="text-xs font-semibold text-[color:var(--color-mud)] opacity-60 mb-0.5">Nemesis</p>
                   <p className="text-sm font-medium text-[color:var(--color-bark)]">{dog.nemesis}</p>
                 </div>
@@ -290,7 +292,7 @@ function SniffPage() {
                           {d.name}
                           {d.alreadySniffed && (
                             <span className="ml-2 text-xs text-[color:var(--color-mud)] font-normal">
-                              (already sniffed ✓)
+                              (already sniffed<Check size={10} className="inline ml-0.5" />)
                             </span>
                           )}
                         </span>

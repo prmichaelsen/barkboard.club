@@ -4,6 +4,8 @@
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
+import React from 'react'
+import { Waves, Lock, AlertTriangle, Users, Gift, TreePine, ThumbsUp, MapPin } from 'lucide-react'
 
 export const Route = createFileRoute('/parks/')({
   component: ParksPage,
@@ -50,13 +52,13 @@ const ETA_LABELS: Record<string, string> = {
   in_1hour: 'In ~1 hour',
 }
 
-const REPORT_KINDS: Record<string, { emoji: string; label: string }> = {
-  flooded: { emoji: '🌊', label: 'Flooded' },
-  closed: { emoji: '🚫', label: 'Closed' },
-  aggressive_dog: { emoji: '⚠️', label: 'Aggressive dog' },
-  crowded: { emoji: '🐕', label: 'Crowded' },
-  treats: { emoji: '🦴', label: 'Treats spotted' },
-  shady_spot_open: { emoji: '🌳', label: 'Shady spot open' },
+const REPORT_KINDS: Record<string, { Icon: React.ComponentType<{ size?: number; className?: string }>; label: string }> = {
+  flooded: { Icon: Waves, label: 'Flooded' },
+  closed: { Icon: Lock, label: 'Closed' },
+  aggressive_dog: { Icon: AlertTriangle, label: 'Aggressive dog' },
+  crowded: { Icon: Users, label: 'Crowded' },
+  treats: { Icon: Gift, label: 'Treats spotted' },
+  shady_spot_open: { Icon: TreePine, label: 'Shady spot open' },
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -179,12 +181,13 @@ function ReportsPanel({ park, authed, myDogs }: ReportsPanelProps) {
       ) : reports && reports.length > 0 ? (
         <ul className="space-y-1.5">
           {reports.map(r => {
-            const kind = REPORT_KINDS[r.kind] ?? { emoji: '📋', label: r.kind }
+            const kind = REPORT_KINDS[r.kind] ?? { Icon: AlertTriangle, label: r.kind }
+            const KindIcon = kind.Icon
             return (
               <li key={r.id} className="flex items-start justify-between gap-2 text-xs">
                 <div className="min-w-0 flex-1">
                   <span className="font-medium text-[color:var(--color-bark)]">
-                    {kind.emoji} {kind.label}
+                    <KindIcon size={12} className="inline mr-1" />{kind.label}
                   </span>
                   {r.note && (
                     <span className="text-[color:var(--color-mud)] italic"> · {r.note}</span>
@@ -195,7 +198,7 @@ function ReportsPanel({ park, authed, myDogs }: ReportsPanelProps) {
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <span className="text-[10px] text-[color:var(--color-mud)]">
-                    👍 {r.upvotes}
+                    <ThumbsUp size={10} className="inline mr-0.5" />{r.upvotes}
                   </span>
                   {authed && (
                     <button
@@ -240,8 +243,8 @@ function ReportsPanel({ park, authed, myDogs }: ReportsPanelProps) {
               onChange={e => setSelectedKind(e.target.value)}
               className="flex-1 rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-2 py-1.5 text-xs text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
             >
-              {Object.entries(REPORT_KINDS).map(([val, { emoji, label }]) => (
-                <option key={val} value={val}>{emoji} {label}</option>
+              {Object.entries(REPORT_KINDS).map(([val, { label }]) => (
+                <option key={val} value={val}>{label}</option>
               ))}
             </select>
           </div>
@@ -387,7 +390,6 @@ function CheckinPanel({ park, authed, myDogs }: CheckinPanelProps) {
             return (
               <li key={c.id} className="flex items-center justify-between gap-2">
                 <span className="text-xs text-[color:var(--color-bark)] min-w-0 truncate">
-                  🐶{' '}
                   <span className="font-medium">{c.dogName}</span>
                   {c.dogBreed && (
                     <span className="text-[color:var(--color-mud)]"> ({c.dogBreed})</span>
@@ -693,7 +695,6 @@ function ParksPage() {
         <div className="text-center py-16 text-[color:var(--color-mud)] text-sm">Loading…</div>
       ) : parks.length === 0 ? (
         <div className="text-center py-16">
-          <p className="text-4xl mb-4" aria-hidden>🌳</p>
           <p className="text-sm text-[color:var(--color-mud)]">No parks yet. Add the first one!</p>
         </div>
       ) : (
@@ -718,7 +719,7 @@ function ParksPage() {
                       )}
                     </div>
                     <p className="text-xs text-[color:var(--color-mud)] mt-0.5 truncate">
-                      📍 {park.address_text}
+                      <MapPin size={12} className="inline mr-1" />{park.address_text}
                     </p>
                     {park.notes && (
                       <p className="text-xs text-[color:var(--color-mud)] mt-1 leading-relaxed opacity-80">
