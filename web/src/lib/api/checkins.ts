@@ -1,9 +1,10 @@
-// Checkins API route handler — FR8 (per-dog check-ins, park heatmap)
+// Checkins API route handler — FR8 (per-dog check-ins, park heatmap) + FR18 (verified visits)
 // Handles:
-//   POST /api/checkins                    — multi-dog check-in
+//   POST /api/checkins                    — multi-dog check-in (with optional geolocation verification)
 //   POST /api/checkins/:id/depart         — mark departure
 //   PATCH /api/checkins/:id/arrive        — update eta to here_now + timestamp
 //   GET  /api/parks/:parkId/checkins      — active checkins at a park (public)
+//   GET  /api/dogs/:dogId/checkins        — check-in history for a dog (owner-gated, w/ verified badge)
 
 import { z } from 'zod'
 import type { Auth } from '~/lib/auth'
@@ -19,7 +20,24 @@ const CheckinInput = z.object({
   dogIds: z.array(z.string().min(1)).min(1).max(20),
   etaLabel: z.enum(['here_now', 'in_5min', 'in_15min', 'in_30min', 'in_1hour']),
   vibeNote: z.string().max(140).optional(),
+  // FR18: optional reported coordinates for geolocation verification
+  reportedLat: z.number().min(-90).max(90).optional(),
+  reportedLng: z.number().min(-180).max(180).optional(),
 })
+
+// ─── Haversine distance (meters) ─────────────────────────────────────────────
+
+function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6_371_000 // Earth radius in metres
+  const φ1 = (lat1 * Math.PI) / 180
+  const φ2 = (lat2 * Math.PI) / 180
+  const Δφ = ((lat2 - lat1) * Math.PI) / 180
+  const Δλ = ((lng2 - lng1) * Math.PI) / 180
+  const a =
+    Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+    Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2)
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
 
 // ─── Helper ─────────────────────────────────────────────────────────────────
 
@@ -100,7 +118,7 @@ export async function handleCheckinsRoute(
     const parsed = CheckinInput.safeParse(body)
     if (!parsed.success) return json({ error: parsed.error.flatten() }, 400)
 
-    const { parkId, dogIds, etaLabel, vibeNote } = parsed.data
+    const { parkId, dogIds, etaLabel, vibeNote, reportedLat, reportedLng } = parsed.data
 
     // Verify all dogIds belong to the session user
     const placeholders = dogIds.map(() => '?').join(',')
@@ -115,9 +133,36 @@ export async function handleCheckinsRoute(
       return json({ error: 'One or more dogs not owned by you or do not exist' }, 403)
     }
 
-    // Verify park exists
-    const park = await db.prepare('SELECT id FROM parks WHERE id = ?').bind(parkId).first()
+    // Verify park exists; grab lat/lng for FR18 haversine check
+    const park = await db
+      .prepare('SELECT id, lat, lng FROM parks WHERE id = ?')
+      .bind(parkId)
+      .first<{ id: string; lat: number | null; lng: number | null }>()
     if (!park) return json({ error: 'Park not found' }, 404)
+
+    // ── FR18: compute verification stamp ────────────────────────────────────
+    let verifiedAt: number | null = null
+    let verificationSource: string | null = null
+    let verifiedDistanceM: number | null = null
+
+    if (
+      reportedLat != null &&
+      reportedLng != null &&
+      park.lat != null &&
+      park.lng != null
+    ) {
+      const distM = haversineMeters(reportedLat, reportedLng, park.lat, park.lng)
+      if (distM <= 200) {
+        verifiedAt = Date.now()
+        verificationSource = 'geolocation'
+        verifiedDistanceM = Math.round(distM * 10) / 10
+      } else {
+        // Log the miss for debugging — no raw coords stored
+        console.log(
+          `[fr18] geo-verify miss park=${parkId} distance=${Math.round(distM)}m threshold=200m`,
+        )
+      }
+    }
 
     const now = Date.now()
     const createdCheckins: unknown[] = []
@@ -127,9 +172,15 @@ export async function handleCheckinsRoute(
       const id = crypto.randomUUID()
       await db
         .prepare(
-          'INSERT INTO checkins (id, dog_id, park_id, arrived_at, eta_label, vibe_note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          `INSERT INTO checkins
+             (id, dog_id, park_id, arrived_at, eta_label, vibe_note, created_at,
+              verified_at, verification_source, verified_distance_m)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .bind(id, dogId, parkId, now, etaLabel, vibeNote ?? null, now)
+        .bind(
+          id, dogId, parkId, now, etaLabel, vibeNote ?? null, now,
+          verifiedAt, verificationSource, verifiedDistanceM,
+        )
         .run()
 
       const row = await db.prepare('SELECT * FROM checkins WHERE id = ?').bind(id).first()
@@ -188,6 +239,47 @@ export async function handleCheckinsRoute(
 
     const updated = await db.prepare('SELECT * FROM checkins WHERE id = ?').bind(checkinId).first()
     return json(updated)
+  }
+
+  // GET /api/dogs/:dogId/checkins — check-in history for a dog (owner only, FR18 UI)
+  const dogCheckinsMatch = path.match(/^\/api\/dogs\/([^/]+)\/checkins$/)
+  if (dogCheckinsMatch && request.method === 'GET') {
+    const dogId = dogCheckinsMatch[1]
+
+    // Verify the dog belongs to the session user
+    const dog = await db
+      .prepare('SELECT id FROM dogs WHERE id = ? AND owner_user_id = ? AND archived = 0')
+      .bind(dogId, userId)
+      .first<{ id: string }>()
+
+    if (!dog) return json({ error: 'Dog not found or not yours' }, 404)
+
+    const rows = await db
+      .prepare(
+        `SELECT c.id, c.park_id, p.name as park_name,
+                c.arrived_at, c.departed_at, c.eta_label, c.vibe_note,
+                c.verified_at, c.verification_source, c.verified_distance_m
+         FROM checkins c
+         JOIN parks p ON p.id = c.park_id
+         WHERE c.dog_id = ?
+         ORDER BY c.arrived_at DESC
+         LIMIT 30`,
+      )
+      .bind(dogId)
+      .all<{
+        id: string
+        park_id: string
+        park_name: string
+        arrived_at: number
+        departed_at: number | null
+        eta_label: string
+        vibe_note: string | null
+        verified_at: number | null
+        verification_source: string | null
+        verified_distance_m: number | null
+      }>()
+
+    return json(rows.results)
   }
 
   return json({ error: 'Not found' }, 404)

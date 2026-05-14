@@ -4,7 +4,7 @@
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { Bone, Flame } from 'lucide-react'
+import { ArrowLeft, Bone, Flame, MapPin } from 'lucide-react'
 import { DogSilhouette, Stick } from '~/components/icons'
 import { BarkCard, type SocialPost } from '~/components/bark/BarkCard'
 import { useImageUpload } from '~/lib/upload/useImageUpload'
@@ -12,6 +12,18 @@ import { useImageUpload } from '~/lib/upload/useImageUpload'
 export const Route = createFileRoute('/dogs/$dogId')({
   component: DogProfilePage,
 })
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function relativeTime(ts: number): string {
+  const diff = Date.now() - ts
+  const mins = Math.floor(diff / 60_000)
+  if (mins < 1) return 'just now'
+  if (mins < 60) return `${mins}m ago`
+  const hrs = Math.floor(mins / 60)
+  if (hrs < 24) return `${hrs}h ago`
+  return `${Math.floor(hrs / 24)}d ago`
+}
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -212,6 +224,77 @@ function BarkBuddySection({ dog }: BarkBuddySectionProps) {
   )
 }
 
+// ─── CheckinHistorySection ───────────────────────────────────────────────────
+
+interface CheckinHistoryEntry {
+  id: string
+  park_id: string
+  park_name: string
+  arrived_at: number
+  departed_at: number | null
+  eta_label: string
+  vibe_note: string | null
+  verified_at: number | null
+  verified_distance_m: number | null
+}
+
+function CheckinHistorySection({ dogId }: { dogId: string }) {
+  const [history, setHistory] = useState<CheckinHistoryEntry[] | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetch(`/api/dogs/${dogId}/checkins`)
+      .then(r => r.ok ? r.json() as Promise<CheckinHistoryEntry[]> : Promise.resolve([]))
+      .then(setHistory)
+      .catch(() => setHistory([]))
+      .finally(() => setLoading(false))
+  }, [dogId])
+
+  return (
+    <div className="mt-6">
+      <h2 className="text-base font-display font-bold text-[color:var(--color-bark)] mb-4 flex items-center gap-2">
+        <MapPin size={16} /> Check-in history
+      </h2>
+
+      {loading ? (
+        <p className="text-sm text-[color:var(--color-mud)] text-center py-4">Loading…</p>
+      ) : !history || history.length === 0 ? (
+        <div className="text-center py-6 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
+          <p className="text-sm text-[color:var(--color-mud)]">No check-ins yet.</p>
+        </div>
+      ) : (
+        <ul className="space-y-1.5">
+          {history.map(entry => (
+            <li
+              key={entry.id}
+              className="flex items-center gap-3 px-4 py-2.5 bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-xl"
+            >
+              <Link
+                to="/parks/$parkId"
+                params={{ parkId: entry.park_id }}
+                className="text-sm font-medium text-[color:var(--color-bark)] hover:text-[color:var(--color-paw)] transition-colors flex-1 min-w-0 truncate"
+              >
+                {entry.park_name}
+              </Link>
+              {entry.verified_at && (
+                <span
+                  title={`Verified within ${Math.round(entry.verified_distance_m ?? 0)}m`}
+                  className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-green-700 bg-green-50 border border-green-200 rounded-full px-1.5 py-0.5 shrink-0"
+                >
+                  ✓
+                </span>
+              )}
+              <span className="text-xs text-[color:var(--color-mud)] shrink-0">
+                {relativeTime(entry.arrived_at)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 // ─── BarkboardSection ────────────────────────────────────────────────────────
 
 interface BarkboardSectionProps {
@@ -302,6 +385,37 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
     }
   }
 
+  function renderPostsList() {
+    if (loadingPosts) return <p className="text-sm text-[color:var(--color-mud)] text-center py-6">Loading…</p>
+    if (accessDenied && !isOwner) return (
+      <p className="text-sm text-center text-[color:var(--color-mud)] py-8">
+        Sniff {dog.name} to see their bark history.
+      </p>
+    )
+    if (!posts || posts.length === 0) return (
+      <div className="text-center py-8 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
+        <p className="text-2xl mb-2" aria-hidden>🐾</p>
+        <p className="text-sm text-[color:var(--color-mud)]">
+          {isOwner ? `${dog.name} hasn't barked yet. Be the first!` : `${dog.name} hasn't barked yet.`}
+        </p>
+      </div>
+    )
+    return (
+      <ul className="space-y-3">
+        {posts.map(post => (
+          <BarkCard
+            key={post.id}
+            post={post}
+            viewerDogId={viewerDogId}
+            isOwner={isOwner}
+            onDelete={() => handleDelete(post.id)}
+            deletingId={deletingId}
+          />
+        ))}
+      </ul>
+    )
+  }
+
   return (
     <div className="mt-6">
       <h2 className="text-base font-display font-bold text-[color:var(--color-bark)] mb-4 flex items-center gap-2">
@@ -316,6 +430,7 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
             onChange={e => setText(e.target.value.slice(0, 1000))}
             placeholder={`What's ${dog.name} up to? 🐾`}
             rows={3}
+            aria-label={`Write a bark as ${dog.name}`}
             className="w-full resize-none rounded-xl border border-[color:var(--color-bone)] bg-white px-3 py-2 text-sm text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
           />
           {/* Photo preview (done state — above action bar) */}
@@ -324,6 +439,7 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
               <img src={photoUpload.state.photoUrl} alt="Preview" className="w-24 h-24 object-cover rounded-xl border border-[color:var(--color-bone)]" />
               <button
                 type="button"
+                aria-label="Remove photo"
                 onClick={() => { photoUpload.reset(); setPostPhotoUrl(undefined) }}
                 className="absolute -top-1.5 -right-1.5 bg-white border border-[color:var(--color-bone)] rounded-full w-5 h-5 flex items-center justify-center text-[color:var(--color-mud)] hover:text-red-500"
               >
@@ -367,33 +483,7 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
       )}
 
       {/* Posts list */}
-      {loadingPosts ? (
-        <p className="text-sm text-[color:var(--color-mud)] text-center py-6">Loading…</p>
-      ) : accessDenied && !isOwner ? (
-        <p className="text-sm text-center text-[color:var(--color-mud)] py-8">
-          Sniff {dog.name} to see their bark history.
-        </p>
-      ) : !posts || posts.length === 0 ? (
-        <div className="text-center py-8 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
-          <p className="text-2xl mb-2" aria-hidden>🐾</p>
-          <p className="text-sm text-[color:var(--color-mud)]">
-            {isOwner ? `${dog.name} hasn't barked yet. Be the first!` : `${dog.name} hasn't barked yet.`}
-          </p>
-        </div>
-      ) : (
-        <ul className="space-y-3">
-          {posts.map(post => (
-            <BarkCard
-              key={post.id}
-              post={post}
-              viewerDogId={viewerDogId}
-              isOwner={isOwner}
-              onDelete={() => handleDelete(post.id)}
-              deletingId={deletingId}
-            />
-          ))}
-        </ul>
-      )}
+      {renderPostsList()}
     </div>
   )
 }
@@ -465,6 +555,14 @@ function DogProfilePage() {
 
   return (
     <div className="max-w-lg mx-auto px-4 sm:px-6 py-12">
+      {/* Back link */}
+      <Link
+        to="/"
+        className="inline-flex items-center gap-1.5 text-sm text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)] mb-6 transition-colors"
+      >
+        <ArrowLeft size={14} /> Back
+      </Link>
+
       {/* Profile card */}
       <div className="bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl overflow-hidden">
         {/* Avatar header */}
@@ -550,6 +648,9 @@ function DogProfilePage() {
 
       {/* Bark-board posts */}
       <BarkboardSection dog={dog} isOwner={isOwner} viewerDogId={viewerDogId} />
+
+      {/* Check-in history (FR18) — owner only */}
+      {isOwner && <CheckinHistorySection dogId={dogId} />}
 
       {/* Bark buddies (FR16) — owner only */}
       {isOwner && <BarkBuddySection dog={dog} />}

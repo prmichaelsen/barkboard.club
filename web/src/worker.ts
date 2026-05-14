@@ -90,6 +90,12 @@ export default {
       return handleReportsRoute(request, env, auth)
     }
 
+    // Route /api/dogs/:dogId/checkins to checkins handler (FR18 — check-in history)
+    // Must come before dogs catch-all below
+    if (url.pathname.match(/^\/api\/dogs\/[^/]+\/checkins/)) {
+      return handleCheckinsRoute(request, env, auth)
+    }
+
     // Route /api/posts/* to posts handler (FR10)
     // Also handles GET /api/dogs/:dogId/posts (dog timeline)
     if (url.pathname.startsWith('/api/posts') || url.pathname.match(/^\/api\/dogs\/[^/]+\/posts/)) {

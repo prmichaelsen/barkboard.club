@@ -67,6 +67,9 @@ function CheckInPage() {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [departing, setDeparting] = useState<string | null>(null)
+  // FR18: geolocation verification opt-in
+  const [verifyLocation, setVerifyLocation] = useState(false)
+  const [geoStatus, setGeoStatus] = useState<'idle' | 'requesting' | 'granted' | 'denied'>('idle')
 
   // ── Bootstrap: session + parks ──────────────────────────────────────────────
   useEffect(() => {
@@ -125,6 +128,28 @@ function CheckInPage() {
     if (selectedDogIds.length === 0 || !selectedParkId) return
     setSubmitting(true)
     setSubmitError(null)
+
+    // FR18: optionally collect geolocation before submit (never blocks check-in)
+    let reportedLat: number | undefined
+    let reportedLng: number | undefined
+    if (verifyLocation && typeof navigator !== 'undefined' && 'geolocation' in navigator) {
+      setGeoStatus('requesting')
+      try {
+        const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            timeout: 8_000,
+            maximumAge: 60_000,
+          })
+        })
+        reportedLat = pos.coords.latitude
+        reportedLng = pos.coords.longitude
+        setGeoStatus('granted')
+      } catch {
+        // User denied or API error — proceed without verification, never block
+        setGeoStatus('denied')
+      }
+    }
+
     try {
       const res = await fetch('/api/checkins', {
         method: 'POST',
@@ -134,6 +159,9 @@ function CheckInPage() {
           dogIds: selectedDogIds,
           etaLabel,
           vibeNote: vibeNote.trim() || undefined,
+          ...(reportedLat != null && reportedLng != null
+            ? { reportedLat, reportedLng }
+            : {}),
         }),
       })
       if (!res.ok) {
@@ -147,6 +175,8 @@ function CheckInPage() {
       setCheckins(updated)
       setSelectedDogIds([])
       setVibeNote('')
+      setVerifyLocation(false)
+      setGeoStatus('idle')
     } catch {
       setSubmitError('Network error. Please try again.')
     } finally {
@@ -192,7 +222,7 @@ function CheckInPage() {
   }
 
   return (
-    <div className="max-w-xl mx-auto px-4 sm:px-6 py-8">
+    <div className="max-w-lg mx-auto px-4 sm:px-6 py-12">
       <h1 className="text-3xl font-display font-extrabold text-[color:var(--color-bark)] mb-6">
         Check in
       </h1>
@@ -322,6 +352,7 @@ function CheckInPage() {
 
               {/* ETA selector */}
               <select
+                aria-label="Arrival time"
                 value={etaLabel}
                 onChange={e => setEtaLabel(e.target.value)}
                 className="w-full rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-3 py-1.5 text-xs text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
@@ -336,11 +367,34 @@ function CheckInPage() {
               {/* Vibe note */}
               <input
                 type="text"
+                aria-label="Vibe note (optional)"
                 value={vibeNote}
                 onChange={e => setVibeNote(e.target.value.slice(0, 140))}
                 placeholder="Vibe note (optional, 140 chars)"
                 className="w-full rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-3 py-1.5 text-xs text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
               />
+
+              {/* FR18: verify location opt-in */}
+              <label className="flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={verifyLocation}
+                  onChange={e => {
+                    setVerifyLocation(e.target.checked)
+                    if (!e.target.checked) setGeoStatus('idle')
+                  }}
+                  className="w-3.5 h-3.5 accent-[color:var(--color-paw)]"
+                />
+                <span className="text-xs text-[color:var(--color-mud)]">
+                  Verify my location
+                  <span className="ml-1 opacity-60">(helps unlock achievements)</span>
+                </span>
+              </label>
+              {geoStatus === 'denied' && (
+                <p className="text-[10px] text-amber-600">
+                  Location access denied — check-in succeeded without verification.
+                </p>
+              )}
 
               {submitError && <p className="text-[10px] text-red-500">{submitError}</p>}
 
@@ -349,7 +403,11 @@ function CheckInPage() {
                 disabled={submitting || selectedDogIds.length === 0}
                 className="w-full py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity disabled:opacity-40"
               >
-                {submitting ? 'Checking in…' : 'Check in'}
+                {submitting
+                  ? geoStatus === 'requesting'
+                    ? 'Getting location…'
+                    : 'Checking in…'
+                  : 'Check in'}
               </button>
             </form>
           )}
