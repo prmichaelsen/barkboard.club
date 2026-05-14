@@ -2,11 +2,13 @@
 // Public: heatmap + reports visible to all. Recent feed + reporting requires auth (friends-only, FR4).
 
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Waves, Ban, TriangleAlert, Dog, Bone, Trees, MapPin, ArrowLeft, RefreshCw, ThumbsUp, Shield, Droplets, Sun, Car, Armchair, Building2 } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
 import { ImageUploader } from '~/lib/upload/ImageUploader'
 import type { IdleSlotProps } from '~/lib/upload/ImageUploader'
+
+const ParkMap = lazy(() => import('~/components/parks/ParkMap'))
 
 export const Route = createFileRoute('/parks/$parkId')({
   component: ParkDetailPage,
@@ -22,7 +24,6 @@ interface Park {
   lng: number | null
   notes: string | null
   created_at: number
-  google_maps_url?: string | null
   features?: string | null  // JSON: { fenced?: boolean, water?: boolean, shade?: boolean, ... }
 }
 
@@ -624,18 +625,38 @@ function ParkDetailPage() {
           </div>
         </div>
 
-        {/* Google Maps Embed — rendered when bark-park-researcher has populated google_maps_url */}
-        {park.google_maps_url && (
+        {/* Park map — Leaflet + OSM; lazy-loaded to avoid SSR window crash */}
+        {park.lat != null && park.lng != null && (
           <div className="mt-4 rounded-2xl overflow-hidden border border-[color:var(--color-bone)]">
-            <iframe
-              src={park.google_maps_url}
-              width="100%"
-              height="320"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              title={`Map of ${park.name}`}
-              className="block"
-            />
+            <Suspense fallback={
+              <div
+                style={{ height: 320 }}
+                className="bg-[color:var(--color-bone)]/40 animate-pulse flex items-center justify-center"
+              >
+                <span className="text-sm text-[color:var(--color-mud)]">Loading map…</span>
+              </div>
+            }>
+              <ParkMap lat={park.lat} lng={park.lng} name={park.name} />
+            </Suspense>
+            {/* "Open in Maps" deep-links — no API key, no quota */}
+            <div className="flex gap-3 px-4 py-3 border-t border-[color:var(--color-bone)] bg-[color:var(--color-cloud)]">
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${park.lat},${park.lng}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex-1 text-center text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)] transition-colors underline"
+              >
+                Open in Google Maps
+              </a>
+              <a
+                href={`https://maps.apple.com/?q=${encodeURIComponent(park.name)}&ll=${park.lat},${park.lng}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex-1 text-center text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)] transition-colors underline"
+              >
+                Open in Apple Maps
+              </a>
+            </div>
           </div>
         )}
       </div>
