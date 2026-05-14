@@ -8,6 +8,10 @@ import { createAuth } from '~/lib/auth'
 import { handleDogsRoute } from '~/lib/api/dogs'
 import { handleParksRoute } from '~/lib/api/parks'
 import { handleSniffRoute } from '~/lib/api/sniff-handler'
+import { handleCheckinsRoute } from '~/lib/api/checkins'
+import { handleReportsRoute } from '~/lib/api/reports'
+import { handlePostsRoute } from '~/lib/api/posts'
+import { handlePhotosRoute } from '~/lib/api/photos'
 
 export interface Env {
   BARK_DB: D1Database
@@ -40,6 +44,11 @@ export default {
       return handleDogsRoute(request, env, auth)
     }
 
+    // Route /api/parks/:parkId/checkins to checkins handler (FR8) — must come before parks catch-all
+    if (url.pathname.match(/^\/api\/parks\/[^/]+\/checkins/)) {
+      return handleCheckinsRoute(request, env, auth)
+    }
+
     // Route /api/parks/* to parks handler
     if (url.pathname.startsWith('/api/parks')) {
       return handleParksRoute(request, env, auth)
@@ -48,6 +57,27 @@ export default {
     // Route /api/sniff/* to sniff handler (FR7)
     if (url.pathname.startsWith('/api/sniff')) {
       return handleSniffRoute(request, env, auth)
+    }
+
+    // Route /api/checkins/* to checkins handler (FR8)
+    if (url.pathname.startsWith('/api/checkins')) {
+      return handleCheckinsRoute(request, env, auth)
+    }
+
+    // Route /api/reports/* to reports handler (FR9)
+    if (url.pathname.startsWith('/api/reports')) {
+      return handleReportsRoute(request, env, auth)
+    }
+
+    // Route /api/posts/* to posts handler (FR10)
+    // Also handles GET /api/dogs/:dogId/posts (dog timeline)
+    if (url.pathname.startsWith('/api/posts') || url.pathname.match(/^\/api\/dogs\/[^/]+\/posts/)) {
+      return handlePostsRoute(request, env, auth)
+    }
+
+    // Route /api/photos/* to photos handler (FR11)
+    if (url.pathname.startsWith('/api/photos')) {
+      return handlePhotosRoute(request, env, auth)
     }
 
     return serverEntry.fetch(request)

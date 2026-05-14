@@ -1,0 +1,194 @@
+// Checkins API route handler — FR8 (per-dog check-ins, park heatmap)
+// Handles:
+//   POST /api/checkins                    — multi-dog check-in
+//   POST /api/checkins/:id/depart         — mark departure
+//   PATCH /api/checkins/:id/arrive        — update eta to here_now + timestamp
+//   GET  /api/parks/:parkId/checkins      — active checkins at a park (public)
+
+import { z } from 'zod'
+import type { Auth } from '~/lib/auth'
+
+export interface Env {
+  BARK_DB: D1Database
+}
+
+// ─── Schemas ────────────────────────────────────────────────────────────────
+
+const CheckinInput = z.object({
+  parkId: z.string().min(1),
+  dogIds: z.array(z.string().min(1)).min(1).max(20),
+  etaLabel: z.enum(['here_now', 'in_5min', 'in_15min', 'in_30min', 'in_1hour']),
+  vibeNote: z.string().max(140).optional(),
+})
+
+// ─── Helper ─────────────────────────────────────────────────────────────────
+
+function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+// ─── Handler ────────────────────────────────────────────────────────────────
+
+export async function handleCheckinsRoute(
+  request: Request,
+  env: Env,
+  auth: Auth,
+): Promise<Response> {
+  const url = new URL(request.url)
+  const path = url.pathname
+  const db = env.BARK_DB
+
+  // GET /api/parks/:parkId/checkins — public, active checkins at a park
+  const parkCheckinsMatch = path.match(/^\/api\/parks\/([^/]+)\/checkins$/)
+  if (parkCheckinsMatch && request.method === 'GET') {
+    const parkId = parkCheckinsMatch[1]
+    const cutoff = Date.now() - 2 * 60 * 60 * 1000
+
+    const result = await db
+      .prepare(
+        `SELECT c.id, c.dog_id, d.name as dog_name, d.breed as dog_breed, d.photo_url as dog_photo_url,
+                c.eta_label, c.vibe_note, c.arrived_at
+         FROM checkins c
+         JOIN dogs d ON d.id = c.dog_id
+         WHERE c.park_id = ?
+           AND c.departed_at IS NULL
+           AND c.arrived_at > ?
+         ORDER BY c.arrived_at ASC`,
+      )
+      .bind(parkId, cutoff)
+      .all<{
+        id: string
+        dog_id: string
+        dog_name: string
+        dog_breed: string | null
+        dog_photo_url: string | null
+        eta_label: string
+        vibe_note: string | null
+        arrived_at: number
+      }>()
+
+    const checkins = result.results.map(r => ({
+      id: r.id,
+      dogId: r.dog_id,
+      dogName: r.dog_name,
+      dogBreed: r.dog_breed,
+      dogPhotoUrl: r.dog_photo_url,
+      etaLabel: r.eta_label,
+      vibeNote: r.vibe_note,
+      arrivedAt: r.arrived_at,
+    }))
+
+    return json(checkins)
+  }
+
+  // Auth-gated routes below
+  const session = await auth.api.getSession({ headers: request.headers })
+  if (!session?.user) return json({ error: 'Unauthorized' }, 401)
+  const userId = session.user.id
+
+  // POST /api/checkins — multi-dog check-in (FR8)
+  if (request.method === 'POST' && path === '/api/checkins') {
+    let body: unknown
+    try {
+      body = await request.json()
+    } catch {
+      return json({ error: 'Invalid JSON' }, 400)
+    }
+    const parsed = CheckinInput.safeParse(body)
+    if (!parsed.success) return json({ error: parsed.error.flatten() }, 400)
+
+    const { parkId, dogIds, etaLabel, vibeNote } = parsed.data
+
+    // Verify all dogIds belong to the session user
+    const placeholders = dogIds.map(() => '?').join(',')
+    const owned = await db
+      .prepare(
+        `SELECT id FROM dogs WHERE id IN (${placeholders}) AND owner_user_id = ? AND archived = 0`,
+      )
+      .bind(...dogIds, userId)
+      .all<{ id: string }>()
+
+    if (owned.results.length !== dogIds.length) {
+      return json({ error: 'One or more dogs not owned by you or do not exist' }, 403)
+    }
+
+    // Verify park exists
+    const park = await db.prepare('SELECT id FROM parks WHERE id = ?').bind(parkId).first()
+    if (!park) return json({ error: 'Park not found' }, 404)
+
+    const now = Date.now()
+    const createdCheckins: unknown[] = []
+
+    // Insert one checkin row per dog (all same arrived_at for a group visit)
+    for (const dogId of dogIds) {
+      const id = crypto.randomUUID()
+      await db
+        .prepare(
+          'INSERT INTO checkins (id, dog_id, park_id, arrived_at, eta_label, vibe_note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        )
+        .bind(id, dogId, parkId, now, etaLabel, vibeNote ?? null, now)
+        .run()
+
+      const row = await db.prepare('SELECT * FROM checkins WHERE id = ?').bind(id).first()
+      createdCheckins.push(row)
+    }
+
+    return json(createdCheckins, 201)
+  }
+
+  // POST /api/checkins/:id/depart — mark departure (FR8)
+  const departMatch = path.match(/^\/api\/checkins\/([^/]+)\/depart$/)
+  if (request.method === 'POST' && departMatch) {
+    const checkinId = departMatch[1]
+
+    // Verify the checkin belongs to a dog owned by the session user
+    const checkin = await db
+      .prepare(
+        `SELECT c.id, c.dog_id FROM checkins c
+         JOIN dogs d ON c.dog_id = d.id
+         WHERE c.id = ? AND d.owner_user_id = ?`,
+      )
+      .bind(checkinId, userId)
+      .first<{ id: string; dog_id: string }>()
+
+    if (!checkin) return json({ error: 'Checkin not found or not yours' }, 404)
+
+    await db
+      .prepare('UPDATE checkins SET departed_at = ? WHERE id = ?')
+      .bind(Date.now(), checkinId)
+      .run()
+
+    return json({ ok: true })
+  }
+
+  // PATCH /api/checkins/:id/arrive — update eta to here_now + refresh arrived_at (FR8)
+  const arriveMatch = path.match(/^\/api\/checkins\/([^/]+)\/arrive$/)
+  if (request.method === 'PATCH' && arriveMatch) {
+    const checkinId = arriveMatch[1]
+
+    const checkin = await db
+      .prepare(
+        `SELECT c.id FROM checkins c
+         JOIN dogs d ON c.dog_id = d.id
+         WHERE c.id = ? AND d.owner_user_id = ? AND c.departed_at IS NULL`,
+      )
+      .bind(checkinId, userId)
+      .first<{ id: string }>()
+
+    if (!checkin) return json({ error: 'Checkin not found, not yours, or already departed' }, 404)
+
+    const now = Date.now()
+    await db
+      .prepare(`UPDATE checkins SET eta_label = 'here_now', arrived_at = ? WHERE id = ?`)
+      .bind(now, checkinId)
+      .run()
+
+    const updated = await db.prepare('SELECT * FROM checkins WHERE id = ?').bind(checkinId).first()
+    return json(updated)
+  }
+
+  return json({ error: 'Not found' }, 404)
+}

@@ -1,0 +1,197 @@
+// Reports API route handler — FR9 (typed park condition reports, kind-derived expiry)
+// Handles:
+//   POST /api/reports                    — submit report (or corroborate if active dup-kind)
+//   POST /api/reports/:id/upvote         — upvote an existing report
+//   POST /api/reports/:id/clear          — clear (mark cleared_at) a report
+
+import { z } from 'zod'
+import type { Auth } from '~/lib/auth'
+
+export interface Env {
+  BARK_DB: D1Database
+}
+
+// ─── Kind → TTL (seconds) ────────────────────────────────────────────────────
+
+const KIND_TTL_SECONDS: Record<string, number> = {
+  flooded: 6 * 60 * 60,
+  closed: 24 * 60 * 60,
+  aggressive_dog: 4 * 60 * 60,
+  crowded: 60 * 60,
+  treats: 30 * 60,
+  shady_spot_open: 2 * 60 * 60,
+}
+
+// ─── Schemas ────────────────────────────────────────────────────────────────
+
+const ReportInput = z.object({
+  parkId: z.string().min(1),
+  reporterDogId: z.string().min(1),
+  kind: z.enum(['flooded', 'closed', 'aggressive_dog', 'crowded', 'treats', 'shady_spot_open']),
+  note: z.string().max(200).optional(),
+  photoUrl: z.string().url().optional(),
+})
+
+// ─── Helper ─────────────────────────────────────────────────────────────────
+
+function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+// ─── Handler ────────────────────────────────────────────────────────────────
+
+export async function handleReportsRoute(
+  request: Request,
+  env: Env,
+  auth: Auth,
+): Promise<Response> {
+  const url = new URL(request.url)
+  const path = url.pathname
+  const db = env.BARK_DB
+
+  const session = await auth.api.getSession({ headers: request.headers })
+  if (!session?.user) return json({ error: 'Unauthorized' }, 401)
+  const userId = session.user.id
+
+  // POST /api/reports — submit or corroborate (FR9)
+  if (request.method === 'POST' && path === '/api/reports') {
+    let body: unknown
+    try {
+      body = await request.json()
+    } catch {
+      return json({ error: 'Invalid JSON' }, 400)
+    }
+    const parsed = ReportInput.safeParse(body)
+    if (!parsed.success) return json({ error: parsed.error.flatten() }, 400)
+
+    const { parkId, reporterDogId, kind, note, photoUrl } = parsed.data
+
+    // Verify reporterDogId belongs to session user
+    const dog = await db
+      .prepare('SELECT id FROM dogs WHERE id = ? AND owner_user_id = ? AND archived = 0')
+      .bind(reporterDogId, userId)
+      .first()
+    if (!dog) return json({ error: 'Dog not found or not owned by you' }, 403)
+
+    const now = Date.now()
+    const nowSec = Math.floor(now / 1000)
+
+    // Check for existing active report of same kind on same park
+    const existing = await db
+      .prepare(
+        `SELECT id, upvotes FROM reports
+         WHERE park_id = ? AND kind = ?
+           AND cleared_at IS NULL
+           AND (expires_at / 1000) > ?
+         ORDER BY created_at DESC
+         LIMIT 1`,
+      )
+      .bind(parkId, kind, nowSec)
+      .first<{ id: string; upvotes: number }>()
+
+    if (existing) {
+      // Check if this dog already upvoted
+      const alreadyUpvoted = await db
+        .prepare('SELECT 1 FROM report_upvotes WHERE report_id = ? AND dog_id = ?')
+        .bind(existing.id, reporterDogId)
+        .first()
+
+      if (!alreadyUpvoted) {
+        // Insert upvote row + increment counter
+        await db
+          .prepare('INSERT INTO report_upvotes (report_id, dog_id, created_at) VALUES (?, ?, ?)')
+          .bind(existing.id, reporterDogId, now)
+          .run()
+        await db
+          .prepare('UPDATE reports SET upvotes = upvotes + 1 WHERE id = ?')
+          .bind(existing.id)
+          .run()
+      }
+
+      const updated = await db
+        .prepare('SELECT * FROM reports WHERE id = ?')
+        .bind(existing.id)
+        .first()
+      return json(updated)
+    }
+
+    // No active report — create a new one
+    const ttlMs = KIND_TTL_SECONDS[kind] * 1000
+    const id = crypto.randomUUID()
+
+    await db
+      .prepare(
+        `INSERT INTO reports
+           (id, park_id, reporter_dog_id, kind, note, photo_url, created_at, expires_at, upvotes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+      )
+      .bind(id, parkId, reporterDogId, kind, note ?? null, photoUrl ?? null, now, now + ttlMs)
+      .run()
+
+    const report = await db.prepare('SELECT * FROM reports WHERE id = ?').bind(id).first()
+    return json(report, 201)
+  }
+
+  // POST /api/reports/:id/upvote — direct upvote (FR9)
+  const upvoteMatch = path.match(/^\/api\/reports\/([^/]+)\/upvote$/)
+  if (request.method === 'POST' && upvoteMatch) {
+    const reportId = upvoteMatch[1]
+
+    // Require a dog — use first owned dog for upvote attribution
+    const myDog = await db
+      .prepare(
+        'SELECT id FROM dogs WHERE owner_user_id = ? AND archived = 0 ORDER BY created_at ASC LIMIT 1',
+      )
+      .bind(userId)
+      .first<{ id: string }>()
+    if (!myDog) return json({ error: 'You must have a dog to upvote' }, 403)
+
+    const alreadyUpvoted = await db
+      .prepare('SELECT 1 FROM report_upvotes WHERE report_id = ? AND dog_id = ?')
+      .bind(reportId, myDog.id)
+      .first()
+
+    if (!alreadyUpvoted) {
+      await db
+        .prepare('INSERT INTO report_upvotes (report_id, dog_id, created_at) VALUES (?, ?, ?)')
+        .bind(reportId, myDog.id, Date.now())
+        .run()
+      await db
+        .prepare('UPDATE reports SET upvotes = upvotes + 1 WHERE id = ?')
+        .bind(reportId)
+        .run()
+    }
+
+    const report = await db
+      .prepare('SELECT upvotes FROM reports WHERE id = ?')
+      .bind(reportId)
+      .first<{ upvotes: number }>()
+    if (!report) return json({ error: 'Report not found' }, 404)
+
+    return json({ upvotes: report.upvotes })
+  }
+
+  // POST /api/reports/:id/clear — clear a report (FR9)
+  const clearMatch = path.match(/^\/api\/reports\/([^/]+)\/clear$/)
+  if (request.method === 'POST' && clearMatch) {
+    const reportId = clearMatch[1]
+
+    const report = await db
+      .prepare('SELECT id FROM reports WHERE id = ?')
+      .bind(reportId)
+      .first()
+    if (!report) return json({ error: 'Report not found' }, 404)
+
+    await db
+      .prepare('UPDATE reports SET cleared_at = ? WHERE id = ?')
+      .bind(Date.now(), reportId)
+      .run()
+
+    return json({ ok: true })
+  }
+
+  return json({ error: 'Not found' }, 404)
+}

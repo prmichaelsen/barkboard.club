@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="230" viewBox="0 0 1260 230" font-family="system-ui, -apple-system, sans-serif">
+  <!-- Title -->
+  <text x="12" y="22" font-size="13" fill="#1c1917" font-weight="600" letter-spacing="0.05em">BARKBOARD.CLUB — ORIGINAL</text>
+  <text x="12" y="38" font-size="11" fill="#57534e">Warm · Earthy · Amber · Dog-park-ish</text>
+
+  <!-- Swatch 1: Bark / Primary -->
+  <rect x="0" y="50" width="140" height="110" fill="#78350f" rx="4"/>
+  <rect x="0" y="150" width="140" height="80" fill="#f8fafc" rx="0"/>
+  <text x="70" y="168" font-size="11" fill="#1c1917" font-weight="700" text-anchor="middle">Bark</text>
+  <text x="70" y="183" font-size="11" fill="#57534e" text-anchor="middle">#78350f</text>
+  <text x="70" y="198" font-size="10" fill="#888" text-anchor="middle">Primary</text>
+
+  <!-- Swatch 2: Paw / Action -->
+  <rect x="140" y="50" width="140" height="110" fill="#f97316" rx="0"/>
+  <rect x="140" y="150" width="140" height="80" fill="#f8fafc" rx="0"/>
+  <text x="210" y="168" font-size="11" fill="#1c1917" font-weight="700" text-anchor="middle">Paw</text>
+  <text x="210" y="183" font-size="11" fill="#57534e" text-anchor="middle">#f97316</text>
+  <text x="210" y="198" font-size="10" fill="#888" text-anchor="middle">Action</text>
+
+  <!-- Swatch 3: Grass / Nature -->
+  <rect x="280" y="50" width="140" height="110" fill="#16a34a" rx="0"/>
+  <rect x="280" y="150" width="140" height="80" fill="#f8fafc" rx="0"/>
+  <text x="350" y="168" font-size="11" fill="#1c1917" font-weight="700" text-anchor="middle">Grass</text>
+  <text x="350" y="183" font-size="11" fill="#57534e" text-anchor="middle">#16a34a</text>
+  <text x="350" y="198" font-size="10" fill="#888" text-anchor="middle">Nature</text>
+
+  <!-- Swatch 4: Sky / Info -->
+  <rect x="420" y="50" width="140" height="110" fill="#0ea5e9" rx="0"/>
+  <rect x="420" y="150" width="140" height="80" fill="#f8fafc" rx="0"/>
+  <text x="490" y="168" font-size="11" fill="#1c1917" font-weight="700" text-anchor="middle">Sky</text>
+  <text x="490" y="183" font-size="11" fill="#57534e" text-anchor="middle">#0ea5e9</text>
+  <text x="490" y="198" font-size="10" fill="#888" text-anchor="middle">Info</text>
+
+  <!-- Swatch 5: Fur / Warm Surface -->
+  <rect x="560" y="50" width="140" height="110" fill="#fef3c7" rx="0"/>
+  <rect x="560" y="150" width="140" height="80" fill="#f8fafc" rx="0"/>
+  <text x="630" y="168" font-size="11" fill="#1c1917" font-weight="700" text-anchor="middle">Fur</text>
+  <text x="630" y="183" font-size="11" fill="#57534e" text-anchor="middle">#fef3c7</text>
+  <text x="630" y="198" font-size="10" fill="#888" text-anchor="middle">Warm Surface</text>
+
+  <!-- Swatch 6: Mud / Muted -->
+  <rect x="700" y="50" width="140" height="110" fill="#57534e" rx="0"/>
+  <rect x="700" y="150" width="140" height="80" fill="#f8fafc" rx="0"/>
+  <text x="770" y="168" font-size="11" fill="#1c1917" font-weight="700" text-anchor="middle">Mud</text>
+  <text x="770" y="183" font-size="11" fill="#57534e" text-anchor="middle">#57534e</text>
+  <text x="770" y="198" font-size="10" fill="#888" text-anchor="middle">Muted</text>
+
+  <!-- Swatch 7: Cloud / Background -->
+  <rect x="840" y="50" width="140" height="110" fill="#f8fafc" rx="0" stroke="#e7e5e4" stroke-width="1"/>
+  <rect x="840" y="150" width="140" height="80" fill="#f8fafc" rx="0"/>
+  <text x="910" y="168" font-size="11" fill="#1c1917" font-weight="700" text-anchor="middle">Cloud</text>
+  <text x="910" y="183" font-size="11" fill="#57534e" text-anchor="middle">#f8fafc</text>
+  <text x="910" y="198" font-size="10" fill="#888" text-anchor="middle">Background</text>
+
+  <!-- Swatch 8: Ink / Foreground -->
+  <rect x="980" y="50" width="140" height="110" fill="#1c1917" rx="0"/>
+  <rect x="980" y="150" width="140" height="80" fill="#f8fafc" rx="0"/>
+  <text x="1050" y="168" font-size="11" fill="#1c1917" font-weight="700" text-anchor="middle">Ink</text>
+  <text x="1050" y="183" font-size="11" fill="#57534e" text-anchor="middle">#1c1917</text>
+  <text x="1050" y="198" font-size="10" fill="#888" text-anchor="middle">Foreground</text>
+
+  <!-- Swatch 9: Bone / Border -->
+  <rect x="1120" y="50" width="140" height="110" fill="#e7e5e4" rx="0"/>
+  <rect x="1120" y="150" width="140" height="80" fill="#f8fafc" rx="0"/>
+  <text x="1190" y="168" font-size="11" fill="#1c1917" font-weight="700" text-anchor="middle">Bone</text>
+  <text x="1190" y="183" font-size="11" fill="#57534e" text-anchor="middle">#e7e5e4</text>
+  <text x="1190" y="198" font-size="10" fill="#888" text-anchor="middle">Border</text>
+
+  <!-- Bottom border -->
+  <rect x="0" y="225" width="1260" height="3" fill="#f97316" rx="1.5"/>
+</svg>
