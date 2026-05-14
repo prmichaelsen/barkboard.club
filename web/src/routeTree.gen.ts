@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as MeDogsRouteImport } from './routes/me/dogs'
+import { Route as DogsDogIdRouteImport } from './routes/dogs/$dogId'
 
 const SigninRoute = SigninRouteImport.update({
   id: '/signin',
@@ -28,34 +29,43 @@ const MeDogsRoute = MeDogsRouteImport.update({
   path: '/me/dogs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DogsDogIdRoute = DogsDogIdRouteImport.update({
+  id: '/dogs/$dogId',
+  path: '/dogs/$dogId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/signin': typeof SigninRoute
+  '/dogs/$dogId': typeof DogsDogIdRoute
   '/me/dogs': typeof MeDogsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/signin': typeof SigninRoute
+  '/dogs/$dogId': typeof DogsDogIdRoute
   '/me/dogs': typeof MeDogsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/signin': typeof SigninRoute
+  '/dogs/$dogId': typeof DogsDogIdRoute
   '/me/dogs': typeof MeDogsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/signin' | '/me/dogs'
+  fullPaths: '/' | '/signin' | '/dogs/$dogId' | '/me/dogs'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/signin' | '/me/dogs'
-  id: '__root__' | '/' | '/signin' | '/me/dogs'
+  to: '/' | '/signin' | '/dogs/$dogId' | '/me/dogs'
+  id: '__root__' | '/' | '/signin' | '/dogs/$dogId' | '/me/dogs'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SigninRoute: typeof SigninRoute
+  DogsDogIdRoute: typeof DogsDogIdRoute
   MeDogsRoute: typeof MeDogsRoute
 }
 
@@ -82,12 +92,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MeDogsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dogs/$dogId': {
+      id: '/dogs/$dogId'
+      path: '/dogs/$dogId'
+      fullPath: '/dogs/$dogId'
+      preLoaderRoute: typeof DogsDogIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SigninRoute: SigninRoute,
+  DogsDogIdRoute: DogsDogIdRoute,
   MeDogsRoute: MeDogsRoute,
 }
 export const routeTree = rootRouteImport

@@ -1,7 +1,7 @@
 // /me/dogs — Manage your dogs (FR3)
 // Lists all dogs owned by the current user; provides add + edit + archive UI.
 
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate, Link } from '@tanstack/react-router'
 import React, { useState, useEffect } from 'react'
 
 export const Route = createFileRoute('/me/dogs')({
@@ -162,6 +162,13 @@ function DogCard({ dog, onEdit, onArchive }: DogCardProps) {
             className="text-xs text-[color:var(--color-paw)] font-medium hover:underline">
             Edit
           </button>
+          <Link
+            to="/dogs/$dogId"
+            params={{ dogId: dog.id }}
+            className="text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)] transition-colors"
+          >
+            View profile
+          </Link>
           <button onClick={onArchive}
             className="text-xs text-[color:var(--color-mud)] hover:text-red-600 transition-colors">
             Archive
