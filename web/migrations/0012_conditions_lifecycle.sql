@@ -7,9 +7,12 @@
 --   never auto-hide (expires_at = NULL). Transient conditions keep expires_at epoch (ms).
 -- Removes hardcoded kind CHECK constraint — API-layer zod schema is the validation gate.
 --
+-- NOTE: report_upvotes references reports(id) via FK, so we must recreate both tables.
 -- Decisions: conditions-schema-lifecycle (bark-infra-worker/state/decisions.yaml)
 
--- Recreate table with updated schema (SQLite ALTER TABLE can't drop NOT NULL or add non-null cols easily)
+PRAGMA foreign_keys = OFF;
+
+-- ── Step 1: Recreate reports_new with updated schema ─────────────────────────
 CREATE TABLE reports_new (
   id                  TEXT     PRIMARY KEY,
   park_id             TEXT     NOT NULL REFERENCES parks(id),
@@ -26,7 +29,7 @@ CREATE TABLE reports_new (
   fresh_window_hours  REAL                  -- NULL = structural; per-row from registry at insert
 );
 
--- Copy all existing data (expires_at stays in ms; cleared_by and fresh_window_hours default NULL)
+-- ── Step 2: Copy all existing data ───────────────────────────────────────────
 INSERT INTO reports_new
   (id, park_id, reporter_dog_id, kind, note, photo_url, created_at, expires_at, cleared_at,
    upvotes, clear_votes, fresh_window_hours, cleared_by)
@@ -35,8 +38,20 @@ SELECT
   upvotes, 0, NULL, NULL
 FROM reports;
 
+-- ── Step 3: Drop dependent tables + old reports, then rename ─────────────────
+DROP TABLE report_upvotes;
 DROP TABLE reports;
 ALTER TABLE reports_new RENAME TO reports;
 
--- Recreate indexes
+-- ── Step 4: Recreate report_upvotes referencing new reports table ─────────────
+CREATE TABLE report_upvotes (
+  report_id  TEXT     NOT NULL REFERENCES reports(id),
+  dog_id     TEXT     NOT NULL REFERENCES dogs(id),
+  created_at INTEGER  NOT NULL,
+  PRIMARY KEY (report_id, dog_id)
+);
+
+-- ── Step 5: Recreate indexes ─────────────────────────────────────────────────
 CREATE INDEX reports_active_by_park ON reports(park_id, kind) WHERE cleared_at IS NULL;
+
+PRAGMA foreign_keys = ON;
