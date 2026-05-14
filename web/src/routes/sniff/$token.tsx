@@ -7,6 +7,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
+import { LoadingState } from '~/components/ui'
 
 export const Route = createFileRoute('/sniff/$token')({
   head: () => ({ meta: [{ title: 'Sniff request — barkboard.club' }] }),
@@ -119,11 +120,7 @@ function SniffPage() {
   }
 
   if (loading) {
-    return (
-      <div className="max-w-lg mx-auto px-4 py-24 text-center text-[color:var(--color-mud)]">
-        Loading…
-      </div>
-    )
+    return <LoadingState />
   }
 
   if (notFound || !dog) {
@@ -229,7 +226,7 @@ function SniffPage() {
 
           {/* Loading auth */}
           {authed === null && (
-            <p className="text-center text-xs text-[color:var(--color-mud)]">Loading…</p>
+            <LoadingState size="sm" />
           )}
 
           {/* Logged in — sniff picker */}

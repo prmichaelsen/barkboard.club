@@ -380,7 +380,7 @@ function CheckinPanel({ park, authed, myDogs }: CheckinPanelProps) {
     <div className="mt-3 border-t border-[color:var(--color-bone)] pt-3 space-y-3">
       {/* Active checkins list */}
       {loadingCheckins ? (
-        <p className="text-xs text-[color:var(--color-mud)]">Loading…</p>
+        <LoadingState size="sm" />
       ) : checkins && checkins.length > 0 ? (
         <ul className="space-y-1.5">
           {checkins.map(c => {

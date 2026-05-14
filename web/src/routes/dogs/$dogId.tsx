@@ -739,11 +739,7 @@ function DogProfilePage() {
   }, [dogId])
 
   if (loading) {
-    return (
-      <div className="max-w-lg mx-auto px-4 py-24 text-center text-[color:var(--color-mud)]">
-        Loading…
-      </div>
-    )
+    return <LoadingState />
   }
 
   if (notFound || !dog) {
