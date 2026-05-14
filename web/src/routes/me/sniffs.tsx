@@ -4,9 +4,8 @@
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { Share2, Copy, Check } from 'lucide-react'
-import { DogSilhouette } from '~/components/icons'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
+import { ShareSniff } from '~/components/bark/ShareSniff'
 
 export const Route = createFileRoute('/me/sniffs')({
   component: SniffsPage,
@@ -19,94 +18,6 @@ interface Dog {
   name: string
   breed: string | null
   photo_url: string | null
-}
-
-// ─── Dog invite card ──────────────────────────────────────────────────────────
-
-function DogInviteCard({ dog }: { dog: Dog }) {
-  const [token, setToken] = useState<string | null>(null)
-  const [loadingToken, setLoadingToken] = useState(false)
-  const [copied, setCopied] = useState(false)
-
-  function fetchInvite() {
-    if (token) return
-    setLoadingToken(true)
-    fetch(`/api/dogs/${dog.id}/invite`)
-      .then(r => r.json() as Promise<{ token: string }>)
-      .then(d => setToken(d.token))
-      .catch(() => {})
-      .finally(() => setLoadingToken(false))
-  }
-
-  // Eagerly fetch token on mount
-  useEffect(() => {
-    fetchInvite()
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dog.id])
-
-  const inviteUrl = token ? `${window.location.origin}/sniff/${token}` : null
-
-  function handleCopy() {
-    if (!inviteUrl) return
-    navigator.clipboard.writeText(inviteUrl).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    })
-  }
-
-  return (
-    <div className="p-4 bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-xl space-y-3">
-      {/* Dog header */}
-      <Link
-        to="/dogs/$dogId"
-        params={{ dogId: dog.id }}
-        className="flex items-center gap-3 group"
-      >
-        <div className="w-10 h-10 rounded-full bg-[color:var(--color-bone)] border-2 border-white shadow overflow-hidden flex items-center justify-center shrink-0">
-          {dog.photo_url
-            ? <img src={dog.photo_url} alt={dog.name} className="w-full h-full object-cover" />
-            : <DogSilhouette size={20} className="text-[color:var(--color-mud)]" />}
-        </div>
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-[color:var(--color-bark)] group-hover:text-[color:var(--color-paw)] transition-colors truncate">
-            {dog.name}
-          </p>
-          {dog.breed && (
-            <p className="text-[10px] text-[color:var(--color-mud)] opacity-60 truncate">{dog.breed}</p>
-          )}
-        </div>
-      </Link>
-
-      {/* Invite link row */}
-      {loadingToken ? (
-        <p className="text-xs text-[color:var(--color-mud)]">Getting link…</p>
-      ) : inviteUrl ? (
-        <div>
-          <p className="text-[10px] font-medium text-[color:var(--color-mud)] mb-1.5 flex items-center gap-1">
-            <Share2 size={10} aria-hidden /> Invite link
-          </p>
-          <div className="flex items-center gap-2">
-            <input
-              readOnly
-              value={inviteUrl}
-              className="flex-1 min-w-0 px-2 py-1.5 text-xs bg-white border border-[color:var(--color-bone)] rounded-lg text-[color:var(--color-bark)] truncate select-all"
-              onClick={e => (e.target as HTMLInputElement).select()}
-            />
-            <button
-              onClick={handleCopy}
-              className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg bg-[color:var(--color-paw)] text-white font-medium hover:opacity-90 transition-opacity"
-            >
-              {copied
-                ? <><Check size={12} aria-hidden /> Copied</>
-                : <><Copy size={12} aria-hidden /> Copy link</>}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <p className="text-xs text-red-500">Failed to load invite link.</p>
-      )}
-    </div>
-  )
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
@@ -181,7 +92,7 @@ function SniffsPage() {
       ) : (
         <div className="space-y-3">
           {dogs.map(dog => (
-            <DogInviteCard key={dog.id} dog={dog} />
+            <ShareSniff key={dog.id} dog={dog} />
           ))}
         </div>
       )}

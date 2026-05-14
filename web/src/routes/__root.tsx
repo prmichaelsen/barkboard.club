@@ -32,19 +32,21 @@ const TAB_ACTIVE_CLS = 'text-[color:var(--color-paw)]'
 
 function OverflowMenu() {
   const [open, setOpen] = useState(false)
+  const [showAbout, setShowAbout] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
   // Close on outside click
   useEffect(() => {
-    if (!open) return
+    if (!open && !showAbout) return
     function handleClick(e: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setOpen(false)
+        setShowAbout(false)
       }
     }
     document.addEventListener('mousedown', handleClick)
     return () => document.removeEventListener('mousedown', handleClick)
-  }, [open])
+  }, [open, showAbout])
 
   return (
     <div ref={menuRef} className="relative flex flex-col items-center">
@@ -60,9 +62,10 @@ function OverflowMenu() {
 
       {open && (
         <div
-          className="absolute bottom-full mb-2 right-0 min-w-[10rem] bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-xl shadow-lg py-1 z-50"
+          className="absolute bottom-full mb-2 right-0 min-w-[12rem] bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-xl shadow-lg py-1 z-50"
           role="menu"
         >
+          {/* Account actions */}
           <a
             href="/api/auth/sign-out"
             role="menuitem"
@@ -71,6 +74,46 @@ function OverflowMenu() {
           >
             Sign out
           </a>
+
+          {/* Divider */}
+          <div className="my-1 border-t border-[color:var(--color-bone)]" role="separator" />
+
+          {/* Support & info */}
+          <a
+            href="mailto:support@barkboard.club"
+            role="menuitem"
+            className="block w-full text-left px-4 py-2.5 text-sm text-[color:var(--color-bark)] hover:bg-[color:var(--color-bone)]/40 transition-colors"
+            onClick={() => setOpen(false)}
+          >
+            Support
+          </a>
+          <button
+            role="menuitem"
+            onClick={() => { setOpen(false); setShowAbout(v => !v) }}
+            className="block w-full text-left px-4 py-2.5 text-sm text-[color:var(--color-bark)] hover:bg-[color:var(--color-bone)]/40 transition-colors"
+          >
+            About
+          </button>
+        </div>
+      )}
+
+      {showAbout && !open && (
+        <div className="absolute bottom-full mb-2 right-0 min-w-[12rem] bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-xl shadow-lg p-4 z-50 text-xs text-[color:var(--color-mud)] space-y-1">
+          <p className="font-semibold text-[color:var(--color-bark)]">barkboard.club</p>
+          <p>v0.1.0</p>
+          <p>🐾 for dog park friends</p>
+          <a
+            href="mailto:support@barkboard.club"
+            className="block underline hover:text-[color:var(--color-bark)] transition-colors"
+          >
+            support@barkboard.club
+          </a>
+          <button
+            onClick={() => setShowAbout(false)}
+            className="block text-[color:var(--color-mud)] underline hover:text-[color:var(--color-bark)] transition-colors mt-1"
+          >
+            Close
+          </button>
         </div>
       )}
     </div>

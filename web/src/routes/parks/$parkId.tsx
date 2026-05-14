@@ -3,13 +3,18 @@
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Waves, Ban, TriangleAlert, Dog, Trees, MapPin, ArrowLeft, ThumbsUp, Shield, Droplets, Sun, Car, Armchair, Building2, Snowflake, Flame, Droplet } from 'lucide-react'
+import { Waves, Ban, TriangleAlert, Dog, Trees, MapPin, ArrowLeft, ThumbsUp, Shield, Droplets, Sun, Car, Armchair, Building2, Snowflake, Flame, Droplet, X } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
 import { ImageUploader } from '~/lib/upload/ImageUploader'
 import type { IdleSlotProps } from '~/lib/upload/ImageUploader'
 import { relativeTime } from '~/lib/utils/relativeTime'
 import { HEATMAP_HERE_NOW, HEATMAP_ON_THE_WAY, ETA_CHIP_LABELS } from '~/lib/checkin/copy'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
+import {
+  CONDITION_STALE_CHIP,
+  CONDITION_CLEAR_LABEL,
+  conditionStalenessLabel,
+} from '~/lib/copy/conditions'
 
 const ParkMap = lazy(() => import('~/components/parks/ParkMap'))
 
@@ -49,8 +54,11 @@ interface Report {
   id: string
   kind: string
   note: string | null
-  expires_at: number
+  expires_at: number | null   // null = structural condition (never auto-expires)
+  is_fresh: boolean           // API-computed: within fresh_window_hours
   upvotes: number
+  clear_votes: number
+  cleared_by: string | null
   reporter_dog_name: string
   created_at: number
 }
@@ -215,10 +223,14 @@ function ReportBadge({
   report,
   onUpvote,
   upvoting,
+  onClear,
+  clearing,
 }: {
   report: Report
   onUpvote?: (reportId: string) => void
   upvoting?: string | null
+  onClear?: (reportId: string) => void
+  clearing?: string | null
 }) {
   const meta = REPORT_META[report.kind] ?? {
     Icon: TriangleAlert,
@@ -226,22 +238,27 @@ function ReportBadge({
     color: 'text-gray-600 bg-gray-50 border-gray-200',
   }
   const { Icon, label, color } = meta
-  const expiresIn = report.expires_at - Date.now()
-  const minsLeft = Math.max(0, Math.floor(expiresIn / 60_000))
-  const hrsLeft = Math.floor(minsLeft / 60)
-  const expiryLabel = hrsLeft > 0 ? `${hrsLeft}h left` : `${minsLeft}m left`
+  // Structural conditions (null expires_at) never go stale
+  const isStale = !report.is_fresh && report.expires_at !== null
+  const hoursAgo = Math.floor((Date.now() - report.created_at) / 3_600_000)
+  const stalenessLabel = conditionStalenessLabel(hoursAgo)
 
   return (
-    <div className={`flex items-start gap-3 px-4 py-3 rounded-xl border ${color}`}>
+    <div className={`flex items-start gap-3 px-4 py-3 rounded-xl border ${color}${isStale ? ' opacity-60' : ''}`}>
       <Icon size={18} className="shrink-0 mt-0.5" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">{label}</p>
         {report.note && (
           <p className="text-xs mt-0.5 opacity-80">{report.note}</p>
         )}
-        <div className="flex items-center gap-2 mt-1">
+        {isStale && (
+          <span className="inline-block text-[10px] font-medium bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded mt-0.5">
+            {CONDITION_STALE_CHIP}
+          </span>
+        )}
+        <div className="flex items-center gap-2 mt-1 flex-wrap">
           <p className="text-xs opacity-60">
-            {report.reporter_dog_name} · {relativeTime(report.created_at)} · {expiryLabel}
+            {report.reporter_dog_name} · {stalenessLabel}
           </p>
           {onUpvote && (
             <button
@@ -257,6 +274,16 @@ function ReportBadge({
             <p className="text-xs opacity-60 inline-flex items-center gap-1">
               <ThumbsUp size={10} /> {report.upvotes}
             </p>
+          )}
+          {onClear && (
+            <button
+              onClick={() => onClear(report.id)}
+              disabled={clearing === report.id}
+              className="inline-flex items-center gap-1 text-[10px] font-semibold opacity-70 hover:opacity-100 transition-opacity disabled:opacity-30"
+            >
+              <X size={10} />
+              {CONDITION_CLEAR_LABEL}
+            </button>
           )}
         </div>
       </div>
@@ -502,6 +529,7 @@ function ParkDetailPage() {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const [myDogs, setMyDogs] = useState<MyDog[]>([])
   const [upvoting, setUpvoting] = useState<string | null>(null)
+  const [clearing, setClearing] = useState<string | null>(null)
 
   async function loadData() {
     try {
@@ -562,6 +590,18 @@ function ParkDetailPage() {
       // silent
     } finally {
       setUpvoting(null)
+    }
+  }
+
+  async function handleClear(reportId: string) {
+    setClearing(reportId)
+    try {
+      await fetch(`/api/reports/${reportId}/clear`, { method: 'POST' })
+      await loadData()
+    } catch {
+      // silent
+    } finally {
+      setClearing(null)
     }
   }
 
@@ -765,6 +805,8 @@ function ParkDetailPage() {
                 report={report}
                 onUpvote={authed ? handleUpvote : undefined}
                 upvoting={upvoting}
+                onClear={authed ? handleClear : undefined}
+                clearing={clearing}
               />
             ))}
           </div>

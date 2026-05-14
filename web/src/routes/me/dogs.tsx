@@ -5,92 +5,12 @@
 
 import { createFileRoute, redirect, Link, useRouter } from '@tanstack/react-router'
 import { getDogs, type Dog } from '~/lib/dogs/server-fn'
-import React, { useState, useEffect } from 'react'
-import { Dog as DogIcon, X, Share2 } from 'lucide-react'
+import { useState } from 'react'
+import { Dog as DogIcon } from 'lucide-react'
 import { ImageUploader } from '~/lib/upload/ImageUploader'
 import { ConfirmModal } from '~/lib/modal/ConfirmModal'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
-
-// ─── Invite/Share panel ────────────────────────────────────────────────────────
-
-function SharePanel({ dog, onClose }: { dog: Dog; onClose: () => void }) {
-  const [token, setToken] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    fetch(`/api/dogs/${dog.id}/invite`)
-      .then(r => r.json() as Promise<{ token: string }>)
-      .then(d => setToken(d.token))
-      .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [dog.id])
-
-  const inviteUrl = token ? `${window.location.origin}/sniff/${token}` : null
-  const qrSrc = inviteUrl
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(inviteUrl)}`
-    : null
-
-  return (
-    <div className="p-4 bg-[color:var(--color-cloud)] rounded-xl border border-[color:var(--color-bone)]">
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-sm font-semibold text-[color:var(--color-bark)]">
-          <Share2 size={14} className="inline mr-1" /> Share {dog.name}
-        </p>
-        <button
-          onClick={onClose}
-          className="flex items-center gap-1 text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)] transition-colors"
-        >
-          <X size={12} aria-hidden /> Close
-        </button>
-      </div>
-      {loading ? (
-        <p className="text-xs text-[color:var(--color-mud)]">Getting link…</p>
-      ) : inviteUrl ? (
-        <div className="space-y-3">
-          {/* Invite URL */}
-          <div>
-            <p className="text-xs font-medium text-[color:var(--color-mud)] mb-1">Invite link</p>
-            <div className="flex items-center gap-2">
-              <input
-                readOnly
-                value={inviteUrl}
-                className="flex-1 px-2 py-1.5 bg-white border border-[color:var(--color-bone)] rounded-lg text-[color:var(--color-bark)] select-all"
-                onClick={e => (e.target as HTMLInputElement).select()}
-              />
-              <button
-                onClick={() => navigator.clipboard.writeText(inviteUrl)}
-                className="px-3 py-1.5 text-xs rounded-lg bg-[color:var(--color-paw)] text-white font-medium hover:opacity-90 transition-opacity shrink-0"
-              >
-                Copy
-              </button>
-            </div>
-          </div>
-          {/* QR code */}
-          <div>
-            <p className="text-xs font-medium text-[color:var(--color-mud)] mb-2">QR code</p>
-            <div className="flex items-start gap-3">
-              <img src={qrSrc!} alt="QR code" width={90} height={90} className="rounded-lg border border-[color:var(--color-bone)]" />
-              <div className="flex-1 space-y-1.5">
-                <a
-                  href={qrSrc!}
-                  download={`barkboard-${dog.name.toLowerCase()}-qr.png`}
-                  className="block text-xs text-[color:var(--color-paw)] underline"
-                >
-                  Download PNG
-                </a>
-                <p className="text-xs text-[color:var(--color-mud)] leading-relaxed">
-                  Share this QR at the park so new friends can sniff {dog.name}.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <p className="text-xs text-red-500">Failed to load invite link.</p>
-      )}
-    </div>
-  )
-}
+import { ShareSniff } from '~/components/bark/ShareSniff'
 
 export const Route = createFileRoute('/me/dogs')({
   beforeLoad: ({ context, location }) => {
@@ -415,7 +335,7 @@ function DogsPage() {
                   sharing={shareDog?.id === dog.id}
                 />
                 {shareDog?.id === dog.id && (
-                  <SharePanel dog={dog} onClose={() => setShareDog(null)} />
+                  <ShareSniff dog={dog} onClose={() => setShareDog(null)} showDogHeader={false} />
                 )}
               </div>
             )
