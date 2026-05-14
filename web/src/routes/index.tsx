@@ -77,7 +77,7 @@ function BuddyFeed() {
         <div className="text-center py-12 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
           <p className="text-3xl mb-3" aria-hidden>🐾</p>
           <p className="text-sm text-[color:var(--color-mud)] max-w-xs mx-auto">
-            No bark buddy activity in the last 48 hours. Add mutual sniff dogs as your audience from their profile pages.
+            No bark buddy activity in the last 48 hours. Add mutual sniffs as your audience from their profile pages.
           </p>
         </div>
       ) : (
