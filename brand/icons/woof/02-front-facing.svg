@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+  <!-- Front-facing dog head, both floppy ears visible, open mouth -->
+  <!-- Left ear -->
+  <ellipse cx="3" cy="9.5" rx="2.5" ry="6"/>
+  <!-- Right ear -->
+  <ellipse cx="21" cy="9.5" rx="2.5" ry="6"/>
+  <!-- Head -->
+  <ellipse cx="12" cy="9" rx="7" ry="7.5"/>
+  <!-- Upper muzzle (projects below chin line) -->
+  <ellipse cx="12" cy="14" rx="4.5" ry="2"/>
+  <!-- Lower jaw — 2px gap above signals bark -->
+  <ellipse cx="12" cy="19.5" rx="3.5" ry="1.5"/>
+</svg>

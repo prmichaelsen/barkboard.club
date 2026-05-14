@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+  <!-- Right-facing side profile, floppy ear, clean open snout -->
+  <!-- Floppy ear: elongated ellipse behind/below left of skull -->
+  <ellipse cx="3.5" cy="12.5" rx="2.5" ry="5.5" transform="rotate(-15 3.5 12.5)"/>
+  <!-- Skull -->
+  <circle cx="9" cy="9" r="7"/>
+  <!-- Upper jaw extending right (snout) -->
+  <rect x="8.5" y="12" width="11.5" height="3" rx="1.5"/>
+  <!-- Lower jaw — 3px gap above creates visible open mouth -->
+  <rect x="10" y="18" width="10" height="3.5" rx="1.75"/>
+</svg>

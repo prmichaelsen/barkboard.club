@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+  <!-- Side profile with sound-dot cluster near mouth -->
+  <!-- Head shifted left slightly to give room for sound indicators -->
+  <!-- Floppy ear -->
+  <ellipse cx="3" cy="12" rx="2" ry="5" transform="rotate(-10 3 12)"/>
+  <!-- Skull -->
+  <circle cx="8.5" cy="9" r="6.5"/>
+  <!-- Upper jaw -->
+  <rect x="8" y="12" width="9.5" height="3" rx="1.5"/>
+  <!-- Lower jaw — 3px gap -->
+  <rect x="9.5" y="18" width="8" height="3" rx="1.5"/>
+  <!-- Sound dots: diagonal scatter upper-right of snout tip, indicating bark -->
+  <circle cx="19.5" cy="12.5" r="1.4"/>
+  <circle cx="21.5" cy="10.8" r="1.1"/>
+  <circle cx="23" cy="13" r="0.9"/>
+</svg>
