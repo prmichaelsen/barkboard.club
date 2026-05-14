@@ -1,0 +1,9 @@
+// UI primitives — domain-agnostic, no app-domain types.
+// Import from here or from ~/components for tree-shaking.
+
+export { Badge } from './Badge'
+export { Avatar } from './Avatar'
+export type { AvatarSize } from './Avatar'
+export { Card } from './Card'
+export { Button } from './Button'
+export type { ButtonVariant, ButtonSize } from './Button'
