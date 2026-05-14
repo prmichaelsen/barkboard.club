@@ -4,7 +4,7 @@
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { Bone, Camera, Flame, X } from 'lucide-react'
+import { Bone, Flame } from 'lucide-react'
 import { DogSilhouette, Stick } from '~/components/icons'
 import { BarkCard, type SocialPost } from '~/components/bark/BarkCard'
 import { useImageUpload } from '~/lib/upload/useImageUpload'
@@ -225,8 +225,8 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
   const [loadingPosts, setLoadingPosts] = useState(true)
   const [accessDenied, setAccessDenied] = useState(false)
   const [text, setText] = useState('')
-  const [postPhotoUrl, setPostPhotoUrl] = useState<string | null>(null)
-  const postUpload = useImageUpload({
+  const [postPhotoUrl, setPostPhotoUrl] = useState<string | undefined>()
+  const photoUpload = useImageUpload({
     kind: 'post',
     optional: true,
     onUploaded: ({ photoUrl }) => setPostPhotoUrl(photoUrl),
@@ -264,7 +264,7 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
     setSubmitting(true)
     setSubmitError(null)
     try {
-      const photoUrl = postPhotoUrl ?? undefined
+      const photoUrl = postPhotoUrl
       const res = await fetch('/api/posts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -281,8 +281,8 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
       }
       setText('')
       loadPosts()
-      setPostPhotoUrl(null)
-      postUpload.reset()
+      setPostPhotoUrl(undefined)
+      photoUpload.reset()
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Something went wrong.')
     } finally {
@@ -318,39 +318,38 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
             rows={3}
             className="w-full resize-none rounded-xl border border-[color:var(--color-bone)] bg-white px-3 py-2 text-sm text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
           />
-          {/* Photo upload — conditional on upload state */}
-          {postUpload.state.status === 'done' && (
+          {/* Photo preview (done state — above action bar) */}
+          {photoUpload.state.status === 'done' && (
             <div className="relative w-24 h-24">
-              <img src={postUpload.state.photoUrl} alt="Preview" className="w-24 h-24 object-cover rounded-xl border border-[color:var(--color-bone)]" />
+              <img src={photoUpload.state.photoUrl} alt="Preview" className="w-24 h-24 object-cover rounded-xl border border-[color:var(--color-bone)]" />
               <button
                 type="button"
-                onClick={() => { setPostPhotoUrl(null); postUpload.reset() }}
+                onClick={() => { photoUpload.reset(); setPostPhotoUrl(undefined) }}
                 className="absolute -top-1.5 -right-1.5 bg-white border border-[color:var(--color-bone)] rounded-full w-5 h-5 flex items-center justify-center text-[color:var(--color-mud)] hover:text-red-500"
               >
-                <X size={10} aria-hidden />
+                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
               </button>
             </div>
-          )}
-          {postUpload.state.status === 'uploading' && (
-            <div className="text-xs text-[color:var(--color-mud)]">
-              Uploading… {Math.round(postUpload.state.progress * 100)}%
-            </div>
-          )}
-          {postUpload.state.status === 'moderating' && (
-            <div className="text-xs text-[color:var(--color-mud)]">Checking…</div>
-          )}
-          {postUpload.state.status === 'error' && (
-            <div className="text-xs text-red-500">{postUpload.state.error} <button type="button" onClick={postUpload.reset} className="underline">Retry</button></div>
           )}
           <div className="flex items-center gap-3">
-            {(postUpload.state.status === 'idle') && (
+            {/* Photo upload — idle: compact button; uploading/moderating: status; error: message */}
+            {photoUpload.state.status === 'idle' && (
               <button
                 type="button"
-                onClick={postUpload.select}
+                onClick={photoUpload.select}
                 className="text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)] transition-colors flex items-center gap-1"
               >
-                <Camera size={14} aria-hidden /> Photo
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                Photo
               </button>
+            )}
+            {(photoUpload.state.status === 'uploading' || photoUpload.state.status === 'moderating') && (
+              <span className="text-xs text-[color:var(--color-mud)]">
+                {photoUpload.state.status === 'uploading' ? `Uploading… ${Math.round(photoUpload.state.progress * 100)}%` : 'Checking…'}
+              </span>
+            )}
+            {photoUpload.state.status === 'error' && (
+              <span className="text-xs text-red-500">{photoUpload.state.error}</span>
             )}
             <span className="text-xs text-[color:var(--color-mud)] opacity-40 flex-1 text-right">
               {text.length}/1000
