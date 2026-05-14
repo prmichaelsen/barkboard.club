@@ -1,85 +1,71 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="700" height="429" viewBox="0 0 700 429" font-family="system-ui, -apple-system, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="240" viewBox="0 0 1260 240" font-family="system-ui, -apple-system, sans-serif">
   <!-- Title -->
-  <text x="12" y="22" font-size="13" fill="#1A3528" font-weight="600" letter-spacing="0.05em">BARKBOARD.CLUB — PALETTE</text>
-  <text x="12" y="38" font-size="11" fill="#52B788">Earthy · Outdoors · Dog-park-ish · Growth</text>
+  <text x="12" y="22" font-size="13" fill="#1A3528" font-weight="600" letter-spacing="0.05em">BARKBOARD.CLUB — COMBINED PALETTE</text>
+  <text x="12" y="38" font-size="11" fill="#52B788">Greens + dog-park vocab · sublabels: --color-{name}</text>
 
-  <!-- ── Row 1: Greens (primaries + scale) ──────────────────────────────── -->
+  <!-- Swatch 1: Forest · --color-primary -->
+  <rect x="0"    y="50" width="140" height="110" fill="#2D6A4F" rx="4"/>
+  <rect x="0"    y="160" width="140" height="80" fill="#F8FFF9" rx="0"/>
+  <text x="70"   y="178" font-size="11" fill="#2D6A4F" font-weight="700" text-anchor="middle">Forest</text>
+  <text x="70"   y="193" font-size="10" fill="#40916C" text-anchor="middle">#2D6A4F</text>
+  <text x="70"   y="207" font-size="9"  fill="#73867C" text-anchor="middle">--color-primary</text>
 
-  <!-- Swatch 1: Forest -->
-  <rect x="0"   y="50" width="140" height="110" fill="#2D6A4F" rx="4"/>
-  <rect x="0"   y="150" width="140" height="80" fill="#F8FFF9"/>
-  <text x="70"  y="168" font-size="11" fill="#2D6A4F" font-weight="700" text-anchor="middle">Forest</text>
-  <text x="70"  y="183" font-size="11" fill="#40916C" text-anchor="middle">#2D6A4F</text>
-  <text x="70"  y="198" font-size="9"  fill="#888"    text-anchor="middle">--color-primary</text>
+  <!-- Swatch 2: Trail · --color-primary-hover -->
+  <rect x="140"  y="50" width="140" height="110" fill="#40916C" rx="0"/>
+  <rect x="140"  y="160" width="140" height="80" fill="#F8FFF9" rx="0"/>
+  <text x="210"  y="178" font-size="11" fill="#2D6A4F" font-weight="700" text-anchor="middle">Trail</text>
+  <text x="210"  y="193" font-size="10" fill="#40916C" text-anchor="middle">#40916C</text>
+  <text x="210"  y="207" font-size="9"  fill="#73867C" text-anchor="middle">--color-primary-hover</text>
 
-  <!-- Swatch 2: Trail -->
-  <rect x="140" y="50" width="140" height="110" fill="#40916C"/>
-  <rect x="140" y="150" width="140" height="80" fill="#F8FFF9"/>
-  <text x="210" y="168" font-size="11" fill="#2D6A4F" font-weight="700" text-anchor="middle">Trail</text>
-  <text x="210" y="183" font-size="11" fill="#40916C" text-anchor="middle">#40916C</text>
-  <text x="210" y="198" font-size="9"  fill="#888"    text-anchor="middle">--color-primary-hover</text>
+  <!-- Swatch 3: Meadow · --color-secondary -->
+  <rect x="280"  y="50" width="140" height="110" fill="#52B788" rx="0"/>
+  <rect x="280"  y="160" width="140" height="80" fill="#F8FFF9" rx="0"/>
+  <text x="350"  y="178" font-size="11" fill="#2D6A4F" font-weight="700" text-anchor="middle">Meadow</text>
+  <text x="350"  y="193" font-size="10" fill="#40916C" text-anchor="middle">#52B788</text>
+  <text x="350"  y="207" font-size="9"  fill="#73867C" text-anchor="middle">--color-secondary</text>
 
-  <!-- Swatch 3: Meadow -->
-  <rect x="280" y="50" width="140" height="110" fill="#52B788"/>
-  <rect x="280" y="150" width="140" height="80" fill="#F8FFF9"/>
-  <text x="350" y="168" font-size="11" fill="#2D6A4F" font-weight="700" text-anchor="middle">Meadow</text>
-  <text x="350" y="183" font-size="11" fill="#40916C" text-anchor="middle">#52B788</text>
-  <text x="350" y="198" font-size="9"  fill="#888"    text-anchor="middle">--color-secondary</text>
+  <!-- Swatch 4: Clover · --color-accent -->
+  <rect x="420"  y="50" width="140" height="110" fill="#95D5B2" rx="0"/>
+  <rect x="420"  y="160" width="140" height="80" fill="#F8FFF9" rx="0"/>
+  <text x="490"  y="178" font-size="11" fill="#2D6A4F" font-weight="700" text-anchor="middle">Clover</text>
+  <text x="490"  y="193" font-size="10" fill="#40916C" text-anchor="middle">#95D5B2</text>
+  <text x="490"  y="207" font-size="9"  fill="#73867C" text-anchor="middle">--color-accent</text>
 
-  <!-- Swatch 4: Clover -->
-  <rect x="420" y="50" width="140" height="110" fill="#95D5B2"/>
-  <rect x="420" y="150" width="140" height="80" fill="#F8FFF9"/>
-  <text x="490" y="168" font-size="11" fill="#2D6A4F" font-weight="700" text-anchor="middle">Clover</text>
-  <text x="490" y="183" font-size="11" fill="#40916C" text-anchor="middle">#95D5B2</text>
-  <text x="490" y="198" font-size="9"  fill="#888"    text-anchor="middle">--color-accent</text>
+  <!-- Swatch 5: Bark · --color-fg -->
+  <rect x="560"  y="50" width="140" height="110" fill="#1A3528" rx="0"/>
+  <rect x="560"  y="160" width="140" height="80" fill="#F8FFF9" rx="0"/>
+  <text x="630"  y="178" font-size="11" fill="#2D6A4F" font-weight="700" text-anchor="middle">Bark</text>
+  <text x="630"  y="193" font-size="10" fill="#40916C" text-anchor="middle">#1A3528</text>
+  <text x="630"  y="207" font-size="9"  fill="#73867C" text-anchor="middle">--color-fg</text>
 
-  <!-- Swatch 5: Mist -->
-  <rect x="560" y="50" width="140" height="110" fill="#D8F3DC"/>
-  <rect x="560" y="150" width="140" height="80" fill="#F8FFF9"/>
-  <text x="630" y="168" font-size="11" fill="#2D6A4F" font-weight="700" text-anchor="middle">Mist</text>
-  <text x="630" y="183" font-size="11" fill="#40916C" text-anchor="middle">#D8F3DC</text>
-  <text x="630" y="198" font-size="9"  fill="#888"    text-anchor="middle">--color-surface</text>
+  <!-- Swatch 6: Mud · --color-muted -->
+  <rect x="700"  y="50" width="140" height="110" fill="#73867C" rx="0"/>
+  <rect x="700"  y="160" width="140" height="80" fill="#F8FFF9" rx="0"/>
+  <text x="770"  y="178" font-size="11" fill="#2D6A4F" font-weight="700" text-anchor="middle">Mud</text>
+  <text x="770"  y="193" font-size="10" fill="#40916C" text-anchor="middle">#73867C</text>
+  <text x="770"  y="207" font-size="9"  fill="#73867C" text-anchor="middle">--color-muted</text>
 
-  <!-- Row divider -->
-  <rect x="0" y="232" width="700" height="1" fill="#D8F3DC"/>
+  <!-- Swatch 7: Fur · --color-fur -->
+  <rect x="840"  y="50" width="140" height="110" fill="#FEF3C7" rx="0"/>
+  <rect x="840"  y="160" width="140" height="80" fill="#F8FFF9" rx="0"/>
+  <text x="910"  y="178" font-size="11" fill="#2D6A4F" font-weight="700" text-anchor="middle">Fur</text>
+  <text x="910"  y="193" font-size="10" fill="#40916C" text-anchor="middle">#FEF3C7</text>
+  <text x="910"  y="207" font-size="9"  fill="#73867C" text-anchor="middle">--color-fur</text>
 
-  <!-- ── Row 2: Character tokens (bark · cloud · fur · mud · bone) ──────── -->
+  <!-- Swatch 8: Bone · --color-border -->
+  <rect x="980"  y="50" width="140" height="110" fill="#DDE7E0" rx="0"/>
+  <rect x="980"  y="160" width="140" height="80" fill="#F8FFF9" rx="0"/>
+  <text x="1050" y="178" font-size="11" fill="#2D6A4F" font-weight="700" text-anchor="middle">Bone</text>
+  <text x="1050" y="193" font-size="10" fill="#40916C" text-anchor="middle">#DDE7E0</text>
+  <text x="1050" y="207" font-size="9"  fill="#73867C" text-anchor="middle">--color-border</text>
 
-  <!-- Swatch 6: Bark -->
-  <rect x="0"   y="246" width="140" height="110" fill="#1A3528"/>
-  <rect x="0"   y="346" width="140" height="80"  fill="#F8FFF9"/>
-  <text x="70"  y="364" font-size="11" fill="#2D6A4F" font-weight="700" text-anchor="middle">Bark</text>
-  <text x="70"  y="379" font-size="11" fill="#40916C" text-anchor="middle">#1A3528</text>
-  <text x="70"  y="394" font-size="9"  fill="#888"    text-anchor="middle">--color-fg</text>
+  <!-- Swatch 9: Cloud · --color-bg -->
+  <rect x="1120" y="50" width="140" height="110" fill="#F8FFF9" rx="0" stroke="#DDE7E0" stroke-width="1"/>
+  <rect x="1120" y="160" width="140" height="80" fill="#F8FFF9" rx="0"/>
+  <text x="1190" y="178" font-size="11" fill="#2D6A4F" font-weight="700" text-anchor="middle">Cloud</text>
+  <text x="1190" y="193" font-size="10" fill="#40916C" text-anchor="middle">#F8FFF9</text>
+  <text x="1190" y="207" font-size="9"  fill="#73867C" text-anchor="middle">--color-bg</text>
 
-  <!-- Swatch 7: Cloud -->
-  <rect x="140" y="246" width="140" height="110" fill="#f8fafc" stroke="#D8F3DC" stroke-width="1"/>
-  <rect x="140" y="346" width="140" height="80"  fill="#F8FFF9"/>
-  <text x="210" y="364" font-size="11" fill="#2D6A4F" font-weight="700" text-anchor="middle">Cloud</text>
-  <text x="210" y="379" font-size="11" fill="#40916C" text-anchor="middle">#f8fafc</text>
-  <text x="210" y="394" font-size="9"  fill="#888"    text-anchor="middle">--color-bg</text>
-
-  <!-- Swatch 8: Fur -->
-  <rect x="280" y="246" width="140" height="110" fill="#fef3c7"/>
-  <rect x="280" y="346" width="140" height="80"  fill="#F8FFF9"/>
-  <text x="350" y="364" font-size="11" fill="#2D6A4F" font-weight="700" text-anchor="middle">Fur</text>
-  <text x="350" y="379" font-size="11" fill="#40916C" text-anchor="middle">#fef3c7</text>
-  <text x="350" y="394" font-size="9"  fill="#888"    text-anchor="middle">--color-warm</text>
-
-  <!-- Swatch 9: Mud -->
-  <rect x="420" y="246" width="140" height="110" fill="#57534e"/>
-  <rect x="420" y="346" width="140" height="80"  fill="#F8FFF9"/>
-  <text x="490" y="364" font-size="11" fill="#2D6A4F" font-weight="700" text-anchor="middle">Mud</text>
-  <text x="490" y="379" font-size="11" fill="#40916C" text-anchor="middle">#57534e</text>
-  <text x="490" y="394" font-size="9"  fill="#888"    text-anchor="middle">--color-muted</text>
-
-  <!-- Swatch 10: Bone -->
-  <rect x="560" y="246" width="140" height="110" fill="#e7e5e4"/>
-  <rect x="560" y="346" width="140" height="80"  fill="#F8FFF9"/>
-  <text x="630" y="364" font-size="11" fill="#2D6A4F" font-weight="700" text-anchor="middle">Bone</text>
-  <text x="630" y="379" font-size="11" fill="#40916C" text-anchor="middle">#e7e5e4</text>
-  <text x="630" y="394" font-size="9"  fill="#888"    text-anchor="middle">--color-border</text>
-
-  <!-- Bottom border -->
-  <rect x="0" y="426" width="700" height="3" fill="#52B788" rx="1.5"/>
+  <!-- Bottom accent bar -->
+  <rect x="0" y="235" width="1260" height="3" fill="#52B788" rx="1.5"/>
 </svg>
