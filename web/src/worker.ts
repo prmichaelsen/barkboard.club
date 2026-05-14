@@ -19,6 +19,7 @@ import { handleSmoketestRoute } from '~/lib/api/smoketest'
 import { handleNotificationsRoute } from '~/lib/api/notifications'
 import { handleParkFavoritesRoute } from '~/lib/api/park-favorites'
 import { handleMeRoute } from '~/lib/api/me'
+import { handleProfileRoute } from '~/lib/api/profile'
 
 export interface Env {
   BARK_DB: D1Database
@@ -146,6 +147,11 @@ export default {
     // Route /api/me — user notification preferences (GET + PATCH)
     if (url.pathname === '/api/me' && ['GET', 'PATCH'].includes(request.method)) {
       return handleMeRoute(request, env, auth)
+    }
+
+    // Route /api/profile/:ownerId — public owner profile (GET, no auth required)
+    if (url.pathname.match(/^\/api\/profile\/[^/]+$/) && request.method === 'GET') {
+      return handleProfileRoute(request, env, auth)
     }
 
     return serverEntry.fetch(request)
