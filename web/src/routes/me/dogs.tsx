@@ -366,7 +366,7 @@ function DogsPage() {
       {showAdd && (
         <div className="mb-6 p-4 bg-[color:var(--color-cloud)] rounded-xl border border-[color:var(--color-bone)]">
           <p className="text-sm font-semibold text-[color:var(--color-bark)] mb-4">
-            🐾 Add a dog
+            Add a dog
           </p>
           <DogForm onSave={handleAdd} onCancel={() => setShowAdd(false)} saving={saving} />
         </div>

@@ -8,9 +8,56 @@ import {
   redirect,
   Scripts,
   createRootRoute,
+  useRouterState,
 } from '@tanstack/react-router'
+import { MapPin, Home, Dog, Menu } from 'lucide-react'
 import { getAuthSession } from '~/lib/auth/server-fn'
 import appCss from '~/index.css?url'
+
+// ─── Bottom tab nav ───────────────────────────────────────────────────────────
+
+function BottomNav({ authed }: { authed: boolean }) {
+  const { location } = useRouterState()
+  const path = location.pathname
+
+  const tabCls = (active: boolean) =>
+    [
+      'flex flex-col items-center gap-0.5 px-5 py-2 text-[11px] font-semibold transition-colors',
+      active
+        ? 'text-[color:var(--color-paw)]'
+        : 'text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)]',
+    ].join(' ')
+
+  return (
+    <nav
+      aria-label="Primary navigation"
+      className="fixed bottom-0 inset-x-0 z-50 bg-[color:var(--color-cloud)]/95 backdrop-blur-sm border-t border-[color:var(--color-bone)]"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+    >
+      <div className="max-w-2xl mx-auto flex items-center justify-around px-2">
+        <Link to="/parks" className={tabCls(path.startsWith('/parks'))}>
+          <MapPin size={20} />
+          Parks
+        </Link>
+        <Link to="/" className={tabCls(path === '/')}>
+          <Home size={20} />
+          Activity
+        </Link>
+        {authed ? (
+          <Link to="/me/dogs" className={tabCls(path.startsWith('/me'))}>
+            <Dog size={20} />
+            My dogs
+          </Link>
+        ) : (
+          <Link to="/signin" search={{ redirect: undefined }} className={tabCls(path === '/signin')}>
+            <Dog size={20} />
+            Sign in
+          </Link>
+        )}
+      </div>
+    </nav>
+  )
+}
 
 function NotFound() {
   return (
@@ -24,9 +71,10 @@ function NotFound() {
 
 function RootLayout() {
   const { initialUser } = Route.useRouteContext()
+  const authed = !!initialUser
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col pb-16">
       {/* Skip nav */}
       <a
         href="#main-content"
@@ -40,35 +88,24 @@ function RootLayout() {
             <span className="text-2xl" aria-hidden>🐾</span>
             <span className="text-[color:var(--color-bark)]">barkboard</span>
           </Link>
-          <nav aria-label="Primary navigation" className="flex gap-4 text-sm font-medium">
-            <Link to="/parks" className="text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)]">
-              Parks
-            </Link>
-            {initialUser ? (
-              <>
-                <Link to="/check-in" className="text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)]">
-                  Check in
-                </Link>
-                <Link to="/me/dogs" className="text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)]">
-                  My dogs
-                </Link>
-              </>
-            ) : (
-              <Link to="/signin" search={{ redirect: undefined }} className="text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)]">
-                Sign in
-              </Link>
-            )}
-          </nav>
+          {/* Hamburger — placeholder for future overflow items */}
+          <button
+            aria-label="Menu"
+            className="p-2 rounded-lg text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)] hover:bg-[color:var(--color-bone)]/50 transition-colors"
+          >
+            <Menu size={20} />
+          </button>
         </div>
       </header>
       <main id="main-content" className="flex-1">
         <Outlet />
       </main>
-      <footer className="border-t border-[color:var(--color-bone)] mt-12">
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 text-sm text-[color:var(--color-mud)] text-center">
+      <footer className="border-t border-[color:var(--color-bone)] mt-8">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 text-sm text-[color:var(--color-mud)] text-center">
           <p>barkboard.club — a dog park for your dog&rsquo;s social life.</p>
         </div>
       </footer>
+      <BottomNav authed={authed} />
     </div>
   )
 }

@@ -411,7 +411,7 @@ function CheckinPanel({ park, authed, myDogs }: CheckinPanelProps) {
                     disabled={departing === c.id}
                     className="shrink-0 text-[10px] font-semibold text-[color:var(--color-mud)] border border-[color:var(--color-bone)] rounded-full px-2 py-0.5 hover:bg-[color:var(--color-cloud)] transition-colors disabled:opacity-50"
                   >
-                    {departing === c.id ? '…' : 'Leave 🐾'}
+                    {departing === c.id ? '…' : 'Leave'}
                   </button>
                 )}
               </li>
@@ -524,7 +524,7 @@ function ParkListItem({ park, authed, myDogs, isExpanded, onToggle }: ParkListIt
             </Link>
             {park.active_dog_count > 0 && (
               <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold bg-[color:var(--color-paw)]/10 text-[color:var(--color-paw)] rounded-full px-2 py-0.5 border border-[color:var(--color-paw)]/20">
-                🐾 {park.active_dog_count} here now
+                {park.active_dog_count} here now
               </span>
             )}
           </div>

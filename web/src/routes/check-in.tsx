@@ -301,7 +301,7 @@ function CheckInPage() {
                           disabled={departing === c.id}
                           className="shrink-0 text-[10px] font-semibold text-[color:var(--color-mud)] border border-[color:var(--color-bone)] rounded-full px-2 py-0.5 hover:bg-[color:var(--color-cloud)] transition-colors disabled:opacity-50"
                         >
-                          {departing === c.id ? '…' : 'Leave 🐾'}
+                          {departing === c.id ? '…' : 'Leave'}
                         </button>
                       )}
                     </li>

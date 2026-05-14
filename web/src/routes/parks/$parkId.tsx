@@ -669,7 +669,7 @@ function ParkDetailPage() {
               </h2>
               {totalCount > 0 ? (
                 <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold bg-[color:var(--color-paw)]/10 text-[color:var(--color-paw)] rounded-full px-2.5 py-0.5 border border-[color:var(--color-paw)]/20">
-                  🐾 {totalCount} {totalCount === 1 ? 'dog' : 'dogs'}
+                  {totalCount} {totalCount === 1 ? 'dog' : 'dogs'}
                 </span>
               ) : (
                 <span className="inline-flex items-center text-[11px] font-medium text-[color:var(--color-mud)] rounded-full px-2.5 py-0.5 bg-[color:var(--color-bone)]/60 border border-[color:var(--color-bone)]">

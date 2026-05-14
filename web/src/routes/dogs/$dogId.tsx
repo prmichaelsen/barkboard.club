@@ -118,7 +118,7 @@ function BarkBuddySection({ dog }: BarkBuddySectionProps) {
   return (
     <div className="mt-6">
       <h2 className="text-base font-display font-bold text-[color:var(--color-bark)] mb-4 flex items-center gap-2">
-        <span aria-hidden>🐾</span> Bark Buddies
+        Bark Buddies
       </h2>
 
       {loading ? (
@@ -525,7 +525,7 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
           <textarea
             value={text}
             onChange={e => setText(e.target.value.slice(0, 1000))}
-            placeholder={`What's ${dog.name} up to? 🐾`}
+            placeholder={`What's ${dog.name} up to?`}
             rows={3}
             aria-label={`Write a bark as ${dog.name}`}
             className="w-full resize-none rounded-xl border border-[color:var(--color-bone)] bg-white px-3 py-2 text-sm text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
@@ -726,7 +726,7 @@ function DogProfilePage() {
               search={{ redirect: undefined }}
               className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
             >
-              🐾 Join barkboard
+              Join barkboard
             </Link>
           </div>
         )}

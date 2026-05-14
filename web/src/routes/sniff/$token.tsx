@@ -149,7 +149,7 @@ function SniffPage() {
       {/* Banner */}
       <div className="text-center mb-6">
         <p className="text-xs font-semibold uppercase tracking-widest text-[color:var(--color-mud)] opacity-60">
-          🐾 You've been invited to sniff
+          You've been invited to sniff
         </p>
       </div>
 
@@ -221,7 +221,7 @@ function SniffPage() {
                 search={{ redirect: undefined }}
                 className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-[color:var(--color-paw)] text-white text-sm font-semibold hover:opacity-90 transition-opacity"
               >
-                🐾 Join barkboard
+                Join barkboard
               </Link>
             </div>
           )}
@@ -304,7 +304,7 @@ function SniffPage() {
                     disabled={!selectedDogId || sniffing}
                     className="w-full py-2.5 rounded-full bg-[color:var(--color-paw)] text-white text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
                   >
-                    {sniffing ? 'Sniffing…' : `🐾 Sniff ${dog.name}!`}
+                    {sniffing ? 'Sniffing…' : `Sniff ${dog.name}!`}
                   </button>
                 </div>
               )}
