@@ -58,17 +58,21 @@ export async function handleParksRoute(
     const twoHoursAgo = nowMs - 2 * 60 * 60 * 1000
     const nowSec = Math.floor(nowMs / 1000)
 
-    // Heatmap: distinct dogs checked in (not departed) in last 2 hours
+    // Heatmap: latest active check-in per dog — includes eta_label + arrived_at for split UI
     const activeDogs = await db
       .prepare(
-        `SELECT DISTINCT d.id, d.name, d.breed, d.photo_url, d.bio
+        `SELECT d.id, d.name, d.breed, d.photo_url, d.bio, c.eta_label, c.arrived_at
          FROM checkins c
          JOIN dogs d ON c.dog_id = d.id
-         WHERE c.park_id = ?
-           AND c.departed_at IS NULL
-           AND c.arrived_at >= ?`,
+         INNER JOIN (
+           SELECT dog_id, MAX(arrived_at) AS max_arrived
+           FROM checkins
+           WHERE park_id = ? AND departed_at IS NULL AND arrived_at >= ?
+           GROUP BY dog_id
+         ) latest ON c.dog_id = latest.dog_id AND c.arrived_at = latest.max_arrived
+         WHERE c.park_id = ? AND c.departed_at IS NULL`,
       )
-      .bind(parkId, twoHoursAgo)
+      .bind(parkId, twoHoursAgo, parkId)
       .all()
 
     const heatmap = {
