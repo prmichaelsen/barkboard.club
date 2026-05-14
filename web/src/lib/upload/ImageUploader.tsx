@@ -12,6 +12,7 @@
 //   <ImageUploader kind="post" Idle={MyIdleWidget} Done={MyDoneWidget} onUploaded={...} />
 
 import { useState, useCallback } from 'react'
+import { Camera, Loader2, AlertTriangle } from 'lucide-react'
 import { useImageUpload } from './useImageUpload'
 import type { UploadConfig } from './types'
 
@@ -149,13 +150,13 @@ function DefaultIdle({ onSelect, onDrop, initial, optional }: IdleSlotProps) {
             className="absolute inset-0 h-full w-full rounded-xl object-cover opacity-60"
           />
           <div className="relative z-10 flex flex-col items-center gap-1 text-stone-600">
-            <span className="text-2xl">🐾</span>
+            <Camera size={28} />
             <span className="text-sm font-medium">Replace photo</span>
           </div>
         </>
       ) : (
         <div className="flex flex-col items-center gap-1 text-stone-500">
-          <span className="text-3xl">🐾</span>
+          <Camera size={32} />
           <span className="text-sm font-medium">
             {isDragging ? 'Drop it!' : 'Tap to upload'}
           </span>
@@ -177,7 +178,7 @@ function DefaultUploading({ progress }: UploadingSlotProps) {
       aria-live="polite"
       aria-label={`Uploading ${pct}%`}
     >
-      <span className="text-3xl">🐾</span>
+      <Loader2 size={32} className="animate-spin text-amber-500" />
       <div className="w-3/4">
         <div className="h-2 w-full overflow-hidden rounded-full bg-stone-200">
           <div
@@ -198,7 +199,7 @@ function DefaultModerating(_props: ModeratingSlotProps) {
       aria-live="polite"
       aria-label="Checking photo"
     >
-      <span className="animate-spin text-3xl">🐾</span>
+      <Loader2 size={32} className="animate-spin text-stone-400" />
       <span className="text-sm font-medium text-stone-500">Checking…</span>
     </div>
   )
@@ -210,7 +211,7 @@ function DefaultError({ message, onRetry }: ErrorSlotProps) {
       className="flex w-full aspect-square flex-col items-center justify-center gap-3 rounded-xl border-2 border-red-200 bg-red-50"
       aria-live="assertive"
     >
-      <span className="text-3xl">🐾</span>
+      <AlertTriangle size={32} className="text-red-500" />
       <p className="max-w-[80%] text-center text-sm text-red-600">{message}</p>
       <button
         type="button"
