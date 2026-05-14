@@ -2,6 +2,7 @@ import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { drizzle } from 'drizzle-orm/d1'
 import { magicLink } from 'better-auth/plugins'
+import * as authSchema from './auth-schema'
 
 // better-auth with Cloudflare D1 via Drizzle.
 //
@@ -17,6 +18,7 @@ export function createAuth(db: D1Database, secret?: string, mandrillApiKey?: str
     secret: secret ?? 'dev-secret-change-in-prod',
     database: drizzleAdapter(drizzleDb, {
       provider: 'sqlite',
+      schema: authSchema,
     }),
     emailAndPassword: {
       enabled: true,
