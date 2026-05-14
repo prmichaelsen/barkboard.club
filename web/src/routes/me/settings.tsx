@@ -58,10 +58,16 @@ function SettingsPage() {
         body: JSON.stringify({ [field]: next }),
       })
       if (!res.ok) throw new Error('Save failed')
+      // Reconcile state with server response (authoritative after write).
+      const updated = await res.json() as UserPrefs
+      setPrefs({
+        email_buddy_checkins: !!updated.email_buddy_checkins,
+        email_park_conditions: !!updated.email_park_conditions,
+      })
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
     } catch {
-      // revert
+      // revert on failure
       setPrefs(p => ({ ...p, [field]: prev }))
     } finally {
       setSaving(false)
