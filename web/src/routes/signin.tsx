@@ -3,6 +3,7 @@ import React, { useState } from 'react'
 import { Mail } from 'lucide-react'
 
 export const Route = createFileRoute('/signin')({
+  head: () => ({ meta: [{ title: 'Sign in — barkboard.club' }] }),
   validateSearch: (search: Record<string, unknown>) => ({
     redirect: typeof search.redirect === 'string' ? search.redirect : undefined,
   }),

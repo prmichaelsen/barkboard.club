@@ -13,6 +13,7 @@ import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 import { ShareSniff } from '~/components/bark/ShareSniff'
 
 export const Route = createFileRoute('/me/dogs')({
+  head: () => ({ meta: [{ title: 'My dogs — barkboard.club' }] }),
   beforeLoad: ({ context, location }) => {
     if (!context.initialUser) {
       throw redirect({ to: '/signin', search: { redirect: location.href } })

@@ -8,6 +8,7 @@ import { DogSilhouette } from '~/components/icons'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 
 export const Route = createFileRoute('/me/achievements')({
+  head: () => ({ meta: [{ title: 'Achievements — barkboard.club' }] }),
   component: AchievementsPage,
 })
 

@@ -18,6 +18,7 @@ import { handleAchievementsRoute } from '~/lib/api/achievements'
 import { handleSmoketestRoute } from '~/lib/api/smoketest'
 import { handleNotificationsRoute } from '~/lib/api/notifications'
 import { handleParkFavoritesRoute } from '~/lib/api/park-favorites'
+import { handleMeRoute } from '~/lib/api/me'
 
 export interface Env {
   BARK_DB: D1Database
@@ -140,6 +141,11 @@ export default {
     // Route /api/notifications/* — Phase 1
     if (url.pathname.startsWith('/api/notifications')) {
       return handleNotificationsRoute(request, env, auth)
+    }
+
+    // Route /api/me — user notification preferences (GET + PATCH)
+    if (url.pathname === '/api/me' && ['GET', 'PATCH'].includes(request.method)) {
+      return handleMeRoute(request, env, auth)
     }
 
     return serverEntry.fetch(request)

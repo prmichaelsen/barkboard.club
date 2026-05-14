@@ -8,6 +8,7 @@ import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 import { ShareSniff } from '~/components/bark/ShareSniff'
 
 export const Route = createFileRoute('/me/sniffs')({
+  head: () => ({ meta: [{ title: 'Sniff friends — barkboard.club' }] }),
   component: SniffsPage,
 })
 

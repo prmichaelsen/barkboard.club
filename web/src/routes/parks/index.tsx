@@ -10,6 +10,7 @@ import { Waves, Ban, TriangleAlert, Dog, ThumbsUp, MapPin, Shield, Star } from '
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 
 export const Route = createFileRoute('/parks/')({
+  head: () => ({ meta: [{ title: 'Parks — barkboard.club' }] }),
   component: ParksPage,
 })
 

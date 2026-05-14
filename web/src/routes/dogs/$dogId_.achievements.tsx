@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Flame, MapPin, Moon, Sunrise, Zap, Users } from 'lucide-react'
 
 export const Route = createFileRoute('/dogs/$dogId_/achievements')({
+  head: () => ({ meta: [{ title: 'Achievements — barkboard.club' }] }),
   component: AchievementsPage,
 })
 

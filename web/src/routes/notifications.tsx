@@ -5,8 +5,10 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { Bell } from 'lucide-react'
 import { relativeTime } from '~/lib/utils/relativeTime'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
+import { EmptyState, Spinner } from '~/components/ui'
 
 export const Route = createFileRoute('/notifications')({
+  head: () => ({ meta: [{ title: 'Notifications — barkboard.club' }] }),
   beforeLoad: ({ context, location }) => {
     if (!context.initialUser) {
       throw redirect({ to: '/signin', search: { redirect: location.href } })
@@ -120,14 +122,15 @@ function NotificationsPage() {
       </div>
 
       {loading ? (
-        <div className="text-center py-16 text-[color:var(--color-mud)] text-sm">Loading…</div>
-      ) : notifications.length === 0 ? (
-        <div className="text-center py-16">
-          <Bell size={40} className="mx-auto text-[color:var(--color-mud)] mb-3" aria-hidden />
-          <p className="text-sm text-[color:var(--color-mud)]">
-            No notifications yet. Check back after your next park visit.
-          </p>
+        <div className="flex justify-center py-16">
+          <Spinner size="lg" />
         </div>
+      ) : notifications.length === 0 ? (
+        <EmptyState
+          icon={<Bell size={40} />}
+          title="No notifications yet."
+          body="Check back after your next park visit."
+        />
       ) : (
         <ul className="space-y-2">
           {notifications.map(n => {

@@ -5,6 +5,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 
 export const Route = createFileRoute('/me/settings')({
+  head: () => ({ meta: [{ title: 'Settings — barkboard.club' }] }),
   beforeLoad: ({ context, location }) => {
     if (!context.initialUser) {
       throw redirect({ to: '/signin', search: { redirect: location.href } })

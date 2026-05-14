@@ -18,6 +18,7 @@ const CheckInSearchSchema = z.object({
 })
 
 export const Route = createFileRoute('/check-in')({
+  head: () => ({ meta: [{ title: 'Check in — barkboard.club' }] }),
   validateSearch: CheckInSearchSchema,
   component: CheckInPage,
 })

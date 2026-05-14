@@ -9,6 +9,7 @@ import { Check } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
 
 export const Route = createFileRoute('/sniff/$token')({
+  head: () => ({ meta: [{ title: 'Sniff request — barkboard.club' }] }),
   component: SniffPage,
 })
 

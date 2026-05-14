@@ -22,6 +22,7 @@ import {
 const ParkMap = lazy(() => import('~/components/parks/ParkMap'))
 
 export const Route = createFileRoute('/parks/$parkId')({
+  head: () => ({ meta: [{ title: 'Parks — barkboard.club' }] }),
   component: ParkDetailPage,
 })
 
@@ -548,6 +549,15 @@ function ParkDetailPage() {
   const [isFavorited, setIsFavorited] = useState<boolean>(false)
   const [favoriting, setFavoriting] = useState(false)
 
+  // Dynamic document title: update once park name is loaded
+  useEffect(() => {
+    const name = data?.park?.name
+    if (name) {
+      document.title = `${name} — barkboard.club`
+      return () => { document.title = 'barkboard.club' }
+    }
+  }, [data?.park?.name])
+
   async function loadData() {
     try {
       const res = await fetch(`/api/parks/${parkId}`)
@@ -598,6 +608,14 @@ function ParkDetailPage() {
       if (intervalRef.current) clearInterval(intervalRef.current)
     }
   }, [parkId])
+
+  useEffect(() => {
+    const name = data?.park?.name
+    if (name) {
+      document.title = `${name} — barkboard.club`
+      return () => { document.title = 'barkboard.club' }
+    }
+  }, [data?.park?.name])
 
   async function handleUpvote(reportId: string) {
     setUpvoting(reportId)

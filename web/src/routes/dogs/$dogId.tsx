@@ -29,6 +29,7 @@ function DogProfileError() {
 }
 
 export const Route = createFileRoute('/dogs/$dogId')({
+  head: () => ({ meta: [{ title: 'barkboard.club' }] }),
   component: DogProfilePage,
   errorComponent: DogProfileError,
 })
@@ -672,6 +673,14 @@ function DogProfilePage() {
   const [isOwner, setIsOwner] = useState(false)
   const [viewerDogId, setViewerDogId] = useState<string | null>(null)
 
+  // Dynamic document title: update once dog name is loaded
+  useEffect(() => {
+    if (dog?.name) {
+      document.title = `${dog.name} — barkboard.club`
+      return () => { document.title = 'barkboard.club' }
+    }
+  }, [dog?.name])
+
   useEffect(() => {
     fetch(`/api/dogs/${dogId}`)
       .then(res => {
@@ -700,6 +709,13 @@ function DogProfilePage() {
       })
       .catch(() => {})
   }, [dogId])
+
+  useEffect(() => {
+    if (dog?.name) {
+      document.title = `${dog.name} — barkboard.club`
+      return () => { document.title = 'barkboard.club' }
+    }
+  }, [dog?.name])
 
   if (loading) {
     return (
