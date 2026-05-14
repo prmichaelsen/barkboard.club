@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import React from 'react'
+import React, { useEffect } from 'react'
 import {
   HeadContent,
   isRedirect,
@@ -104,6 +104,16 @@ function BottomNav({ user }: { user: unknown | null }) {
 
 function RootLayout() {
   const { initialUser } = Route.useRouteContext()
+
+  // Stale-chunk recovery: after a new deploy, cached HTML references old chunk
+  // hashes. When those 404, Vite fires 'vite:preloadError'. Auto-reload fetches
+  // fresh HTML + new chunk URLs. One reload is enough; double-reload is safe
+  // because the fresh build won't emit the error again.
+  useEffect(() => {
+    const handlePreloadError = () => window.location.reload()
+    window.addEventListener('vite:preloadError', handlePreloadError)
+    return () => window.removeEventListener('vite:preloadError', handlePreloadError)
+  }, [])
 
   return (
     <div className="min-h-screen flex flex-col">

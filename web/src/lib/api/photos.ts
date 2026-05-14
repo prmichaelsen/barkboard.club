@@ -1,6 +1,7 @@
 // Photos API route handler — FR11 (R2-backed photo upload)
 // Handles:
-//   POST /api/photos/upload-url — returns presigned R2 PUT URL + final public URL
+//   GET  /api/photos/*           — serve photo from R2 (worker-proxied, no public bucket needed)
+//   POST /api/photos/upload-url  — returns presigned R2 PUT URL + final public URL
 
 import type { Auth } from '~/lib/auth'
 
@@ -14,10 +15,6 @@ export interface Env {
 const ALLOWED_CONTENT_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const MAX_SIZE_BYTES = 10 * 1024 * 1024 // 10 MB
 const PRESIGNED_TTL_SECONDS = 5 * 60   // 5 minutes
-
-// Public R2 URL prefix — photos bucket is behind a Workers subdomain
-// This matches the r2.dev public URL format; replace with custom domain once wired.
-const R2_PUBLIC_PREFIX = 'https://pub-bark-photos.r2.dev'
 
 // ─── Helper ─────────────────────────────────────────────────────────────────
 
@@ -37,6 +34,25 @@ export async function handlePhotosRoute(
 ): Promise<Response> {
   const url = new URL(request.url)
   const path = url.pathname
+
+  // GET /api/photos/<key> — serve photo directly from R2, no auth required.
+  // Must be checked before upload routes to avoid auth gate on public photo serve.
+  // Upload paths (/api/photos/upload-url, /api/photos/upload/:token) are handled
+  // after auth check below; this serve route only fires for non-upload paths.
+  if (request.method === 'GET' && !path.startsWith('/api/photos/upload')) {
+    const photoServeMatch = path.match(/^\/api\/photos\/(.+)$/)
+    if (photoServeMatch) {
+      const key = photoServeMatch[1]
+      const obj = await env.BARK_PHOTOS.get(key)
+      if (!obj) return json({ error: 'Not found' }, 404)
+      return new Response(obj.body, {
+        headers: {
+          'Content-Type': obj.httpMetadata?.contentType ?? 'image/jpeg',
+          'Cache-Control': 'public, max-age=31536000, immutable',
+        },
+      })
+    }
+  }
 
   const session = await auth.api.getSession({ headers: request.headers })
   if (!session?.user) return json({ error: 'Unauthorized' }, 401)
@@ -92,7 +108,7 @@ export async function handlePhotosRoute(
     // Base64-encode for a URL-safe opaque token (no HMAC in MVP — add in P1 security pass)
     const uploadToken = btoa(tokenPayload)
     const uploadUrl = `${url.origin}/api/photos/upload/${encodeURIComponent(uploadToken)}`
-    const photoUrl = `${R2_PUBLIC_PREFIX}/${key}`
+    const photoUrl = `${url.origin}/api/photos/${key}`
 
     return json({ uploadUrl, photoUrl })
   }

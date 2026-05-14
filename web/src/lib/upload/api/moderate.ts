@@ -12,6 +12,18 @@ import type { ModerationStrictness } from '../types'
 
 export const R2_PUBLIC_PREFIX = 'https://pub-bark-photos.r2.dev'
 
+/** Extract the R2 object key from any supported photo URL format. */
+export function extractPhotoKey(photoUrl: string): string | null {
+  // New format: https://origin/api/photos/<key>
+  const workerMatch = photoUrl.match(/\/api\/photos\/(.+)$/)
+  if (workerMatch) return workerMatch[1]
+  // Legacy format: https://pub-bark-photos.r2.dev/<key>
+  if (photoUrl.startsWith(R2_PUBLIC_PREFIX + '/')) {
+    return photoUrl.slice(R2_PUBLIC_PREFIX.length + 1)
+  }
+  return null
+}
+
 // ─── Prompts ──────────────────────────────────────────────────────────────────
 
 const STRICT_PROMPT = `Classify this image for a dog park social app. Respond with ONLY valid JSON — no markdown, no commentary.
@@ -207,10 +219,8 @@ export const moderate = createServerFn({ method: 'POST' })
       throw new Error('ANTHROPIC_API_KEY or BARK_PHOTOS not configured')
     }
 
-    const photoKey = data.photoUrl.startsWith(R2_PUBLIC_PREFIX + '/')
-      ? data.photoUrl.slice(R2_PUBLIC_PREFIX.length + 1)
-      : null
-    if (!photoKey) throw new Error('Invalid photo URL — must be an R2 public URL')
+    const photoKey = extractPhotoKey(data.photoUrl)
+    if (!photoKey) throw new Error('Invalid photo URL — must be an R2 photo URL')
 
     const result = await moderateImage(
       photoKey,

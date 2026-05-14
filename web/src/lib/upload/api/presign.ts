@@ -60,11 +60,9 @@ export const presign = createServerFn({ method: 'POST' })
     })
     const uploadToken = btoa(tokenPayload)
 
-    // R2_PUBLIC_PREFIX mirrors the value in api/photos.ts
-    const R2_PUBLIC_PREFIX = 'https://pub-bark-photos.r2.dev'
     const origin = new URL(request.url).origin
     const uploadUrl = `${origin}/api/photos/upload/${encodeURIComponent(uploadToken)}`
-    const photoUrl = `${R2_PUBLIC_PREFIX}/${key}`
+    const photoUrl = `${origin}/api/photos/${key}`
 
     return { uploadUrl, photoUrl }
   })
