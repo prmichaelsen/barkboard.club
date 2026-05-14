@@ -3,6 +3,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
+import { EmptyState, LoadingState } from '~/components/ui'
 import { relativeTime } from '~/lib/utils/relativeTime'
 
 export const Route = createFileRoute('/profile/$ownerId')({
@@ -89,7 +90,7 @@ function OwnerProfilePage() {
       </div>
 
       {loading ? (
-        <div className="text-center py-16 text-[color:var(--color-mud)] text-sm">Loading…</div>
+        <LoadingState />
       ) : notFound ? (
         <div className="text-center py-16">
           <p className="text-[color:var(--color-mud)] text-sm">Profile not found.</p>
@@ -111,7 +112,7 @@ function OwnerProfilePage() {
           <section>
             <h2 className="text-xs font-semibold text-[color:var(--color-mud)] uppercase tracking-wide mb-3">Their Dogs</h2>
             {profile.dogs.length === 0 ? (
-              <p className="text-sm text-[color:var(--color-mud)]">No dogs yet.</p>
+              <EmptyState title="No dogs yet" className="py-4" />
             ) : (
               <div className="flex gap-4 overflow-x-auto pb-1 -mx-1 px-1">
                 {profile.dogs.map(dog => (
@@ -125,7 +126,7 @@ function OwnerProfilePage() {
           <section>
             <h2 className="text-xs font-semibold text-[color:var(--color-mud)] uppercase tracking-wide mb-3">Recent Parks</h2>
             {profile.recent_parks.length === 0 ? (
-              <p className="text-sm text-[color:var(--color-mud)]">No park visits in the last 30 days.</p>
+              <EmptyState title="No recent park visits" body="No check-ins in the last 30 days." className="py-4" />
             ) : (
               <ul className="space-y-2">
                 {profile.recent_parks.map(park => (
@@ -142,7 +143,7 @@ function OwnerProfilePage() {
           <section>
             <h2 className="text-xs font-semibold text-[color:var(--color-mud)] uppercase tracking-wide mb-3">Recent Posts</h2>
             {profile.recent_posts.length === 0 ? (
-              <p className="text-sm text-[color:var(--color-mud)]">No posts yet.</p>
+              <EmptyState title="No posts yet" className="py-4" />
             ) : (
               <div className="space-y-3">
                 {profile.recent_posts.map(post => (

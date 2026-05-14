@@ -17,11 +17,11 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantMap: Record<ButtonVariant, string> = {
   primary:
-    'bg-[color:var(--color-paw)] text-white font-semibold hover:opacity-90 transition-opacity',
+    'bg-[color:var(--color-paw)] text-white font-semibold hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[color:var(--color-paw)]',
   secondary:
-    'border border-[color:var(--color-bone)] text-[color:var(--color-mud)] font-medium hover:bg-[color:var(--color-cloud)] transition-colors',
+    'border border-[color:var(--color-bone)] text-[color:var(--color-mud)] font-medium hover:bg-[color:var(--color-cloud)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[color:var(--color-bone)]',
   ghost:
-    'text-[color:var(--color-paw)] font-medium hover:underline transition-colors',
+    'text-[color:var(--color-paw)] font-medium hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[color:var(--color-paw)]',
 }
 
 const sizeMap: Record<ButtonSize, string> = {
