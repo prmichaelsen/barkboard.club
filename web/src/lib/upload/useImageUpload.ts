@@ -101,10 +101,16 @@ export function useImageUpload(config: UploadConfig): UseImageUploadReturn {
         // EXIF extraction is best-effort — fail gracefully, never block
         const exifResult = await extractExif({ data: { photoUrl } })
 
-        // Moderation is fail-closed — reject if Haiku says unsafe
+        // Moderation is fail-closed — reject if Haiku says unsafe.
+        // Catch API errors separately to surface a user-friendly message instead
+        // of the raw "Anthropic API error: HTTP 400" that would otherwise leak.
         const modResult = await moderate({
           data: { photoUrl, strictness: cfg.moderationStrictness },
-        })
+        }).catch(() => null)
+        if (!modResult) {
+          setState({ status: 'error', error: "Couldn't check this image. Please try again." })
+          return
+        }
         if (!modResult.safe) {
           setState({
             status: 'error',
