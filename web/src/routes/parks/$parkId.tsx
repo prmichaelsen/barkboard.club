@@ -3,7 +3,7 @@
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
-import { Waves, Ban, TriangleAlert, Dog, Bone, Trees, MapPin, ArrowLeft, RefreshCw, Plus, X, ChevronDown } from 'lucide-react'
+import { Waves, Ban, TriangleAlert, Dog, Bone, Trees, MapPin, ArrowLeft, RefreshCw, ThumbsUp } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
 
 export const Route = createFileRoute('/parks/$parkId')({
@@ -74,6 +74,8 @@ type FeedItem = FeedCheckin | FeedPost
 interface MyDog {
   id: string
   name: string
+  breed: string | null
+  photo_url: string | null
 }
 
 interface ParkDetailData {
@@ -82,17 +84,6 @@ interface ParkDetailData {
   activeReports: Report[]
   recentFeed: FeedItem[]
 }
-
-// ─── Report kinds ─────────────────────────────────────────────────────────────
-
-const REPORT_KINDS = [
-  { value: 'flooded',         label: 'Flooded',         desc: 'Water on the ground' },
-  { value: 'closed',          label: 'Closed',          desc: 'Gate locked or blocked' },
-  { value: 'aggressive_dog',  label: 'Aggressive dog',  desc: 'Unsafe dog at the park' },
-  { value: 'crowded',         label: 'Crowded',         desc: 'Very busy right now' },
-  { value: 'treats',          label: 'Treats spotted',  desc: 'Treats available here' },
-  { value: 'shady_spot_open', label: 'Shady spot',      desc: 'Cool shady area open' },
-] as const
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -167,7 +158,15 @@ function DogChip({ dog }: { dog: HeatmapDog }) {
 
 // ─── ReportBadge ─────────────────────────────────────────────────────────────
 
-function ReportBadge({ report }: { report: Report }) {
+function ReportBadge({
+  report,
+  onUpvote,
+  upvoting,
+}: {
+  report: Report
+  onUpvote?: (reportId: string) => void
+  upvoting?: string | null
+}) {
   const meta = REPORT_META[report.kind] ?? {
     Icon: TriangleAlert,
     label: report.kind,
@@ -187,10 +186,26 @@ function ReportBadge({ report }: { report: Report }) {
         {report.note && (
           <p className="text-xs mt-0.5 opacity-80">{report.note}</p>
         )}
-        <p className="text-xs mt-1 opacity-60">
-          Reported by {report.reporter_dog_name} · {relativeTime(report.created_at)} · {expiryLabel}
-          {report.upvotes > 0 && ` · ${report.upvotes} +1`}
-        </p>
+        <div className="flex items-center gap-2 mt-1">
+          <p className="text-xs opacity-60">
+            {report.reporter_dog_name} · {relativeTime(report.created_at)} · {expiryLabel}
+          </p>
+          {onUpvote && (
+            <button
+              onClick={() => onUpvote(report.id)}
+              disabled={upvoting === report.id}
+              className="inline-flex items-center gap-1 text-[10px] font-semibold opacity-70 hover:opacity-100 transition-opacity disabled:opacity-30"
+            >
+              <ThumbsUp size={10} />
+              {report.upvotes > 0 ? report.upvotes : '+1'}
+            </button>
+          )}
+          {!onUpvote && report.upvotes > 0 && (
+            <p className="text-xs opacity-60 inline-flex items-center gap-1">
+              <ThumbsUp size={10} /> {report.upvotes}
+            </p>
+          )}
+        </div>
       </div>
     </div>
   )
@@ -254,6 +269,131 @@ function FeedCard({ item }: { item: FeedItem }) {
   )
 }
 
+// ─── InlineReportForm ────────────────────────────────────────────────────────
+
+const REPORT_KINDS_SIMPLE: Record<string, string> = {
+  flooded: 'Flooded',
+  closed: 'Closed',
+  aggressive_dog: 'Aggressive dog',
+  crowded: 'Crowded',
+  treats: 'Treats spotted',
+  shady_spot_open: 'Shady spot',
+}
+
+interface InlineReportFormProps {
+  parkId: string
+  myDogs: MyDog[]
+  onReported: () => void
+}
+
+function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps) {
+  const [open, setOpen] = useState(false)
+  const [selectedDogId, setSelectedDogId] = useState<string>(myDogs[0]?.id ?? '')
+  const [kind, setKind] = useState('crowded')
+  const [note, setNote] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // sync selectedDogId when myDogs loads
+  useEffect(() => {
+    if (myDogs.length > 0 && !selectedDogId) setSelectedDogId(myDogs[0].id)
+  }, [myDogs, selectedDogId])
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!selectedDogId) return
+    setSubmitting(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          parkId,
+          reporterDogId: selectedDogId,
+          kind,
+          note: note.trim() || undefined,
+        }),
+      })
+      if (!res.ok) {
+        const err = await res.json() as { error: unknown }
+        setError(typeof err.error === 'string' ? err.error : 'Failed to submit report.')
+        return
+      }
+      setOpen(false)
+      setNote('')
+      onReported()
+    } catch {
+      setError('Network error.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="text-xs text-[color:var(--color-mud)] underline hover:text-[color:var(--color-bark)] transition-colors"
+      >
+        Report a condition
+      </button>
+    )
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="mt-3 space-y-2 p-4 bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-xl">
+      <p className="text-[10px] font-semibold text-[color:var(--color-mud)] uppercase tracking-wide">
+        Report a condition
+      </p>
+      <div className="flex gap-2 flex-wrap">
+        {myDogs.length > 1 && (
+          <select
+            value={selectedDogId}
+            onChange={e => setSelectedDogId(e.target.value)}
+            className="flex-1 min-w-[120px] rounded-xl border border-[color:var(--color-bone)] bg-white px-2 py-1.5 text-xs text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+          >
+            {myDogs.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+        )}
+        <select
+          value={kind}
+          onChange={e => setKind(e.target.value)}
+          className="flex-1 min-w-[120px] rounded-xl border border-[color:var(--color-bone)] bg-white px-2 py-1.5 text-xs text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+        >
+          {Object.entries(REPORT_KINDS_SIMPLE).map(([v, l]) => (
+            <option key={v} value={v}>{l}</option>
+          ))}
+        </select>
+      </div>
+      <input
+        type="text"
+        value={note}
+        onChange={e => setNote(e.target.value.slice(0, 200))}
+        placeholder="Note (optional)"
+        className="w-full rounded-xl border border-[color:var(--color-bone)] bg-white px-3 py-1.5 text-xs text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+      />
+      {error && <p className="text-[10px] text-red-500">{error}</p>}
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={submitting || !selectedDogId}
+          className="flex-1 py-1.5 rounded-full bg-[color:var(--color-mud)] text-white text-xs font-semibold hover:opacity-90 transition-opacity disabled:opacity-40"
+        >
+          {submitting ? 'Reporting…' : 'Submit'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="px-3 py-1.5 rounded-full border border-[color:var(--color-bone)] text-xs text-[color:var(--color-mud)] hover:bg-[color:var(--color-bone)] transition-colors"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  )
+}
+
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 function ParkDetailPage() {
@@ -264,16 +404,8 @@ function ParkDetailPage() {
   const [authed, setAuthed] = useState<boolean | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
-
-  // Report form state
   const [myDogs, setMyDogs] = useState<MyDog[]>([])
-  const [reportOpen, setReportOpen] = useState(false)
-  const [reportKind, setReportKind] = useState<string>('')
-  const [reportDogId, setReportDogId] = useState<string>('')
-  const [reportNote, setReportNote] = useState('')
-  const [reportSubmitting, setReportSubmitting] = useState(false)
-  const [reportError, setReportError] = useState<string | null>(null)
-  const [reportSuccess, setReportSuccess] = useState<string | null>(null)
+  const [upvoting, setUpvoting] = useState<string | null>(null)
 
   async function loadData(isRefresh = false) {
     if (isRefresh) setRefreshing(true)
@@ -308,10 +440,7 @@ function ParkDetailPage() {
         if (isAuthed) {
           fetch('/api/dogs')
             .then(r => r.json() as Promise<MyDog[]>)
-            .then(dogs => {
-              setMyDogs(dogs)
-              if (dogs.length > 0) setReportDogId(dogs[0].id)
-            })
+            .then(setMyDogs)
             .catch(() => {})
         }
       })
@@ -330,38 +459,15 @@ function ParkDetailPage() {
     }
   }, [parkId])
 
-  async function handleReportSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!reportKind || !reportDogId) return
-    setReportSubmitting(true)
-    setReportError(null)
-    setReportSuccess(null)
+  async function handleUpvote(reportId: string) {
+    setUpvoting(reportId)
     try {
-      const res = await fetch('/api/reports', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          parkId,
-          reporterDogId: reportDogId,
-          kind: reportKind,
-          note: reportNote.trim() || undefined,
-        }),
-      })
-      if (!res.ok) {
-        const err = await res.json() as { error: unknown }
-        setReportError(typeof err.error === 'string' ? err.error : 'Report failed.')
-        return
-      }
-      const meta = REPORT_KINDS.find(k => k.value === reportKind)
-      setReportSuccess(meta ? `"${meta.label}" report submitted.` : 'Report submitted.')
-      setReportKind('')
-      setReportNote('')
-      setReportOpen(false)
-      void loadData(true)
+      await fetch(`/api/reports/${reportId}/upvote`, { method: 'POST' })
+      await loadData(true)
     } catch {
-      setReportError('Network error. Please try again.')
+      // silent
     } finally {
-      setReportSubmitting(false)
+      setUpvoting(null)
     }
   }
 
@@ -419,6 +525,7 @@ function ParkDetailPage() {
           <div className="flex flex-col items-end gap-2 shrink-0">
             <Link
               to="/check-in"
+              search={{ parkId: park.id }}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
             >
               Check in
@@ -483,7 +590,12 @@ function ParkDetailPage() {
         {activeReports.length > 0 ? (
           <div className="space-y-2 mb-4">
             {activeReports.map(report => (
-              <ReportBadge key={report.id} report={report} />
+              <ReportBadge
+                key={report.id}
+                report={report}
+                onUpvote={authed ? handleUpvote : undefined}
+                upvoting={upvoting}
+              />
             ))}
           </div>
         ) : (
@@ -494,108 +606,24 @@ function ParkDetailPage() {
           </div>
         )}
 
-        {/* Report prompt / form — authed only */}
         {authed === false && (
           <p className="text-xs text-[color:var(--color-mud)]">
             <Link to="/signin" className="underline hover:text-[color:var(--color-bark)] transition-colors">Sign in</Link>{' '}
             to report a park condition.
           </p>
         )}
-
-        {authed === true && reportSuccess && !reportOpen && (
-          <p className="text-xs text-green-700 font-medium">{reportSuccess}</p>
+        {authed === true && myDogs.length === 0 && (
+          <p className="text-xs text-[color:var(--color-mud)]">
+            <Link to="/me/dogs" className="underline hover:text-[color:var(--color-bark)] transition-colors">Add a dog</Link>{' '}
+            to report conditions.
+          </p>
         )}
-
-        {authed === true && !reportOpen && (
-          <button
-            onClick={() => { setReportOpen(true); setReportSuccess(null) }}
-            disabled={myDogs.length === 0}
-            className="inline-flex items-center gap-1.5 text-xs text-[color:var(--color-mud)] border border-[color:var(--color-bone)] rounded-full px-3 py-1.5 hover:border-[color:var(--color-paw)]/50 hover:text-[color:var(--color-paw)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            title={myDogs.length === 0 ? 'Add a dog first to report conditions' : undefined}
-          >
-            <Plus size={12} aria-hidden /> Report a condition
-          </button>
-        )}
-
-        {authed === true && reportOpen && (
-          <form
-            onSubmit={handleReportSubmit}
-            className="bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl p-4 space-y-3"
-          >
-            <div className="flex items-center justify-between">
-              <p className="text-[10px] font-semibold text-[color:var(--color-mud)] uppercase tracking-wide">
-                What's the condition?
-              </p>
-              <button
-                type="button"
-                onClick={() => { setReportOpen(false); setReportError(null) }}
-                className="text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)] transition-colors"
-              >
-                <X size={14} aria-hidden />
-              </button>
-            </div>
-
-            {/* Kind picker */}
-            <div className="grid grid-cols-2 gap-1.5">
-              {REPORT_KINDS.map(k => (
-                <button
-                  key={k.value}
-                  type="button"
-                  onClick={() => setReportKind(k.value)}
-                  className={`text-left rounded-xl border px-3 py-2 transition-colors ${
-                    reportKind === k.value
-                      ? 'bg-[color:var(--color-paw)] text-white border-[color:var(--color-paw)]'
-                      : 'border-[color:var(--color-bone)] text-[color:var(--color-bark)] hover:border-[color:var(--color-paw)]/40'
-                  }`}
-                >
-                  <p className="text-xs font-semibold leading-tight">{k.label}</p>
-                  <p className={`text-[10px] mt-0.5 ${reportKind === k.value ? 'opacity-80' : 'text-[color:var(--color-mud)]'}`}>
-                    {k.desc}
-                  </p>
-                </button>
-              ))}
-            </div>
-
-            {/* Dog selector */}
-            {myDogs.length > 1 && (
-              <div>
-                <label className="block text-[10px] font-semibold text-[color:var(--color-mud)] uppercase tracking-wide mb-1">
-                  Reporting as
-                </label>
-                <div className="relative">
-                  <select
-                    value={reportDogId}
-                    onChange={e => setReportDogId(e.target.value)}
-                    className="w-full appearance-none rounded-xl border border-[color:var(--color-bone)] bg-white px-3 py-1.5 text-xs text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30 pr-7"
-                  >
-                    {myDogs.map(d => (
-                      <option key={d.id} value={d.id}>{d.name}</option>
-                    ))}
-                  </select>
-                  <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[color:var(--color-mud)] pointer-events-none" aria-hidden />
-                </div>
-              </div>
-            )}
-
-            {/* Optional note */}
-            <input
-              type="text"
-              value={reportNote}
-              onChange={e => setReportNote(e.target.value.slice(0, 200))}
-              placeholder="Add a note (optional)"
-              className="w-full rounded-xl border border-[color:var(--color-bone)] bg-white px-3 py-1.5 text-xs text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
-            />
-
-            {reportError && <p className="text-[10px] text-red-500">{reportError}</p>}
-
-            <button
-              type="submit"
-              disabled={reportSubmitting || !reportKind}
-              className="w-full py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity disabled:opacity-40"
-            >
-              {reportSubmitting ? 'Submitting…' : 'Submit report'}
-            </button>
-          </form>
+        {authed === true && myDogs.length > 0 && (
+          <InlineReportForm
+            parkId={parkId}
+            myDogs={myDogs}
+            onReported={() => { void loadData(true) }}
+          />
         )}
       </section>
 

@@ -3,8 +3,14 @@
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
+import { z } from 'zod'
+
+const CheckInSearchSchema = z.object({
+  parkId: z.string().optional(),
+})
 
 export const Route = createFileRoute('/check-in')({
+  validateSearch: CheckInSearchSchema,
   component: CheckInPage,
 })
 
@@ -48,10 +54,11 @@ const ETA_LABELS: Record<string, string> = {
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 function CheckInPage() {
+  const { parkId: initialParkId } = Route.useSearch()
   const [authed, setAuthed] = useState<boolean | null>(null)
   const [parks, setParks] = useState<Park[]>([])
   const [myDogs, setMyDogs] = useState<Dog[]>([])
-  const [selectedParkId, setSelectedParkId] = useState<string>('')
+  const [selectedParkId, setSelectedParkId] = useState<string>(initialParkId ?? '')
   const [checkins, setCheckins] = useState<ActiveCheckin[] | null>(null)
   const [loadingCheckins, setLoadingCheckins] = useState(false)
   const [selectedDogIds, setSelectedDogIds] = useState<string[]>([])
