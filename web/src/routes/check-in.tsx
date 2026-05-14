@@ -62,7 +62,8 @@ function CheckInPage() {
   const [vibeNote, setVibeNote] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
-  const [confirmMsg, setConfirmMsg] = useState<string | null>(null)
+  const [confirmMessage, setConfirmMessage] = useState<string | null>(null)
+  const [hasBuddies, setHasBuddies] = useState(false)
   const [departing, setDeparting] = useState<string | null>(null)
   // FR18: geolocation verification opt-in
   const [verifyLocation, setVerifyLocation] = useState(false)
@@ -79,6 +80,10 @@ function CheckInPage() {
           fetch('/api/dogs')
             .then(r => r.json() as Promise<Dog[]>)
             .then(setMyDogs)
+            .catch(() => {})
+          fetch('/api/bark-buddies')
+            .then(r => r.json() as Promise<{ as_broadcaster: unknown[]; as_audience: unknown[] }>)
+            .then(d => setHasBuddies(d.as_broadcaster.length > 0 || d.as_audience.length > 0))
             .catch(() => {})
         }
       })
@@ -120,12 +125,12 @@ function CheckInPage() {
   }
 
   // ── Check in ─────────────────────────────────────────────────────────────────
-  // Called directly by each ETA chip — eta is the selected label value.
-  async function handleCheckin(eta: string) {
+  // Called directly by each ETA chip — etaKey is the selected label value.
+  async function handleCheckinWithEta(etaKey: string) {
     if (selectedDogIds.length === 0 || !selectedParkId) return
     setSubmitting(true)
     setSubmitError(null)
-    setConfirmMsg(null)
+    setConfirmMessage(null)
 
     // FR18: optionally collect geolocation before submit (never blocks check-in)
     let reportedLat: number | undefined
@@ -155,7 +160,7 @@ function CheckInPage() {
         body: JSON.stringify({
           parkId: selectedParkId,
           dogIds: selectedDogIds,
-          etaLabel: eta,
+          etaLabel: etaKey,
           vibeNote: vibeNote.trim() || undefined,
           ...(reportedLat != null && reportedLng != null
             ? { reportedLat, reportedLng }
@@ -173,14 +178,15 @@ function CheckInPage() {
       setCheckins(updated)
 
       // Post-action confirmation — pick copy by ETA and buddy presence
-      const hasBuddies = updated.some(c => !myDogs.some(d => d.id === c.dogId))
-      const dogName = myDogs.find(d => d.id === selectedDogIds[0])?.name ?? 'Your dog'
-      const park = parks.find(p => p.id === selectedParkId)
-      const parkName = park?.name ?? 'the park'
-      const msg = eta === 'here_now'
+      const dogName = selectedDogIds.length === 1
+        ? (myDogs.find(d => d.id === selectedDogIds[0])?.name ?? 'Your dog')
+        : 'Your dogs'
+      const parkName = parks.find(p => p.id === selectedParkId)?.name ?? 'the park'
+      const msg = etaKey === 'here_now'
         ? (hasBuddies ? confirmHereNow(dogName, parkName) : confirmHereNowNoBuddies(dogName, parkName))
         : (hasBuddies ? confirmOnTheWay(dogName, parkName) : confirmOnTheWayNoBuddies(dogName, parkName))
-      setConfirmMsg(msg)
+      setConfirmMessage(msg)
+      setTimeout(() => setConfirmMessage(null), 5000)
 
       setSelectedDogIds([])
       setVibeNote('')
@@ -386,23 +392,19 @@ function CheckInPage() {
 
               {/* ETA chip stack — tapping submits immediately */}
               <div>
-                <p className="text-[10px] font-semibold text-[color:var(--color-mud)] uppercase tracking-wide mb-1.5">
+                <p className="text-[10px] font-semibold text-[color:var(--color-mud)] uppercase tracking-wide mb-2">
                   When?
                 </p>
-                <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap">
-                  {Object.entries(ETA_CHIP_LABELS).map(([val, label]) => (
+                <div className="flex flex-col gap-2">
+                  {Object.entries(ETA_CHIP_LABELS).map(([etaKey, label]) => (
                     <button
-                      key={val}
+                      key={etaKey}
                       type="button"
+                      onClick={() => { void handleCheckinWithEta(etaKey) }}
                       disabled={submitting || selectedDogIds.length === 0}
-                      onClick={() => { void handleCheckin(val) }}
-                      className="w-full sm:w-auto px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity disabled:opacity-40 text-left sm:text-center"
+                      className="w-full py-2.5 rounded-full border-2 border-[color:var(--color-paw)] text-[color:var(--color-paw)] text-sm font-semibold hover:bg-[color:var(--color-paw)] hover:text-white transition-colors disabled:opacity-40"
                     >
-                      {submitting
-                        ? geoStatus === 'requesting'
-                          ? 'Getting location…'
-                          : 'Checking in…'
-                        : label}
+                      {submitting ? '…' : label}
                     </button>
                   ))}
                 </div>
@@ -422,10 +424,10 @@ function CheckInPage() {
               {submitError && <p className="text-[10px] text-red-500">{submitError}</p>}
 
               {/* Post-action confirmation */}
-              {confirmMsg && (
-                <p className="text-xs font-medium text-[color:var(--color-paw)] bg-[color:var(--color-paw)]/5 border border-[color:var(--color-paw)]/20 rounded-xl px-4 py-2.5">
-                  {confirmMsg}
-                </p>
+              {confirmMessage && (
+                <div className="mb-4 px-4 py-3 rounded-xl bg-green-50 border border-green-200 text-sm text-green-800">
+                  {confirmMessage}
+                </div>
               )}
             </div>
           )}
