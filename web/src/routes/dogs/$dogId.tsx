@@ -623,7 +623,7 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
             </div>
           )}
           <div className="flex items-center gap-3">
-            {/* Photo upload — idle: compact button; uploading/moderating: status; error: message */}
+            {/* Photo upload — idle: compact button; uploading: status; error: message */}
             {photoUpload.state.status === 'idle' && (
               <button
                 type="button"
@@ -634,9 +634,9 @@ function BarkboardSection({ dog, isOwner, viewerDogId }: BarkboardSectionProps) 
                 Photo
               </button>
             )}
-            {(photoUpload.state.status === 'uploading' || photoUpload.state.status === 'moderating') && (
+            {photoUpload.state.status === 'uploading' && (
               <span className="text-xs text-[color:var(--color-mud)]">
-                {photoUpload.state.status === 'uploading' ? `Uploading… ${Math.round(photoUpload.state.progress * 100)}%` : 'Checking…'}
+                {`Uploading… ${Math.round(photoUpload.state.progress * 100)}%`}
               </span>
             )}
             {photoUpload.state.status === 'error' && (
@@ -709,13 +709,6 @@ function DogProfilePage() {
       })
       .catch(() => {})
   }, [dogId])
-
-  useEffect(() => {
-    if (dog?.name) {
-      document.title = `${dog.name} — barkboard.club`
-      return () => { document.title = 'barkboard.club' }
-    }
-  }, [dog?.name])
 
   if (loading) {
     return (

@@ -90,8 +90,6 @@ export function ImageUploader({
       )
     case 'uploading':
       return <UploadingSlot progress={upload.state.progress} />
-    case 'moderating':
-      return <ModeratingSlot />
     case 'error':
       return <ErrorSlot message={upload.state.error} onRetry={upload.reset} />
     case 'done':

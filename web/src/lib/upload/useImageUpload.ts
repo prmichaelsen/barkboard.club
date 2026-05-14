@@ -1,7 +1,7 @@
 // Headless hook for image upload — FR11/FR12 + DR19 primitive.
 // Owns all state + side effects; zero JSX.
 //
-// Upload flow: idle → uploading (with XHR progress) → moderating (EXIF + Haiku) → done
+// Upload flow: idle → uploading (with XHR progress) → done
 //
 // Consumers:
 //   const upload = useImageUpload({ kind: 'avatar', onUploaded: ({ photoUrl }) => save(photoUrl) })
@@ -14,7 +14,6 @@ import type { UploadConfig, UploadState } from './types'
 import { KIND_CONFIG } from './types'
 import { presign } from './api/presign'
 import { extractExif } from './api/extract-exif'
-import { moderate } from './api/moderate'
 import { prepareImage } from './prepareImage'
 
 export interface UseImageUploadReturn {
@@ -116,27 +115,6 @@ export function useImageUpload(config: UploadConfig): UseImageUploadReturn {
         await uploadWithProgress(prepared.blob, uploadUrl, (progress) => {
           setState({ status: 'uploading', progress })
         })
-
-        // Step 4: Moderation (after R2 upload so server can fetch the URL)
-        setState({ status: 'moderating' })
-
-        // Moderation is fail-closed — reject if Haiku says unsafe.
-        // Catch API errors separately to surface a user-friendly message instead
-        // of the raw "Anthropic API error: HTTP 400" that would otherwise leak.
-        const modResult = await moderate({
-          data: { photoUrl, strictness: cfg.moderationStrictness },
-        }).catch(() => null)
-        if (!modResult) {
-          setState({ status: 'error', error: "Couldn't check this image. Please try again." })
-          return
-        }
-        if (!modResult.safe) {
-          setState({
-            status: 'error',
-            error: modResult.reason ?? 'Photo not accepted. Try a different image.',
-          })
-          return
-        }
 
         // GPS: prefer client-side extraction (done before canvas strips EXIF);
         // fall back to server-side extractExif for edge cases (direct API callers, etc.)
