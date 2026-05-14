@@ -6,7 +6,7 @@
 
 import { z } from 'zod'
 import type { Auth } from '~/lib/auth'
-import { moderateImage } from '~/lib/moderation/image'
+import { moderateImage } from '~/lib/upload/api/moderate'
 
 export interface Env {
   BARK_DB: D1Database

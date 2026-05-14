@@ -13,20 +13,16 @@ const ExifInput = z.object({
   photoUrl: z.string().url(),
 })
 
-type ExifData = z.infer<typeof ExifInput>
-
 export interface ExifResult {
   lat: number
   lng: number
 }
 
-export const extractExif = createServerFn({ method: 'POST' }).handler(
-  async ({ data }: { data: ExifData }): Promise<ExifResult | null> => {
-    const parsed = ExifInput.safeParse(data)
-    if (!parsed.success) return null
-
+export const extractExif = createServerFn({ method: 'POST' })
+  .inputValidator(ExifInput)
+  .handler(async ({ data }): Promise<ExifResult | null> => {
     try {
-      const response = await fetch(parsed.data.photoUrl)
+      const response = await fetch(data.photoUrl)
       if (!response.ok) return null
 
       const buffer = await response.arrayBuffer()
@@ -40,5 +36,4 @@ export const extractExif = createServerFn({ method: 'POST' }).handler(
       // Fail gracefully — EXIF extraction is optional, never blocks the upload
       return null
     }
-  },
-)
+  })

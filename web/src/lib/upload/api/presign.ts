@@ -17,8 +17,6 @@ const PresignInput = z.object({
   sizeBytes: z.number().positive(),
 })
 
-type PresignData = z.infer<typeof PresignInput>
-
 const PRESIGNED_TTL_MS = 5 * 60 * 1000 // 5 min
 
 export interface PresignResult {
@@ -26,8 +24,9 @@ export interface PresignResult {
   photoUrl: string
 }
 
-export const presign = createServerFn({ method: 'POST' }).handler(
-  async ({ data }: { data: PresignData }): Promise<PresignResult> => {
+export const presign = createServerFn({ method: 'POST' })
+  .inputValidator(PresignInput)
+  .handler(async ({ data }): Promise<PresignResult> => {
     const env = globalThis.__env__ as Env | undefined
     if (!env?.BARK_DB) throw new Error('BARK_DB not available')
 
@@ -37,11 +36,7 @@ export const presign = createServerFn({ method: 'POST' }).handler(
     const session = await auth.api.getSession({ headers: request.headers })
     if (!session?.user) throw new Error('Unauthorized')
 
-    // Validate kind-specific constraints
-    const parsed = PresignInput.safeParse(data)
-    if (!parsed.success) throw new Error('Invalid presign input')
-    const { kind, contentType, sizeBytes } = parsed.data
-
+    const { kind, contentType, sizeBytes } = data
     const cfg = KIND_CONFIG[kind]
     if (!cfg.allowedMimes.includes(contentType)) {
       throw new Error(`contentType must be one of: ${cfg.allowedMimes.join(', ')}`)
@@ -72,5 +67,4 @@ export const presign = createServerFn({ method: 'POST' }).handler(
     const photoUrl = `${R2_PUBLIC_PREFIX}/${key}`
 
     return { uploadUrl, photoUrl }
-  },
-)
+  })

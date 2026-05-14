@@ -148,18 +148,14 @@ const ModerateInput = z.object({
   strictness: z.enum(['strict', 'lenient'] as [ModerationStrictness, ...ModerationStrictness[]]),
 })
 
-type ModerateData = z.infer<typeof ModerateInput>
-
 export interface ModerateResult {
   safe: boolean
   reason?: string
 }
 
-export const moderate = createServerFn({ method: 'POST' }).handler(
-  async ({ data }: { data: ModerateData }): Promise<ModerateResult> => {
-    const parsed = ModerateInput.safeParse(data)
-    if (!parsed.success) throw new Error('Invalid moderate input')
-
+export const moderate = createServerFn({ method: 'POST' })
+  .inputValidator(ModerateInput)
+  .handler(async ({ data }): Promise<ModerateResult> => {
     const env = globalThis.__env__ as Env | undefined
     if (!env?.ANTHROPIC_API_KEY) {
       // Fail closed when API key absent — don't let unmoderated content through
@@ -167,10 +163,9 @@ export const moderate = createServerFn({ method: 'POST' }).handler(
     }
 
     const result = await moderateImage(
-      parsed.data.photoUrl,
+      data.photoUrl,
       { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY },
-      parsed.data.strictness,
+      data.strictness,
     )
     return { safe: result.safe, reason: result.reason }
-  },
-)
+  })

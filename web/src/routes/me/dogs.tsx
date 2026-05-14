@@ -296,6 +296,7 @@ function DogsPage() {
           bio: form.bio || undefined,
           favoriteStick: form.favoriteStick || undefined,
           nemesis: form.nemesis || undefined,
+          allowRebarks: form.allowRebarks,
         }),
       })
       setShowAdd(false)
