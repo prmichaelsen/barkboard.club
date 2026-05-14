@@ -9,7 +9,7 @@ import { DogSilhouette } from '~/components/icons'
 import { BarkCard, type SocialPost } from '~/components/bark/BarkCard'
 import { useImageUpload } from '~/lib/upload/useImageUpload'
 import { ACHIEVEMENT_COPY, ACHIEVEMENTS_SECTION_HEADER, ACHIEVEMENTS_EMPTY_STATE } from '~/lib/achievements/copy'
-import { relativeTime } from '~/lib/utils/relativeTime'
+import { relativeTime, relativeAwardTime } from '~/lib/utils/relativeTime'
 import { LoadingState } from '~/components/ui'
 
 function DogProfileError() {
@@ -416,15 +416,6 @@ const ACHIEVEMENT_ICON: Record<string, React.ComponentType<{ size?: number; clas
   dog_pack_3:     Users,
 }
 
-function relativeAwardTime(ts: number): string {
-  const diff = Date.now() - ts
-  const days = Math.floor(diff / 86_400_000)
-  if (days === 0) return 'today'
-  if (days === 1) return 'yesterday'
-  if (days < 30) return `${days}d ago`
-  return new Date(ts).toLocaleDateString()
-}
-
 function AchievementsSection({ dogId }: { dogId: string }) {
   const [awards, setAwards] = useState<AchievementEntry[] | null>(null)
   const [loading, setLoading] = useState(true)
@@ -437,7 +428,14 @@ function AchievementsSection({ dogId }: { dogId: string }) {
       .finally(() => setLoading(false))
   }, [dogId])
 
-  if (loading) return null
+  if (loading) return (
+    <div className="mt-8">
+      <h2 className="font-display font-bold text-[color:var(--color-bark)] text-lg mb-3">
+        {ACHIEVEMENTS_SECTION_HEADER}
+      </h2>
+      <LoadingState size="sm" />
+    </div>
+  )
 
   if (!awards || awards.length === 0) {
     return (

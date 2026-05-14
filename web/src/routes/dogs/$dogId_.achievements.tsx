@@ -5,6 +5,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Flame, MapPin, Moon, Sunrise, Zap, Users } from 'lucide-react'
 import { LoadingState } from '~/components/ui'
+import { relativeAwardTime } from '~/lib/utils/relativeTime'
 
 export const Route = createFileRoute('/dogs/$dogId_/achievements')({
   head: () => ({ meta: [{ title: 'Achievements — barkboard.club' }] }),
@@ -38,17 +39,6 @@ const ACHIEVEMENT_META: Record<string, {
   early_bird:     { Icon: Sunrise, label: 'Early bird',     caption: 'First at the park that day' },
   night_howl:     { Icon: Moon,    label: 'Night howl',     caption: 'Checked in after dark' },
   dog_pack_3:     { Icon: Users,   label: 'Pack goals',     caption: '3 sniff friends at the park together' },
-}
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function relativeAwardTime(ts: number): string {
-  const diff = Date.now() - ts
-  const days = Math.floor(diff / 86_400_000)
-  if (days === 0) return 'today'
-  if (days === 1) return 'yesterday'
-  if (days < 30) return `${days}d ago`
-  return new Date(ts).toLocaleDateString()
 }
 
 // ─── Page ────────────────────────────────────────────────────────────────────

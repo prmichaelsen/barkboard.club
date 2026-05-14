@@ -11,3 +11,16 @@ export function relativeTime(ts: number): string {
   if (hrs < 24) return `${hrs}h ago`
   return `${Math.floor(hrs / 24)}d ago`
 }
+
+/**
+ * Format a Unix-millisecond timestamp for award/achievement displays.
+ * e.g. "today", "yesterday", "4d ago", "Jan 12, 2026"
+ */
+export function relativeAwardTime(ts: number): string {
+  const diff = Date.now() - ts
+  const days = Math.floor(diff / 86_400_000)
+  if (days === 0) return 'today'
+  if (days === 1) return 'yesterday'
+  if (days < 30) return `${days}d ago`
+  return new Date(ts).toLocaleDateString()
+}
