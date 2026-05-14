@@ -1,9 +1,10 @@
-// /me/sniffs — Bark buddy (sniff) connections overview
-// Lists dogs you follow and dogs following you across all your dogs.
-// Shows sign-in prompt if unauthenticated.
+// /me/sniffs — Share your dogs to get new sniff connections
+// Auth gate: shows sign-in prompt if unauthenticated.
+// For each dog: show name, photo, and a Copy link button that generates the invite URL.
 
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
+import { Share2, Copy, Check } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
 
 export const Route = createFileRoute('/me/sniffs')({
@@ -12,78 +13,105 @@ export const Route = createFileRoute('/me/sniffs')({
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-interface AsBroadcaster {
-  broadcaster_dog_id: string
-  audience_dog_id: string
-  created_at: number
-  audience_muted: number
-  audience_dog_name: string
-  audience_dog_photo_url: string | null
+interface Dog {
+  id: string
+  name: string
+  breed: string | null
+  photo_url: string | null
 }
 
-interface AsAudience {
-  broadcaster_dog_id: string
-  audience_dog_id: string
-  created_at: number
-  audience_muted: number
-  broadcaster_dog_name: string
-  broadcaster_dog_photo_url: string | null
-}
+// ─── Dog invite card ──────────────────────────────────────────────────────────
 
-interface BarkBuddiesResponse {
-  as_broadcaster: AsBroadcaster[]
-  as_audience: AsAudience[]
-}
+function DogInviteCard({ dog }: { dog: Dog }) {
+  const [token, setToken] = useState<string | null>(null)
+  const [loadingToken, setLoadingToken] = useState(false)
+  const [copied, setCopied] = useState(false)
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
+  function fetchInvite() {
+    if (token) return
+    setLoadingToken(true)
+    fetch(`/api/dogs/${dog.id}/invite`)
+      .then(r => r.json() as Promise<{ token: string }>)
+      .then(d => setToken(d.token))
+      .catch(() => {})
+      .finally(() => setLoadingToken(false))
+  }
 
-function relativeDate(ts: number): string {
-  const diff = Date.now() - ts
-  const days = Math.floor(diff / 86_400_000)
-  if (days === 0) return 'today'
-  if (days === 1) return 'yesterday'
-  if (days < 30) return `${days}d ago`
-  return new Date(ts).toLocaleDateString()
-}
+  // Eagerly fetch token on mount
+  useEffect(() => {
+    fetchInvite()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dog.id])
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
+  const inviteUrl = token ? `${window.location.origin}/sniff/${token}` : null
 
-function DogCard({
-  dogId,
-  dogName,
-  photoUrl,
-  timestamp,
-}: {
-  dogId: string
-  dogName: string
-  photoUrl: string | null
-  timestamp: number
-}) {
+  function handleCopy() {
+    if (!inviteUrl) return
+    navigator.clipboard.writeText(inviteUrl).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    })
+  }
+
   return (
-    <li>
+    <div className="p-4 bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-xl space-y-3">
+      {/* Dog header */}
       <Link
         to="/dogs/$dogId"
-        params={{ dogId }}
-        className="flex items-center gap-3 p-3 rounded-xl bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] hover:border-[color:var(--color-paw)]/40 transition-colors"
+        params={{ dogId: dog.id }}
+        className="flex items-center gap-3 group"
       >
         <div className="w-10 h-10 rounded-full bg-[color:var(--color-bone)] border-2 border-white shadow overflow-hidden flex items-center justify-center shrink-0">
-          {photoUrl
-            ? <img src={photoUrl} alt={dogName} className="w-full h-full object-cover" />
+          {dog.photo_url
+            ? <img src={dog.photo_url} alt={dog.name} className="w-full h-full object-cover" />
             : <DogSilhouette size={20} className="text-[color:var(--color-mud)]" />}
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-[color:var(--color-bark)] truncate">{dogName}</p>
-          <p className="text-[10px] text-[color:var(--color-mud)] opacity-60">{relativeDate(timestamp)}</p>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-[color:var(--color-bark)] group-hover:text-[color:var(--color-paw)] transition-colors truncate">
+            {dog.name}
+          </p>
+          {dog.breed && (
+            <p className="text-[10px] text-[color:var(--color-mud)] opacity-60 truncate">{dog.breed}</p>
+          )}
         </div>
       </Link>
-    </li>
+
+      {/* Invite link row */}
+      {loadingToken ? (
+        <p className="text-xs text-[color:var(--color-mud)]">Getting link…</p>
+      ) : inviteUrl ? (
+        <div>
+          <p className="text-[10px] font-medium text-[color:var(--color-mud)] mb-1.5 flex items-center gap-1">
+            <Share2 size={10} aria-hidden /> Invite link
+          </p>
+          <div className="flex items-center gap-2">
+            <input
+              readOnly
+              value={inviteUrl}
+              className="flex-1 min-w-0 px-2 py-1.5 text-xs bg-white border border-[color:var(--color-bone)] rounded-lg text-[color:var(--color-bark)] truncate select-all"
+              onClick={e => (e.target as HTMLInputElement).select()}
+            />
+            <button
+              onClick={handleCopy}
+              className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg bg-[color:var(--color-paw)] text-white font-medium hover:opacity-90 transition-opacity"
+            >
+              {copied
+                ? <><Check size={12} aria-hidden /> Copied</>
+                : <><Copy size={12} aria-hidden /> Copy link</>}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <p className="text-xs text-red-500">Failed to load invite link.</p>
+      )}
+    </div>
   )
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 function SniffsPage() {
-  const [data, setData] = useState<BarkBuddiesResponse | null>(null)
+  const [dogs, setDogs] = useState<Dog[] | null>(null)
   const [authed, setAuthed] = useState<boolean | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -97,10 +125,10 @@ function SniffsPage() {
           return
         }
         setAuthed(true)
-        return fetch('/api/bark-buddies')
-          .then(r => r.json() as Promise<BarkBuddiesResponse>)
-          .then(setData)
-          .catch(() => setData({ as_broadcaster: [], as_audience: [] }))
+        return fetch('/api/dogs')
+          .then(r => r.json() as Promise<Dog[]>)
+          .then(setDogs)
+          .catch(() => setDogs([]))
       })
       .catch(() => {
         setAuthed(false)
@@ -109,16 +137,16 @@ function SniffsPage() {
       .finally(() => setLoading(false))
   }, [])
 
-  const isEmpty =
-    data &&
-    data.as_broadcaster.length === 0 &&
-    data.as_audience.length === 0
-
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12">
-      <h1 className="text-3xl font-display font-extrabold text-[color:var(--color-bark)] mb-6">
-        Sniff connections
-      </h1>
+      <div className="mb-6">
+        <h1 className="text-3xl font-display font-extrabold text-[color:var(--color-bark)]">
+          Sniffs
+        </h1>
+        <p className="text-sm text-[color:var(--color-mud)] mt-1">
+          Share a link so new friends can sniff your dog at the park.
+        </p>
+      </div>
 
       {loading ? (
         <p className="text-sm text-[color:var(--color-mud)] text-center py-12">Loading…</p>
@@ -126,7 +154,7 @@ function SniffsPage() {
         <div className="text-center py-16 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
           <p className="text-4xl mb-4" aria-hidden>🐾</p>
           <p className="text-sm text-[color:var(--color-mud)] max-w-xs mx-auto mb-4">
-            Sign in to see your sniff connections.
+            Sign in to share your dogs.
           </p>
           <Link
             to="/signin"
@@ -136,64 +164,26 @@ function SniffsPage() {
             Sign in
           </Link>
         </div>
-      ) : isEmpty ? (
+      ) : !dogs || dogs.length === 0 ? (
         <div className="text-center py-16 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
           <p className="text-4xl mb-4" aria-hidden>🐾</p>
-          <p className="text-sm text-[color:var(--color-mud)] max-w-xs mx-auto">
-            No sniff connections yet. Head to a park and sniff a dog!
+          <p className="text-sm text-[color:var(--color-mud)] max-w-xs mx-auto mb-4">
+            Add a dog first, then share their invite link to make sniff connections.
           </p>
+          <Link
+            to="/me/dogs"
+            className="inline-flex px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
+          >
+            Add a dog
+          </Link>
         </div>
-      ) : data ? (
-        <div className="space-y-8">
-          {/* Dogs you follow */}
-          <section>
-            <h2 className="text-sm font-semibold text-[color:var(--color-mud)] uppercase tracking-wide mb-3">
-              Dogs you follow
-            </h2>
-            {data.as_broadcaster.length === 0 ? (
-              <p className="text-xs text-[color:var(--color-mud)] italic">
-                You're not following any dogs yet.
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {data.as_broadcaster.map(entry => (
-                  <DogCard
-                    key={`${entry.broadcaster_dog_id}-${entry.audience_dog_id}`}
-                    dogId={entry.audience_dog_id}
-                    dogName={entry.audience_dog_name}
-                    photoUrl={entry.audience_dog_photo_url}
-                    timestamp={entry.created_at}
-                  />
-                ))}
-              </ul>
-            )}
-          </section>
-
-          {/* Dogs following you */}
-          <section>
-            <h2 className="text-sm font-semibold text-[color:var(--color-mud)] uppercase tracking-wide mb-3">
-              Dogs following you
-            </h2>
-            {data.as_audience.length === 0 ? (
-              <p className="text-xs text-[color:var(--color-mud)] italic">
-                No dogs are following you yet.
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {data.as_audience.map(entry => (
-                  <DogCard
-                    key={`${entry.broadcaster_dog_id}-${entry.audience_dog_id}`}
-                    dogId={entry.broadcaster_dog_id}
-                    dogName={entry.broadcaster_dog_name}
-                    photoUrl={entry.broadcaster_dog_photo_url}
-                    timestamp={entry.created_at}
-                  />
-                ))}
-              </ul>
-            )}
-          </section>
+      ) : (
+        <div className="space-y-3">
+          {dogs.map(dog => (
+            <DogInviteCard key={dog.id} dog={dog} />
+          ))}
         </div>
-      ) : null}
+      )}
     </div>
   )
 }

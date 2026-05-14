@@ -352,14 +352,22 @@ function DogsPage() {
         <h1 className="text-2xl font-display font-extrabold text-[color:var(--color-bark)]">
           My dogs
         </h1>
-        {!showAdd && !editDog && (
-          <button
-            onClick={() => setShowAdd(true)}
-            className="px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-sm font-semibold hover:opacity-90 transition-opacity"
+        <div className="flex items-center gap-3">
+          {!showAdd && !editDog && (
+            <button
+              onClick={() => setShowAdd(true)}
+              className="px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-sm font-semibold hover:opacity-90 transition-opacity"
+            >
+              + Add dog
+            </button>
+          )}
+          <a
+            href="/api/auth/sign-out"
+            className="text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)] transition-colors"
           >
-            + Add dog
-          </button>
-        )}
+            Sign out
+          </a>
+        </div>
       </div>
 
       {/* Add form */}
