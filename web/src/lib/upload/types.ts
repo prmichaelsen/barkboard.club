@@ -8,7 +8,7 @@ export type UploadState =
   | { status: 'idle' }
   | { status: 'uploading'; progress: number }
   | { status: 'moderating' }
-  | { status: 'done'; photoUrl: string; exif?: { lat: number; lng: number } }
+  | { status: 'done'; photoUrl: string; localUrl?: string; exif?: { lat: number; lng: number } }
   | { status: 'error'; error: string }
 
 export interface UploadConfig {

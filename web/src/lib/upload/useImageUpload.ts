@@ -38,6 +38,19 @@ export function useImageUpload(config: UploadConfig): UseImageUploadReturn {
     onUploadedRef.current = config.onUploaded
   }, [config.onUploaded])
 
+  // Track local blob URL so we can revoke it when done
+  const localUrlRef = useRef<string | null>(null)
+
+  // Revoke object URL on unmount
+  useEffect(() => {
+    return () => {
+      if (localUrlRef.current) {
+        URL.revokeObjectURL(localUrlRef.current)
+        localUrlRef.current = null
+      }
+    }
+  }, [])
+
   // Lazy hidden file input — created once, destroyed on unmount
   const inputRef = useRef<HTMLInputElement | null>(null)
   // uploadRef holds the current upload fn so the input's change handler stays current
@@ -87,6 +100,13 @@ export function useImageUpload(config: UploadConfig): UseImageUploadReturn {
         // Keeps R2 objects small, guarantees Anthropic stays under 5MB, speeds mobile uploads.
         const prepared = await prepareImage(file, { maxDim: 2048, quality: 0.85 })
 
+        // Create an object URL from the resized blob for immediate local preview.
+        // The R2 public URL may not be accessible right away (propagation delay or
+        // misconfigured public access) — the local blob is always available.
+        if (localUrlRef.current) URL.revokeObjectURL(localUrlRef.current)
+        const localUrl = URL.createObjectURL(prepared.blob)
+        localUrlRef.current = localUrl
+
         // Step 2: Get Worker-issued upload token + final photo URL
         const { uploadUrl, photoUrl } = await presign({
           data: { kind, contentType: prepared.mediaType, sizeBytes: prepared.resizedBytes },
@@ -130,7 +150,7 @@ export function useImageUpload(config: UploadConfig): UseImageUploadReturn {
           photoUrl,
           ...(exif ? { exif } : {}),
         }
-        setState({ status: 'done', ...result })
+        setState({ status: 'done', ...result, localUrl })
         onUploadedRef.current?.(result)
       } catch (e) {
         setState({
@@ -159,6 +179,10 @@ export function useImageUpload(config: UploadConfig): UseImageUploadReturn {
   )
 
   const reset = useCallback(() => {
+    if (localUrlRef.current) {
+      URL.revokeObjectURL(localUrlRef.current)
+      localUrlRef.current = null
+    }
     setState({ status: 'idle' })
   }, [])
 

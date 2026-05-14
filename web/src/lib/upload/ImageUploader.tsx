@@ -40,6 +40,9 @@ export interface ErrorSlotProps {
 
 export interface DoneSlotProps {
   photoUrl: string
+  /** Local blob URL created from the resized blob — use as `src` for immediate display.
+   *  Falls back to `photoUrl` when absent. Revoked automatically on reset/unmount. */
+  localUrl?: string
   onReset: () => void
 }
 
@@ -92,7 +95,7 @@ export function ImageUploader({
     case 'error':
       return <ErrorSlot message={upload.state.error} onRetry={upload.reset} />
     case 'done':
-      return <DoneSlot photoUrl={upload.state.photoUrl} onReset={upload.reset} />
+      return <DoneSlot photoUrl={upload.state.photoUrl} localUrl={upload.state.localUrl} onReset={upload.reset} />
   }
 }
 
@@ -224,11 +227,11 @@ function DefaultError({ message, onRetry }: ErrorSlotProps) {
   )
 }
 
-function DefaultDone({ photoUrl, onReset }: DoneSlotProps) {
+function DefaultDone({ photoUrl, localUrl, onReset }: DoneSlotProps) {
   return (
     <div className="relative w-full aspect-square rounded-xl overflow-hidden">
       <img
-        src={photoUrl}
+        src={localUrl ?? photoUrl}
         alt="Uploaded photo"
         className="h-full w-full object-cover"
       />
