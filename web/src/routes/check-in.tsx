@@ -4,6 +4,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
+import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 import {
   ETA_CHIP_LABELS,
   confirmHereNow,
@@ -225,27 +226,29 @@ function CheckInPage() {
   // ── Unauthenticated gate ──────────────────────────────────────────────────────
   if (authed === false) {
     return (
-      <div className="max-w-lg mx-auto px-4 py-24 text-center">
-        <p className="text-5xl mb-5" aria-hidden>🐾</p>
-        <h1 className="text-3xl font-display font-extrabold text-[color:var(--color-bark)] mb-3">
-          Check in at the park
-        </h1>
-        <p className="text-[color:var(--color-mud)] mb-8">
-          Sign in to check in your dogs and see who&rsquo;s at the park right now.
-        </p>
-        <Link
-          to="/signin"
-          search={{ redirect: undefined }}
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[color:var(--color-paw)] text-white font-semibold hover:opacity-90 transition-opacity"
-        >
-          Sign in
-        </Link>
-      </div>
+      <PrimaryRouteLayout>
+        <div className="text-center py-12">
+          <p className="text-5xl mb-5" aria-hidden>🐾</p>
+          <h1 className="text-3xl font-display font-extrabold text-[color:var(--color-bark)] mb-3">
+            Check in at the park
+          </h1>
+          <p className="text-[color:var(--color-mud)] mb-8">
+            Sign in to check in your dogs and see who&rsquo;s at the park right now.
+          </p>
+          <Link
+            to="/signin"
+            search={{ redirect: undefined }}
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[color:var(--color-paw)] text-white font-semibold hover:opacity-90 transition-opacity"
+          >
+            Sign in
+          </Link>
+        </div>
+      </PrimaryRouteLayout>
     )
   }
 
   return (
-    <div className="max-w-lg mx-auto px-4 sm:px-6 py-12">
+    <PrimaryRouteLayout>
       <h1 className="text-3xl font-display font-extrabold text-[color:var(--color-bark)] mb-6">
         Check in
       </h1>
@@ -447,6 +450,6 @@ function CheckInPage() {
           )}
         </>
       )}
-    </div>
+    </PrimaryRouteLayout>
   )
 }
