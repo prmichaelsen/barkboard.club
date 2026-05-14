@@ -5,6 +5,7 @@
 
 import serverEntry from '@tanstack/react-start/server-entry'
 import { createAuth } from '~/lib/auth'
+import { handleDogsRoute } from '~/lib/api/dogs'
 
 export interface Env {
   BARK_DB: D1Database
@@ -24,11 +25,17 @@ export default {
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
     globalThis.__env__ = env
 
-    // Route /api/auth/* to better-auth
     const url = new URL(request.url)
+    const auth = createAuth(env.BARK_DB, env.BETTER_AUTH_SECRET, env.RESEND_API_KEY)
+
+    // Route /api/auth/* to better-auth
     if (url.pathname.startsWith('/api/auth')) {
-      const auth = createAuth(env.BARK_DB, env.BETTER_AUTH_SECRET, env.RESEND_API_KEY)
       return auth.handler(request)
+    }
+
+    // Route /api/dogs/* to dogs handler
+    if (url.pathname.startsWith('/api/dogs')) {
+      return handleDogsRoute(request, env, auth)
     }
 
     return serverEntry.fetch(request)

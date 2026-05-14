@@ -1,0 +1,332 @@
+// /me/dogs — Manage your dogs (FR3)
+// Lists all dogs owned by the current user; provides add + edit + archive UI.
+
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import React, { useState, useEffect } from 'react'
+
+export const Route = createFileRoute('/me/dogs')({
+  component: DogsPage,
+})
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+interface Dog {
+  id: string
+  name: string
+  breed: string | null
+  age_years: number | null
+  bio: string | null
+  favorite_stick: string | null
+  nemesis: string | null
+  photo_url: string | null
+  archived: 0 | 1
+  created_at: number
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+  })
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({})) as { error?: string }
+    throw new Error(body.error ?? `HTTP ${res.status}`)
+  }
+  return res.json() as Promise<T>
+}
+
+// ─── Add/Edit Form ────────────────────────────────────────────────────────────
+
+interface DogFormProps {
+  initial?: Partial<Dog>
+  onSave: (data: DogFormData) => Promise<void>
+  onCancel: () => void
+  saving: boolean
+}
+
+interface DogFormData {
+  name: string
+  breed: string
+  ageYears: string
+  bio: string
+  favoriteStick: string
+  nemesis: string
+}
+
+function DogForm({ initial, onSave, onCancel, saving }: DogFormProps) {
+  const [form, setForm] = useState<DogFormData>({
+    name: initial?.name ?? '',
+    breed: initial?.breed ?? '',
+    ageYears: initial?.age_years?.toString() ?? '',
+    bio: initial?.bio ?? '',
+    favoriteStick: initial?.favorite_stick ?? '',
+    nemesis: initial?.nemesis ?? '',
+  })
+  const [error, setError] = useState<string | null>(null)
+
+  function set(field: keyof DogFormData) {
+    return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setForm(prev => ({ ...prev, [field]: e.target.value }))
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setError(null)
+    try {
+      await onSave(form)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong')
+    }
+  }
+
+  const inputClass =
+    'w-full px-3 py-2 rounded-lg border border-[color:var(--color-bone)] text-sm focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)] bg-white'
+  const labelClass = 'block text-xs font-medium text-[color:var(--color-mud)] mb-1'
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div>
+        <label htmlFor="dog-name" className={labelClass}>Dog's name *</label>
+        <input id="dog-name" className={inputClass} required maxLength={80}
+          placeholder="Rex" value={form.name} onChange={set('name')} />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor="dog-breed" className={labelClass}>Breed</label>
+          <input id="dog-breed" className={inputClass} maxLength={80}
+            placeholder="Lab mix" value={form.breed} onChange={set('breed')} />
+        </div>
+        <div>
+          <label htmlFor="dog-age" className={labelClass}>Age (years)</label>
+          <input id="dog-age" className={inputClass} type="number" min={0} max={40} step={0.5}
+            placeholder="3" value={form.ageYears} onChange={set('ageYears')} />
+        </div>
+      </div>
+      <div>
+        <label htmlFor="dog-bio" className={labelClass}>Bio</label>
+        <textarea id="dog-bio" className={inputClass + ' resize-none'} rows={2} maxLength={500}
+          placeholder="Chief squirrel investigator and tennis-ball enthusiast."
+          value={form.bio} onChange={set('bio')} />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor="dog-stick" className={labelClass}>Favorite stick</label>
+          <input id="dog-stick" className={inputClass} maxLength={80}
+            placeholder="The gnarly oak one" value={form.favoriteStick} onChange={set('favoriteStick')} />
+        </div>
+        <div>
+          <label htmlFor="dog-nemesis" className={labelClass}>Nemesis</label>
+          <input id="dog-nemesis" className={inputClass} maxLength={80}
+            placeholder="Squirrels (all of them)" value={form.nemesis} onChange={set('nemesis')} />
+        </div>
+      </div>
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      <div className="flex gap-3 pt-1">
+        <button type="submit" disabled={saving}
+          className="flex-1 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50">
+          {saving ? 'Saving…' : 'Save dog'}
+        </button>
+        <button type="button" onClick={onCancel}
+          className="px-4 py-2 rounded-full border border-[color:var(--color-bone)] text-sm font-medium text-[color:var(--color-mud)] hover:bg-[color:var(--color-cloud)] transition-colors">
+          Cancel
+        </button>
+      </div>
+    </form>
+  )
+}
+
+// ─── Dog Card ────────────────────────────────────────────────────────────────
+
+interface DogCardProps {
+  dog: Dog
+  onEdit: () => void
+  onArchive: () => void
+}
+
+function DogCard({ dog, onEdit, onArchive }: DogCardProps) {
+  return (
+    <div className="flex items-start gap-4 p-4 bg-white border border-[color:var(--color-bone)] rounded-xl">
+      <div className="w-12 h-12 rounded-full bg-[color:var(--color-cloud)] flex items-center justify-center text-2xl flex-shrink-0">
+        {dog.photo_url
+          ? <img src={dog.photo_url} alt={dog.name} className="w-full h-full object-cover rounded-full" />
+          : '🐶'}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="font-semibold text-[color:var(--color-bark)] truncate">{dog.name}</p>
+        {dog.breed && <p className="text-xs text-[color:var(--color-mud)]">{dog.breed}{dog.age_years != null ? `, ${dog.age_years}y` : ''}</p>}
+        {dog.bio && <p className="text-xs text-[color:var(--color-mud)] mt-1 line-clamp-2">{dog.bio}</p>}
+        <div className="flex gap-3 mt-2">
+          <button onClick={onEdit}
+            className="text-xs text-[color:var(--color-paw)] font-medium hover:underline">
+            Edit
+          </button>
+          <button onClick={onArchive}
+            className="text-xs text-[color:var(--color-mud)] hover:text-red-600 transition-colors">
+            Archive
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Page ────────────────────────────────────────────────────────────────────
+
+function DogsPage() {
+  const navigate = useNavigate()
+  const [dogs, setDogs] = useState<Dog[]>([])
+  const [loading, setLoading] = useState(true)
+  const [pageError, setPageError] = useState<string | null>(null)
+  const [showAdd, setShowAdd] = useState(false)
+  const [editDog, setEditDog] = useState<Dog | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  async function fetchDogs() {
+    try {
+      const data = await apiFetch<Dog[]>('/api/dogs')
+      setDogs(data)
+    } catch (err) {
+      if (err instanceof Error && err.message === 'Unauthorized') {
+        navigate({ to: '/signin' })
+        return
+      }
+      setPageError(err instanceof Error ? err.message : 'Failed to load dogs')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => { fetchDogs() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function handleAdd(form: DogFormData) {
+    setSaving(true)
+    try {
+      await apiFetch('/api/dogs', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: form.name,
+          breed: form.breed || undefined,
+          ageYears: form.ageYears ? Number(form.ageYears) : undefined,
+          bio: form.bio || undefined,
+          favoriteStick: form.favoriteStick || undefined,
+          nemesis: form.nemesis || undefined,
+        }),
+      })
+      setShowAdd(false)
+      await fetchDogs()
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleEdit(form: DogFormData) {
+    if (!editDog) return
+    setSaving(true)
+    try {
+      await apiFetch(`/api/dogs/${editDog.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          name: form.name,
+          breed: form.breed || undefined,
+          ageYears: form.ageYears ? Number(form.ageYears) : undefined,
+          bio: form.bio || undefined,
+          favoriteStick: form.favoriteStick || undefined,
+          nemesis: form.nemesis || undefined,
+        }),
+      })
+      setEditDog(null)
+      await fetchDogs()
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleArchive(dog: Dog) {
+    if (!confirm(`Archive ${dog.name}? They'll no longer appear in the park or on your profile.`)) return
+    await apiFetch(`/api/dogs/${dog.id}/archive`, { method: 'POST' })
+    setDogs(prev => prev.filter(d => d.id !== dog.id))
+  }
+
+  if (loading) {
+    return (
+      <div className="max-w-lg mx-auto px-4 py-16 text-center text-[color:var(--color-mud)]">
+        Loading…
+      </div>
+    )
+  }
+
+  if (pageError) {
+    return (
+      <div className="max-w-lg mx-auto px-4 py-16 text-center">
+        <p className="text-red-600 text-sm">{pageError}</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="max-w-lg mx-auto px-4 sm:px-6 py-12">
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-display font-extrabold text-[color:var(--color-bark)]">
+          My dogs
+        </h1>
+        {!showAdd && !editDog && (
+          <button
+            onClick={() => setShowAdd(true)}
+            className="px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-sm font-semibold hover:opacity-90 transition-opacity"
+          >
+            + Add dog
+          </button>
+        )}
+      </div>
+
+      {/* Add form */}
+      {showAdd && (
+        <div className="mb-6 p-4 bg-[color:var(--color-cloud)] rounded-xl border border-[color:var(--color-bone)]">
+          <p className="text-sm font-semibold text-[color:var(--color-bark)] mb-4">
+            🐾 Add a dog
+          </p>
+          <DogForm onSave={handleAdd} onCancel={() => setShowAdd(false)} saving={saving} />
+        </div>
+      )}
+
+      {/* Dog list */}
+      {dogs.length === 0 && !showAdd ? (
+        <div className="text-center py-16 border-2 border-dashed border-[color:var(--color-bone)] rounded-xl">
+          <p className="text-4xl mb-3" aria-hidden>🐶</p>
+          <p className="font-semibold text-[color:var(--color-bark)] mb-1">No dogs yet</p>
+          <p className="text-sm text-[color:var(--color-mud)] mb-4">
+            Add your first dog to get started.
+          </p>
+          <button
+            onClick={() => setShowAdd(true)}
+            className="px-6 py-2.5 rounded-full bg-[color:var(--color-paw)] text-white text-sm font-semibold hover:opacity-90 transition-opacity"
+          >
+            Add your first dog
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {dogs.map(dog =>
+            editDog?.id === dog.id ? (
+              <div key={dog.id} className="p-4 bg-[color:var(--color-cloud)] rounded-xl border border-[color:var(--color-bone)]">
+                <p className="text-sm font-semibold text-[color:var(--color-bark)] mb-4">
+                  Editing {dog.name}
+                </p>
+                <DogForm initial={dog} onSave={handleEdit} onCancel={() => setEditDog(null)} saving={saving} />
+              </div>
+            ) : (
+              <DogCard
+                key={dog.id}
+                dog={dog}
+                onEdit={() => setEditDog(dog)}
+                onArchive={() => handleArchive(dog)}
+              />
+            )
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

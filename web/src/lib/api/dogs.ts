@@ -1,0 +1,153 @@
+// Dog API route handler — FR3 (multi-dog households)
+// Handles: GET /api/dogs, POST /api/dogs, PATCH /api/dogs/:id, POST /api/dogs/:id/archive
+
+import { z } from 'zod'
+import type { Auth } from '~/lib/auth'
+
+export interface Env {
+  BARK_DB: D1Database
+}
+
+// ─── Zod schemas ────────────────────────────────────────────────────────────
+
+const CreateDogSchema = z.object({
+  name: z.string().min(1).max(80),
+  breed: z.string().max(80).optional(),
+  ageYears: z.number().min(0).max(40).optional(),
+  bio: z.string().max(500).optional(),
+  favoriteStick: z.string().max(80).optional(),
+  nemesis: z.string().max(80).optional(),
+})
+
+// ─── Helper ─────────────────────────────────────────────────────────────────
+
+function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+// ─── Handler ────────────────────────────────────────────────────────────────
+
+export async function handleDogsRoute(
+  request: Request,
+  env: Env,
+  auth: Auth,
+): Promise<Response> {
+  const url = new URL(request.url)
+  const path = url.pathname
+
+  // Authenticate
+  const session = await auth.api.getSession({ headers: request.headers })
+  if (!session?.user) {
+    return json({ error: 'Unauthorized' }, 401)
+  }
+
+  const userId = session.user.id
+  const db = env.BARK_DB
+
+  // POST /api/dogs/:dogId/archive
+  const archiveMatch = path.match(/^\/api\/dogs\/([^/]+)\/archive$/)
+  if (archiveMatch && request.method === 'POST') {
+    const dogId = archiveMatch[1]
+    const dog = await db
+      .prepare('SELECT id FROM dogs WHERE id = ? AND owner_user_id = ?')
+      .bind(dogId, userId)
+      .first()
+    if (!dog) return json({ error: 'Not found' }, 404)
+    await db
+      .prepare('UPDATE dogs SET archived = 1, updated_at = ? WHERE id = ?')
+      .bind(Date.now(), dogId)
+      .run()
+    return json({ ok: true })
+  }
+
+  // PATCH /api/dogs/:dogId
+  const dogIdMatch = path.match(/^\/api\/dogs\/([^/]+)$/)
+  if (dogIdMatch && request.method === 'PATCH') {
+    const dogId = dogIdMatch[1]
+    let body: unknown
+    try { body = await request.json() } catch { return json({ error: 'Invalid JSON' }, 400) }
+    const parsed = CreateDogSchema.partial().safeParse(body)
+    if (!parsed.success) return json({ error: parsed.error.flatten() }, 400)
+
+    const existing = await db
+      .prepare('SELECT id FROM dogs WHERE id = ? AND owner_user_id = ?')
+      .bind(dogId, userId)
+      .first()
+    if (!existing) return json({ error: 'Not found' }, 404)
+
+    const d = parsed.data
+    const now = Date.now()
+    // Only update provided fields; COALESCE keeps existing values for nulls
+    await db.prepare(`
+      UPDATE dogs SET
+        name          = COALESCE(?, name),
+        breed         = COALESCE(?, breed),
+        age_years     = COALESCE(?, age_years),
+        bio           = COALESCE(?, bio),
+        favorite_stick = COALESCE(?, favorite_stick),
+        nemesis       = COALESCE(?, nemesis),
+        updated_at    = ?
+      WHERE id = ?
+    `).bind(
+      d.name ?? null,
+      d.breed ?? null,
+      d.ageYears ?? null,
+      d.bio ?? null,
+      d.favoriteStick ?? null,
+      d.nemesis ?? null,
+      now,
+      dogId,
+    ).run()
+
+    const updated = await db
+      .prepare('SELECT * FROM dogs WHERE id = ?')
+      .bind(dogId)
+      .first()
+    return json(updated)
+  }
+
+  // GET /api/dogs
+  if (request.method === 'GET' && path === '/api/dogs') {
+    const result = await db
+      .prepare('SELECT * FROM dogs WHERE owner_user_id = ? AND archived = 0 ORDER BY created_at ASC')
+      .bind(userId)
+      .all()
+    return json(result.results)
+  }
+
+  // POST /api/dogs
+  if (request.method === 'POST' && path === '/api/dogs') {
+    let body: unknown
+    try { body = await request.json() } catch { return json({ error: 'Invalid JSON' }, 400) }
+    const parsed = CreateDogSchema.safeParse(body)
+    if (!parsed.success) return json({ error: parsed.error.flatten() }, 400)
+
+    const d = parsed.data
+    const id = crypto.randomUUID()
+    const now = Date.now()
+
+    await db.prepare(`
+      INSERT INTO dogs (id, owner_user_id, name, breed, age_years, bio, favorite_stick, nemesis, archived, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+    `).bind(
+      id,
+      userId,
+      d.name,
+      d.breed ?? null,
+      d.ageYears ?? null,
+      d.bio ?? null,
+      d.favoriteStick ?? null,
+      d.nemesis ?? null,
+      now,
+      now,
+    ).run()
+
+    const dog = await db.prepare('SELECT * FROM dogs WHERE id = ?').bind(id).first()
+    return json(dog, 201)
+  }
+
+  return json({ error: 'Method not allowed' }, 405)
+}

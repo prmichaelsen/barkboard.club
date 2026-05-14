@@ -36,6 +36,9 @@ function RootLayout() {
             <span className="text-[color:var(--color-bark)]">barkboard</span>
           </Link>
           <nav aria-label="Primary navigation" className="flex gap-4 text-sm font-medium">
+            <Link to="/me/dogs" className="text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)]">
+              My dogs
+            </Link>
             <Link to="/signin" className="text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)]">
               Sign in
             </Link>
