@@ -3,7 +3,7 @@
 // enabling SSR auth gates and eliminating client-side auth flashes.
 
 import { createServerFn } from '@tanstack/react-start'
-import { getWebRequest } from '@tanstack/react-start/server'
+import { getRequest } from '@tanstack/react-start/server'
 import { createAuth } from '~/lib/auth'
 import type { Env } from '~/worker'
 
@@ -20,7 +20,7 @@ export const getAuthSession = createServerFn({ method: 'GET' }).handler(
     if (!env?.BARK_DB) return null
     try {
       const auth = createAuth(env.BARK_DB, env.BETTER_AUTH_SECRET, env.MANDRILL_API_KEY)
-      const request = getWebRequest()
+      const request = getRequest()
       const session = await auth.api.getSession({ headers: request.headers })
       if (!session?.user) return null
       return {

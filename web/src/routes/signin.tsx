@@ -1,7 +1,15 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 import React, { useState } from 'react'
 
 export const Route = createFileRoute('/signin')({
+  validateSearch: (search: Record<string, unknown>) => ({
+    redirect: typeof search.redirect === 'string' ? search.redirect : undefined,
+  }),
+  beforeLoad: ({ context, search }) => {
+    if (context.initialUser) {
+      throw redirect({ to: search.redirect ?? '/' })
+    }
+  },
   component: SignIn,
 })
 

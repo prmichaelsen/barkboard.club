@@ -1,7 +1,7 @@
 // Server functions for dog data — SSR-safe, used by route loaders.
 
 import { createServerFn } from '@tanstack/react-start'
-import { getWebRequest } from '@tanstack/react-start/server'
+import { getRequest } from '@tanstack/react-start/server'
 import { createAuth } from '~/lib/auth'
 import type { Env } from '~/worker'
 
@@ -23,7 +23,7 @@ export const getDogs = createServerFn({ method: 'GET' }).handler(
     const env = globalThis.__env__ as Env | undefined
     if (!env?.BARK_DB) return []
     const auth = createAuth(env.BARK_DB, env.BETTER_AUTH_SECRET, env.MANDRILL_API_KEY)
-    const request = getWebRequest()
+    const request = getRequest()
     const session = await auth.api.getSession({ headers: request.headers })
     if (!session?.user) return []
     const result = await env.BARK_DB

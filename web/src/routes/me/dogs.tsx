@@ -3,9 +3,9 @@
 // Auth gate: SSR beforeLoad redirects unauthed visitors to /signin — no flash.
 // Data: loader calls getDogs() server fn; mutations refresh via /api/dogs.
 
-import { createFileRoute, redirect, Link } from '@tanstack/react-router'
+import { createFileRoute, redirect, Link, useRouter } from '@tanstack/react-router'
 import { getDogs, type Dog } from '~/lib/dogs/server-fn'
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 
 // ─── Invite/Share panel ────────────────────────────────────────────────────────
 
@@ -89,23 +89,14 @@ function SharePanel({ dog, onClose }: { dog: Dog; onClose: () => void }) {
 }
 
 export const Route = createFileRoute('/me/dogs')({
+  beforeLoad: ({ context, location }) => {
+    if (!context.initialUser) {
+      throw redirect({ to: '/signin', search: { redirect: location.href } })
+    }
+  },
+  loader: () => getDogs(),
   component: DogsPage,
 })
-
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-interface Dog {
-  id: string
-  name: string
-  breed: string | null
-  age_years: number | null
-  bio: string | null
-  favorite_stick: string | null
-  nemesis: string | null
-  photo_url: string | null
-  archived: 0 | 1
-  created_at: number
-}
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -272,31 +263,12 @@ function DogCard({ dog, onEdit, onArchive, onShare, sharing }: DogCardProps) {
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 function DogsPage() {
-  const navigate = useNavigate()
-  const [dogs, setDogs] = useState<Dog[]>([])
-  const [loading, setLoading] = useState(true)
-  const [pageError, setPageError] = useState<string | null>(null)
+  const router = useRouter()
+  const dogs = Route.useLoaderData()
   const [showAdd, setShowAdd] = useState(false)
   const [editDog, setEditDog] = useState<Dog | null>(null)
   const [shareDog, setShareDog] = useState<Dog | null>(null)
   const [saving, setSaving] = useState(false)
-
-  async function fetchDogs() {
-    try {
-      const data = await apiFetch<Dog[]>('/api/dogs')
-      setDogs(data)
-    } catch (err) {
-      if (err instanceof Error && err.message === 'Unauthorized') {
-        navigate({ to: '/signin' })
-        return
-      }
-      setPageError(err instanceof Error ? err.message : 'Failed to load dogs')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => { fetchDogs() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleAdd(form: DogFormData) {
     setSaving(true)
@@ -313,7 +285,7 @@ function DogsPage() {
         }),
       })
       setShowAdd(false)
-      await fetchDogs()
+      await router.invalidate()
     } finally {
       setSaving(false)
     }
@@ -335,7 +307,7 @@ function DogsPage() {
         }),
       })
       setEditDog(null)
-      await fetchDogs()
+      await router.invalidate()
     } finally {
       setSaving(false)
     }
@@ -344,23 +316,7 @@ function DogsPage() {
   async function handleArchive(dog: Dog) {
     if (!confirm(`Archive ${dog.name}? They'll no longer appear in the park or on your profile.`)) return
     await apiFetch(`/api/dogs/${dog.id}/archive`, { method: 'POST' })
-    setDogs(prev => prev.filter(d => d.id !== dog.id))
-  }
-
-  if (loading) {
-    return (
-      <div className="max-w-lg mx-auto px-4 py-16 text-center text-[color:var(--color-mud)]">
-        Loading…
-      </div>
-    )
-  }
-
-  if (pageError) {
-    return (
-      <div className="max-w-lg mx-auto px-4 py-16 text-center">
-        <p className="text-red-600 text-sm">{pageError}</p>
-      </div>
-    )
+    await router.invalidate()
   }
 
   return (
