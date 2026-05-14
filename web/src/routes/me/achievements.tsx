@@ -1,15 +1,20 @@
 // /me/achievements — Aggregated achievements across all the user's dogs
 // Auth required. Fetches dogs then achievements per dog in parallel.
 
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { Flame, MapPin, Moon, Sunrise, Zap, Users, Trophy } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
-import { LoadingState } from '~/components/ui'
+import { LoadingState, EmptyState } from '~/components/ui'
 
 export const Route = createFileRoute('/me/achievements')({
   head: () => ({ meta: [{ title: 'Achievements — barkboard.club' }] }),
+  beforeLoad: ({ context, location }) => {
+    if (!context.initialUser) {
+      throw redirect({ to: '/signin', search: { redirect: location.href } })
+    }
+  },
   component: AchievementsPage,
 })
 
@@ -103,39 +108,43 @@ function AchievementsPage() {
       {loading ? (
         <LoadingState />
       ) : authed === false ? (
-        <div className="text-center py-16 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
-          <p className="text-4xl mb-4" aria-hidden>🐾</p>
-          <p className="text-sm text-[color:var(--color-mud)] max-w-xs mx-auto mb-4">
-            Sign in to see your achievements.
-          </p>
-          <Link
-            to="/signin"
-            search={{ redirect: undefined }}
-            className="inline-flex px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
-          >
-            Sign in
-          </Link>
-        </div>
+        <EmptyState
+          bordered
+          icon={<span aria-hidden>🐾</span>}
+          title="Sign in to see achievements"
+          body="Log in to track your dogs' milestones."
+          action={
+            <Link
+              to="/signin"
+              search={{ redirect: undefined }}
+              className="inline-flex px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
+            >
+              Sign in
+            </Link>
+          }
+        />
       ) : !dogs || dogs.length === 0 ? (
-        <div className="text-center py-16 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
-          <p className="text-4xl mb-4" aria-hidden>🐾</p>
-          <p className="text-sm text-[color:var(--color-mud)] max-w-xs mx-auto mb-4">
-            Add a dog first to start earning achievements.
-          </p>
-          <Link
-            to="/me/dogs"
-            className="inline-flex px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
-          >
-            Add a dog
-          </Link>
-        </div>
+        <EmptyState
+          bordered
+          icon={<span aria-hidden>🐾</span>}
+          title="No dogs yet"
+          body="Add a dog first to start earning achievements."
+          action={
+            <Link
+              to="/me/dogs"
+              className="inline-flex px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
+            >
+              Add a dog
+            </Link>
+          }
+        />
       ) : totalAchievements === 0 ? (
-        <div className="text-center py-16 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
-          <p className="text-4xl mb-4" aria-hidden>🐾</p>
-          <p className="text-sm text-[color:var(--color-mud)] max-w-xs mx-auto">
-            No achievements yet — keep checking in!
-          </p>
-        </div>
+        <EmptyState
+          bordered
+          icon={<span aria-hidden>🐾</span>}
+          title="No achievements yet"
+          body="Keep checking in to earn your first milestone!"
+        />
       ) : (
         <div className="space-y-8">
           {dogs.map(dog => (

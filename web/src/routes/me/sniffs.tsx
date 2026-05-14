@@ -2,14 +2,20 @@
 // Auth gate: shows sign-in prompt if unauthenticated.
 // For each dog: show name, photo, and a Copy link button that generates the invite URL.
 
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 import { ShareSniff } from '~/components/bark/ShareSniff'
-import { LoadingState } from '~/components/ui'
+import { LoadingState, EmptyState } from '~/components/ui'
 
 export const Route = createFileRoute('/me/sniffs')({
   head: () => ({ meta: [{ title: 'Sniff friends — barkboard.club' }] }),
+  // Auth gate: SSR beforeLoad redirects unauthed visitors to /signin — no flash.
+  beforeLoad: ({ context, location }) => {
+    if (!context.initialUser) {
+      throw redirect({ to: '/signin', search: { redirect: location.href } })
+    }
+  },
   component: SniffsPage,
 })
 
@@ -65,32 +71,35 @@ function SniffsPage() {
       {loading ? (
         <LoadingState />
       ) : authed === false ? (
-        <div className="text-center py-16 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
-          <p className="text-4xl mb-4" aria-hidden>🐾</p>
-          <p className="text-sm text-[color:var(--color-mud)] max-w-xs mx-auto mb-4">
-            Sign in to share your dogs.
-          </p>
-          <Link
-            to="/signin"
-            search={{ redirect: undefined }}
-            className="inline-flex px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
-          >
-            Sign in
-          </Link>
-        </div>
+        <EmptyState
+          bordered
+          icon={<span aria-hidden>🐾</span>}
+          title="Sign in to share your dogs"
+          action={
+            <Link
+              to="/signin"
+              search={{ redirect: undefined }}
+              className="inline-flex px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
+            >
+              Sign in
+            </Link>
+          }
+        />
       ) : !dogs || dogs.length === 0 ? (
-        <div className="text-center py-16 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
-          <p className="text-4xl mb-4" aria-hidden>🐾</p>
-          <p className="text-sm text-[color:var(--color-mud)] max-w-xs mx-auto mb-4">
-            Add a dog first, then share their invite link to make sniff connections.
-          </p>
-          <Link
-            to="/me/dogs"
-            className="inline-flex px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
-          >
-            Add a dog
-          </Link>
-        </div>
+        <EmptyState
+          bordered
+          icon={<span aria-hidden>🐾</span>}
+          title="No dogs yet"
+          body="Add a dog first, then share their invite link to make sniff connections."
+          action={
+            <Link
+              to="/me/dogs"
+              className="inline-flex px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
+            >
+              Add a dog
+            </Link>
+          }
+        />
       ) : (
         <div className="space-y-3">
           {dogs.map(dog => (

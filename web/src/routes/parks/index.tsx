@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react'
 import React from 'react'
 import { Waves, Ban, TriangleAlert, Dog, ThumbsUp, MapPin, Shield, Star } from 'lucide-react'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
-import { LoadingState } from '~/components/ui'
+import { LoadingState, EmptyState } from '~/components/ui'
 
 export const Route = createFileRoute('/parks/')({
   head: () => ({ meta: [{ title: 'Parks — barkboard.club' }] }),
@@ -643,14 +643,16 @@ function ParksPage() {
       {loading ? (
         <LoadingState />
       ) : parks.length === 0 ? (
-        <div className="text-center py-16">
-          <p className="text-sm text-[color:var(--color-mud)]">No parks listed yet — check back soon.</p>
-        </div>
+        <EmptyState
+          title="No parks listed yet"
+          body="Check back soon — we're still adding parks in your area."
+        />
       ) : filterFavorites && displayedParks.length === 0 ? (
-        <div className="text-center py-16">
-          <Star size={32} className="mx-auto text-[color:var(--color-mud)] mb-3" aria-hidden />
-          <p className="text-sm text-[color:var(--color-mud)]">Favorite a park to see it here.</p>
-        </div>
+        <EmptyState
+          icon={<Star size={32} aria-hidden />}
+          title="No favorites yet"
+          body="Tap the star on any park to save it here."
+        />
       ) : (
         <ul className="space-y-3">
           {displayedParks.map(park => (

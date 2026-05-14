@@ -1,7 +1,7 @@
 // /check-in — dedicated check-in page (FR8)
 // Auth required to check in; public view shows active dogs at selected park.
 
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
@@ -20,6 +20,11 @@ const CheckInSearchSchema = z.object({
 export const Route = createFileRoute('/check-in')({
   head: () => ({ meta: [{ title: 'Check in — barkboard.club' }] }),
   validateSearch: CheckInSearchSchema,
+  beforeLoad: ({ context, location }) => {
+    if (!context.initialUser) {
+      throw redirect({ to: '/signin', search: { redirect: location.href } })
+    }
+  },
   component: CheckInPage,
 })
 
