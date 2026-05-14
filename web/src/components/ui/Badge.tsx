@@ -1,52 +1,47 @@
-// Badge — achievement/status badge with icon, label, optional date + caption.
-// Domain-agnostic: accepts any ReactNode icon. Used by FR19 achievement cards.
-// Size: compact layout — 48px icon area, label + metadata to the right.
+// Badge — pill label with optional icon and variant colors.
+// Domain-agnostic: no app types. Use for park feature tags, achievement tiers, report labels.
 
 import { type ReactNode } from 'react'
 import { clsx } from 'clsx'
 
+export type BadgeVariant = 'default' | 'success' | 'warning' | 'danger' | 'info' | 'muted'
+export type BadgeSize = 'sm' | 'md'
+
 interface BadgeProps {
-  /** Any ReactNode icon (e.g. <Flame size={28} />) */
-  icon: ReactNode
-  /** Primary label, e.g. "7-Day Streak" */
   label: string
-  /** Optional date string, e.g. "May 14" */
-  date?: string
-  /** Optional secondary caption, e.g. "with Bella at Papago" */
-  caption?: string
+  /** Optional lucide-react icon or custom SVG. Rendered at inline size. */
+  icon?: ReactNode
+  variant?: BadgeVariant
+  size?: BadgeSize
   className?: string
 }
 
-export function Badge({ icon, label, date, caption, className }: BadgeProps) {
+const variantMap: Record<BadgeVariant, string> = {
+  default: 'bg-[color:var(--color-bone)] text-[color:var(--color-bark)]',
+  success: 'bg-[color:var(--color-clover)] text-[color:var(--color-bark)]',
+  warning: 'bg-[color:var(--color-fur)] text-[color:var(--color-amber)]',
+  danger:  'bg-[color:var(--color-fur)] text-[color:var(--color-amber)] ring-1 ring-[color:var(--color-amber)]',
+  info:    'bg-[color:var(--color-sky)]/10 text-[color:var(--color-sky)]',
+  muted:   'bg-[color:var(--color-cloud)] text-[color:var(--color-mud)] ring-1 ring-[color:var(--color-bone)]',
+}
+
+const sizeMap: Record<BadgeSize, string> = {
+  sm: 'px-2.5 py-0.5 text-xs gap-1',
+  md: 'px-3 py-1 text-sm gap-1.5',
+}
+
+export function Badge({ label, icon, variant = 'default', size = 'sm', className }: BadgeProps) {
   return (
-    <div
+    <span
       className={clsx(
-        'flex items-center gap-3 rounded-xl bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] px-3 py-2.5',
+        'inline-flex items-center rounded-full font-medium',
+        variantMap[variant],
+        sizeMap[size],
         className
       )}
     >
-      {/* Icon area — 48px wide, centered */}
-      <div
-        className="w-12 h-12 flex items-center justify-center shrink-0 text-[color:var(--color-forest)]"
-        aria-hidden
-      >
-        {icon}
-      </div>
-
-      {/* Text content */}
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-[color:var(--color-bark)] truncate">
-          {label}
-        </p>
-        {date && (
-          <p className="text-xs text-[color:var(--color-mud)]">{date}</p>
-        )}
-        {caption && (
-          <p className="text-xs text-[color:var(--color-mud)] opacity-70 truncate">
-            {caption}
-          </p>
-        )}
-      </div>
-    </div>
+      {icon && <span aria-hidden className="shrink-0 flex items-center">{icon}</span>}
+      {label}
+    </span>
   )
 }

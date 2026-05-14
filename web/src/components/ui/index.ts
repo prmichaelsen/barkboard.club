@@ -2,6 +2,7 @@
 // Import from here or from ~/components for tree-shaking.
 
 export { Badge } from './Badge'
+export type { BadgeVariant, BadgeSize } from './Badge'
 export { Avatar } from './Avatar'
 export type { AvatarSize } from './Avatar'
 export { Card } from './Card'
