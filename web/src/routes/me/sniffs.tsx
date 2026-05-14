@@ -32,28 +32,14 @@ interface Dog {
 
 function SniffsPage() {
   const [dogs, setDogs] = useState<Dog[] | null>(null)
-  const [authed, setAuthed] = useState<boolean | null>(null)
   const [loading, setLoading] = useState(true)
 
+  // beforeLoad guarantees auth — fetch data directly, no session re-check needed.
   useEffect(() => {
-    fetch('/api/auth/get-session')
-      .then(r => r.json() as Promise<{ user?: unknown } | null>)
-      .then(session => {
-        if (!session?.user) {
-          setAuthed(false)
-          setLoading(false)
-          return
-        }
-        setAuthed(true)
-        return fetch('/api/dogs')
-          .then(r => r.json() as Promise<Dog[]>)
-          .then(setDogs)
-          .catch(() => setDogs([]))
-      })
-      .catch(() => {
-        setAuthed(false)
-        setLoading(false)
-      })
+    fetch('/api/dogs')
+      .then(r => r.json() as Promise<Dog[]>)
+      .then(setDogs)
+      .catch(() => setDogs([]))
       .finally(() => setLoading(false))
   }, [])
 
@@ -70,21 +56,6 @@ function SniffsPage() {
 
       {loading ? (
         <LoadingState />
-      ) : authed === false ? (
-        <EmptyState
-          bordered
-          icon={<span aria-hidden>🐾</span>}
-          title="Sign in to share your dogs"
-          action={
-            <Link
-              to="/signin"
-              search={{ redirect: undefined }}
-              className="inline-flex px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
-            >
-              Sign in
-            </Link>
-          }
-        />
       ) : !dogs || dogs.length === 0 ? (
         <EmptyState
           bordered

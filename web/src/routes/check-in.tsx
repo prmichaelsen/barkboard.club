@@ -60,7 +60,6 @@ interface ActiveCheckin {
 
 function CheckInPage() {
   const { parkId: initialParkId } = Route.useSearch()
-  const [authed, setAuthed] = useState<boolean | null>(null)
   const [parks, setParks] = useState<Park[]>([])
   const [myDogs, setMyDogs] = useState<Dog[]>([])
   const [selectedParkId, setSelectedParkId] = useState<string>(initialParkId ?? '')
@@ -77,30 +76,21 @@ function CheckInPage() {
   const [verifyLocation, setVerifyLocation] = useState(false)
   const [geoStatus, setGeoStatus] = useState<'idle' | 'requesting' | 'granted' | 'denied'>('idle')
 
-  // ── Bootstrap: session + parks ──────────────────────────────────────────────
+  // ── Bootstrap: parks + dogs + buddies ────────────────────────────────────────
+  // beforeLoad guarantees auth — load all data directly, no session re-check needed.
   useEffect(() => {
-    fetch('/api/auth/get-session')
-      .then(r => r.json() as Promise<{ user?: unknown } | null>)
-      .then(d => {
-        const isAuthed = !!(d && d.user)
-        setAuthed(isAuthed)
-        if (isAuthed) {
-          fetch('/api/dogs')
-            .then(r => r.json() as Promise<Dog[]>)
-            .then(dogs => {
-              setMyDogs(dogs)
-              // Auto-select when exactly one dog — skip selection step
-              if (dogs.length === 1) setSelectedDogIds([dogs[0].id])
-            })
-            .catch(() => {})
-          fetch('/api/bark-buddies')
-            .then(r => r.json() as Promise<{ as_broadcaster: unknown[]; as_audience: unknown[] }>)
-            .then(d => setHasBuddies(d.as_broadcaster.length > 0 || d.as_audience.length > 0))
-            .catch(() => {})
-        }
+    fetch('/api/dogs')
+      .then(r => r.json() as Promise<Dog[]>)
+      .then(dogs => {
+        setMyDogs(dogs)
+        // Auto-select when exactly one dog — skip selection step
+        if (dogs.length === 1) setSelectedDogIds([dogs[0].id])
       })
-      .catch(() => setAuthed(false))
-
+      .catch(() => {})
+    fetch('/api/bark-buddies')
+      .then(r => r.json() as Promise<{ as_broadcaster: unknown[]; as_audience: unknown[] }>)
+      .then(d => setHasBuddies(d.as_broadcaster.length > 0 || d.as_audience.length > 0))
+      .catch(() => {})
     fetch('/api/parks')
       .then(r => r.json() as Promise<Park[]>)
       .then(setParks)
@@ -230,30 +220,6 @@ function CheckInPage() {
     }
   }
 
-  // ── Unauthenticated gate ──────────────────────────────────────────────────────
-  if (authed === false) {
-    return (
-      <PrimaryRouteLayout>
-        <div className="text-center py-12">
-          <p className="text-5xl mb-5" aria-hidden>🐾</p>
-          <h1 className="text-3xl font-display font-extrabold text-[color:var(--color-bark)] mb-3">
-            Check in at the park
-          </h1>
-          <p className="text-[color:var(--color-mud)] mb-8">
-            Sign in to check in your dogs and see who&rsquo;s at the park right now.
-          </p>
-          <Link
-            to="/signin"
-            search={{ redirect: undefined }}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[color:var(--color-paw)] text-white font-semibold hover:opacity-90 transition-opacity"
-          >
-            Sign in
-          </Link>
-        </div>
-      </PrimaryRouteLayout>
-    )
-  }
-
   return (
     <PrimaryRouteLayout>
       <h1 className="text-3xl font-display font-extrabold text-[color:var(--color-bark)] mb-6">
@@ -322,6 +288,7 @@ function CheckInPage() {
                         <button
                           onClick={() => handleDepart(c.id)}
                           disabled={departing === c.id}
+                          aria-label={departing === c.id ? `Leaving ${c.dogName}…` : `Leave — ${c.dogName}`}
                           className="shrink-0 text-[10px] font-semibold text-[color:var(--color-mud)] border border-[color:var(--color-bone)] rounded-full px-2 py-0.5 hover:bg-[color:var(--color-cloud)] transition-colors disabled:opacity-50"
                         >
                           {departing === c.id ? '…' : 'Leave'}
@@ -339,7 +306,7 @@ function CheckInPage() {
           </div>
 
           {/* No dogs on profile yet */}
-          {authed && myDogs.length === 0 && (
+          {myDogs.length === 0 && (
             <p className="text-xs text-[color:var(--color-mud)] italic">
               <Link to="/me/dogs" className="underline text-[color:var(--color-paw)]">
                 Add a dog
@@ -349,14 +316,14 @@ function CheckInPage() {
           )}
 
           {/* All dogs already checked in */}
-          {authed && myDogs.length > 0 && myActiveCheckins.length > 0 && availableDogsToCheckIn.length === 0 && (
+          {myDogs.length > 0 && myActiveCheckins.length > 0 && availableDogsToCheckIn.length === 0 && (
             <p className="text-xs text-[color:var(--color-mud)] italic border-t border-[color:var(--color-bone)] pt-3">
               All your dogs are already checked in. Hit &ldquo;Leave&rdquo; above when you head out.
             </p>
           )}
 
           {/* Check-in panel */}
-          {authed && availableDogsToCheckIn.length > 0 && (
+          {availableDogsToCheckIn.length > 0 && (
             <div className="space-y-3 border-t border-[color:var(--color-bone)] pt-4">
               <p className="text-[10px] font-semibold text-[color:var(--color-mud)] uppercase tracking-wide">
                 Coming with
@@ -375,6 +342,7 @@ function CheckInPage() {
                       key={dog.id}
                       type="button"
                       onClick={() => toggleDog(dog.id)}
+                      aria-pressed={selectedDogIds.includes(dog.id)}
                       className={`text-xs rounded-full px-3 py-1 border transition-colors ${
                         selectedDogIds.includes(dog.id)
                           ? 'bg-[color:var(--color-paw)] text-white border-[color:var(--color-paw)]'

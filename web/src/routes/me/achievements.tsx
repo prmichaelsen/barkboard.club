@@ -62,38 +62,24 @@ const ACHIEVEMENT_META: Record<string, {
 
 function AchievementsPage() {
   const [dogs, setDogs] = useState<DogWithAwards[] | null>(null)
-  const [authed, setAuthed] = useState<boolean | null>(null)
   const [loading, setLoading] = useState(true)
 
+  // beforeLoad guarantees auth — fetch data directly, no session re-check needed.
   useEffect(() => {
-    fetch('/api/auth/get-session')
-      .then(r => r.json() as Promise<{ user?: unknown } | null>)
-      .then(session => {
-        if (!session?.user) {
-          setAuthed(false)
-          setLoading(false)
-          return
-        }
-        setAuthed(true)
-        return fetch('/api/dogs')
-          .then(r => r.json() as Promise<Dog[]>)
-          .then(async myDogs => {
-            const withAwards = await Promise.all(
-              myDogs.map(async d => {
-                const awards = await fetch(`/api/dogs/${d.id}/achievements?limit=100`)
-                  .then(r => r.json() as Promise<DogAward[]>)
-                  .catch(() => [] as DogAward[])
-                return { ...d, awards }
-              })
-            )
-            setDogs(withAwards)
+    fetch('/api/dogs')
+      .then(r => r.json() as Promise<Dog[]>)
+      .then(async myDogs => {
+        const withAwards = await Promise.all(
+          myDogs.map(async d => {
+            const awards = await fetch(`/api/dogs/${d.id}/achievements?limit=100`)
+              .then(r => r.json() as Promise<DogAward[]>)
+              .catch(() => [] as DogAward[])
+            return { ...d, awards }
           })
-          .catch(() => setDogs([]))
+        )
+        setDogs(withAwards)
       })
-      .catch(() => {
-        setAuthed(false)
-        setLoading(false)
-      })
+      .catch(() => setDogs([]))
       .finally(() => setLoading(false))
   }, [])
 
@@ -107,22 +93,6 @@ function AchievementsPage() {
 
       {loading ? (
         <LoadingState />
-      ) : authed === false ? (
-        <EmptyState
-          bordered
-          icon={<span aria-hidden>🐾</span>}
-          title="Sign in to see achievements"
-          body="Log in to track your dogs' milestones."
-          action={
-            <Link
-              to="/signin"
-              search={{ redirect: undefined }}
-              className="inline-flex px-4 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
-            >
-              Sign in
-            </Link>
-          }
-        />
       ) : !dogs || dogs.length === 0 ? (
         <EmptyState
           bordered
