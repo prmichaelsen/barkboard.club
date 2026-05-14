@@ -15,6 +15,7 @@ import { KIND_CONFIG } from './types'
 import { presign } from './api/presign'
 import { extractExif } from './api/extract-exif'
 import { moderate } from './api/moderate'
+import { prepareImage } from './prepareImage'
 
 export interface UseImageUploadReturn {
   state: UploadState
@@ -85,21 +86,22 @@ export function useImageUpload(config: UploadConfig): UseImageUploadReturn {
       setState({ status: 'uploading', progress: 0 })
 
       try {
-        // Step 1: Get Worker-issued upload token + final photo URL
+        // Step 1: Resize image client-side + extract GPS EXIF before canvas strips it.
+        // Keeps R2 objects small, guarantees Anthropic stays under 5MB, speeds mobile uploads.
+        const prepared = await prepareImage(file, { maxDim: 2048, quality: 0.85 })
+
+        // Step 2: Get Worker-issued upload token + final photo URL
         const { uploadUrl, photoUrl } = await presign({
-          data: { kind, contentType: file.type, sizeBytes: file.size },
+          data: { kind, contentType: prepared.mediaType, sizeBytes: prepared.resizedBytes },
         })
 
-        // Step 2: PUT file to the Worker proxy (with XHR for progress events)
-        await uploadWithProgress(file, uploadUrl, (progress) => {
+        // Step 3: PUT resized blob to the Worker proxy (with XHR for progress events)
+        await uploadWithProgress(prepared.blob, uploadUrl, (progress) => {
           setState({ status: 'uploading', progress })
         })
 
-        // Step 3: EXIF + moderation pipeline (after R2 upload so server can fetch the URL)
+        // Step 4: Moderation (after R2 upload so server can fetch the URL)
         setState({ status: 'moderating' })
-
-        // EXIF extraction is best-effort — fail gracefully, never block
-        const exifResult = await extractExif({ data: { photoUrl } })
 
         // Moderation is fail-closed — reject if Haiku says unsafe.
         // Catch API errors separately to surface a user-friendly message instead
@@ -119,10 +121,13 @@ export function useImageUpload(config: UploadConfig): UseImageUploadReturn {
           return
         }
 
-        const exif =
-          exifResult?.lat != null && exifResult?.lng != null
-            ? { lat: exifResult.lat, lng: exifResult.lng }
-            : undefined
+        // GPS: prefer client-side extraction (done before canvas strips EXIF);
+        // fall back to server-side extractExif for edge cases (direct API callers, etc.)
+        const exif: { lat: number; lng: number } | undefined =
+          prepared.exifGps ??
+          (await extractExif({ data: { photoUrl } })
+            .then((r) => (r?.lat != null && r?.lng != null ? { lat: r.lat, lng: r.lng } : undefined))
+            .catch(() => undefined))
 
         const result: { photoUrl: string; exif?: { lat: number; lng: number } } = {
           photoUrl,
@@ -167,10 +172,10 @@ export function useImageUpload(config: UploadConfig): UseImageUploadReturn {
 
 /**
  * PUTs `file` to `uploadUrl` with real progress events.
- * Resolves when the server returns 2xx; rejects on network error or 4xx/5xx.
+ * Accepts Blob (canvas output) or File; resolves on 2xx, rejects on error or 4xx/5xx.
  */
 function uploadWithProgress(
-  file: File,
+  file: Blob,
   uploadUrl: string,
   onProgress: (fraction: number) => void,
 ): Promise<void> {
