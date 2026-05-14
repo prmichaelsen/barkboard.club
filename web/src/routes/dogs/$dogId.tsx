@@ -710,14 +710,21 @@ function DogProfilePage() {
   const memberSince = new Date(dog.created_at).getFullYear()
 
   return (
-    <div className="max-w-lg mx-auto px-4 sm:px-6 py-12">
-      {/* Back link */}
-      <Link
-        to="/"
-        className="inline-flex items-center gap-1.5 text-sm text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)] mb-6 transition-colors"
-      >
-        <ArrowLeft size={14} /> barkboard
-      </Link>
+    <>
+      {/* Sticky back-nav — stays visible when scrolling deep profile content.
+           top-16 (64px) clears the root sticky header (~65px incl. padding + border). */}
+      <div className="sticky top-16 z-40 border-b border-[color:var(--color-bone)] bg-[color:var(--color-cloud)]/95 backdrop-blur-sm">
+        <div className="max-w-lg mx-auto px-4 sm:px-6 py-2.5">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-sm text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)] transition-colors"
+          >
+            <ArrowLeft size={14} /> barkboard
+          </Link>
+        </div>
+      </div>
+
+    <div className="max-w-lg mx-auto px-4 sm:px-6 py-8">
 
       {/* Profile card */}
       <div className="bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl overflow-hidden">
@@ -805,5 +812,6 @@ function DogProfilePage() {
 
       <Outlet />
     </div>
+    </>
   )
 }

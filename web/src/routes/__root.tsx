@@ -129,11 +129,6 @@ function RootLayout() {
       >
         <Outlet />
       </main>
-      <footer className="border-t border-[color:var(--color-bone)]">
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 text-sm text-[color:var(--color-mud)] text-center">
-          <p>barkboard.club — a dog park for your dog&rsquo;s social life.</p>
-        </div>
-      </footer>
       <BottomNav user={initialUser} />
     </div>
   )
