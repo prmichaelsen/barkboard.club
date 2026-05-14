@@ -13,6 +13,7 @@ import { handleReportsRoute } from '~/lib/api/reports'
 import { handlePostsRoute } from '~/lib/api/posts'
 import { handlePhotosRoute } from '~/lib/api/photos'
 import { handleBarkBuddiesRoute } from '~/lib/api/bark-buddies'
+import { handleSocialRoute } from '~/lib/api/social'
 
 export interface Env {
   BARK_DB: D1Database
@@ -39,6 +40,19 @@ export default {
     // Route /api/auth/* to better-auth
     if (url.pathname.startsWith('/api/auth')) {
       return auth.handler(request)
+    }
+
+    // Route social sub-routes — must come before dogs + posts catch-alls (FR17):
+    //   GET  /api/dogs/:dogId/barkboard
+    //   GET  /api/posts/:postId         (single post with counts)
+    //   POST /api/posts/:postId/rebark|quote-rebark|yip|woof
+    //   DELETE /api/posts/:postId/woof
+    if (
+      url.pathname.match(/^\/api\/dogs\/[^/]+\/barkboard$/) ||
+      url.pathname.match(/^\/api\/posts\/[^/]+\/(rebark|quote-rebark|yip|woof)$/) ||
+      (url.pathname.match(/^\/api\/posts\/[^/]+$/) && request.method === 'GET')
+    ) {
+      return handleSocialRoute(request, env, auth)
     }
 
     // Route /api/dogs/* and /api/invites/* to dogs handler (FR3, FR4, FR6)
