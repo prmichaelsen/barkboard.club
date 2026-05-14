@@ -287,3 +287,79 @@ describe('POST /api/posts/:postId/yip — yip (reply)', () => {
     expect(res.status).toBe(400)
   })
 })
+
+// ─── GET /api/dogs/:dogId/barkboard — locked-rebark card ─────────────────────
+
+describe('GET /api/dogs/:dogId/barkboard — locked-rebark card', () => {
+  // Viewer owns DOG_A = profileDog (isSelf → bypasses first sniff check).
+  // The board has one rebark post whose original was authored by DOG_B.
+  // Viewer has no mutual sniff with DOG_B → original_post.locked = true.
+
+  it('returns locked card when viewer has no mutual sniff with original author', async () => {
+    const ORIGINAL_ID = 'orig-post-1'
+    const rebarkPost = {
+      id: NEW_POST_ID,
+      dog_id: DOG_A,
+      kind: 'rebark',
+      text: '',
+      reposted_post_id: ORIGINAL_ID,
+      created_at: Date.now() - 1000,
+      deleted_at: null,
+    }
+    const originalPost = {
+      id: ORIGINAL_ID,
+      dog_id: DOG_B,
+      kind: 'bark',
+      text: 'Original bark!',
+      reposted_post_id: null,
+      created_at: Date.now() - 5000,
+      deleted_at: null,
+    }
+    const { db } = createMockD1([
+      // Viewer's primary dog (SELECT id FROM dogs WHERE owner_user_id … ORDER BY created_at ASC LIMIT 1)
+      { sql: 'ORDER BY created_at ASC LIMIT 1', first: { id: DOG_A } },
+      // Profile dog check — canView (SELECT … allow_rebarks FROM dogs WHERE id = ? AND archived = 0)
+      { sql: 'allow_rebarks FROM dogs WHERE id = ? AND archived', first: { id: DOG_A, name: 'Viewer', photo_url: null, allow_rebarks: 1 } },
+      // isSelf = true → no sniff query for canView
+      // Posts list for profileDog (multi-line template — match by WHERE clause, not ORDER BY line)
+      { sql: 'WHERE dog_id = ? AND deleted_at IS NULL', all: [rebarkPost] },
+      // decoratePost — woof count
+      { sql: 'COUNT(*) AS n FROM woofs WHERE post_id', first: { n: 0 } },
+      // decoratePost — yip count
+      { sql: "reply_to_post_id = ? AND deleted_at IS NULL AND kind = 'yip'", first: { n: 0 } },
+      // decoratePost — rebark count
+      { sql: 'reposted_post_id = ? AND deleted_at IS NULL AND kind IN', first: { n: 0 } },
+      // decoratePost — is_woofed_by_viewer
+      { sql: 'FROM woofs WHERE post_id = ? AND dog_id = ?', first: null },
+      // decoratePost — allow_rebarks from rebark post's dog (DOG_A)
+      { sql: 'allow_rebarks FROM dogs WHERE id = ?', first: { allow_rebarks: 1 } },
+      // Original post lookup
+      { sql: 'FROM posts WHERE id = ? AND deleted_at IS NULL', first: originalPost },
+      // viewerKnowsOriginal — no mutual sniff → locked
+      { sql: 'FROM sniffs', first: null },
+      // Original dog for locked card avatar
+      { sql: 'id, name, photo_url FROM dogs WHERE id = ?', first: { id: DOG_B, name: 'Other Dog', photo_url: null } },
+    ])
+    const auth = createMockAuth(USER_ID)
+    const req = makeRequest('GET', `/api/dogs/${DOG_A}/barkboard`)
+    const res = await handleSocialRoute(req, makeEnv(db) as never, auth as never)
+    expect(res.status).toBe(200)
+    const body = await res.json() as Array<{ original_post: { locked: boolean; dog: { name: string } } }>
+    expect(body).toHaveLength(1)
+    expect(body[0].original_post).toBeDefined()
+    expect(body[0].original_post.locked).toBe(true)
+    expect(body[0].original_post.dog.name).toBe('Other Dog')
+  })
+
+  it('returns 404 when profile dog does not exist', async () => {
+    const { db } = createMockD1([
+      { sql: 'ORDER BY created_at ASC LIMIT 1', first: { id: DOG_A } },
+      // Profile dog not found
+      { sql: 'allow_rebarks FROM dogs WHERE id = ? AND archived', first: null },
+    ])
+    const auth = createMockAuth(USER_ID)
+    const req = makeRequest('GET', `/api/dogs/nonexistent/barkboard`)
+    const res = await handleSocialRoute(req, makeEnv(db) as never, auth as never)
+    expect(res.status).toBe(404)
+  })
+})
