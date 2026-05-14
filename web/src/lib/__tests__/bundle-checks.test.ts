@@ -52,6 +52,20 @@ describe('bundle checks — static source guards', () => {
     expect(violations, `navigator.nfc found in: ${violations.join(', ')}`).toHaveLength(0)
   })
 
+  it('FR12: no AI / image-moderation calls in API handler files', () => {
+    // FR12 acceptance criterion: AI moderation is deferred to a future P1 pass.
+    // API handlers must not import moderate.ts or call moderateImage/ANTHROPIC_API_KEY.
+    const apiFiles = sourceFiles.filter(f => f.includes('/lib/api/'))
+    const violations: string[] = []
+    for (const file of apiFiles) {
+      const content = readFileSync(file, 'utf-8')
+      if (/from ['"].*moderate['"]/.test(content)) violations.push(`${relative(SRC_DIR, file)}: imports moderate`)
+      if (/moderateImage\s*\(/.test(content)) violations.push(`${relative(SRC_DIR, file)}: calls moderateImage`)
+      if (/ANTHROPIC_API_KEY/.test(content)) violations.push(`${relative(SRC_DIR, file)}: references ANTHROPIC_API_KEY`)
+    }
+    expect(violations, `FR12 violations: ${violations.join(', ')}`).toHaveLength(0)
+  })
+
   it('FR14: no WebSocket or EventSource in source (polling only; no persistent connections)', () => {
     // Matches bare WebSocket/EventSource token. Skips lines that are
     // only inside single-line comments (// ...) or test files.
