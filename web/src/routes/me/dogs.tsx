@@ -1,8 +1,89 @@
-// /me/dogs — Manage your dogs (FR3)
-// Lists all dogs owned by the current user; provides add + edit + archive UI.
+// /me/dogs — Manage your dogs (FR3, FR6)
+// Lists all dogs owned by the current user; provides add + edit + archive + share UI.
 
 import { createFileRoute, useNavigate, Link } from '@tanstack/react-router'
 import React, { useState, useEffect } from 'react'
+
+// ─── Invite/Share panel ────────────────────────────────────────────────────────
+
+function SharePanel({ dog, onClose }: { dog: Dog; onClose: () => void }) {
+  const [token, setToken] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetch(`/api/dogs/${dog.id}/invite`)
+      .then(r => r.json() as Promise<{ token: string }>)
+      .then(d => setToken(d.token))
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [dog.id])
+
+  const inviteUrl = token ? `${window.location.origin}/sniff/${token}` : null
+  const qrSrc = inviteUrl
+    ? `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(inviteUrl)}`
+    : null
+
+  return (
+    <div className="p-4 bg-[color:var(--color-cloud)] rounded-xl border border-[color:var(--color-bone)]">
+      <div className="flex items-center justify-between mb-3">
+        <p className="text-sm font-semibold text-[color:var(--color-bark)]">
+          🔗 Share {dog.name}
+        </p>
+        <button
+          onClick={onClose}
+          className="text-xs text-[color:var(--color-mud)] hover:text-[color:var(--color-bark)] transition-colors"
+        >
+          ✕ Close
+        </button>
+      </div>
+      {loading ? (
+        <p className="text-xs text-[color:var(--color-mud)]">Getting link…</p>
+      ) : inviteUrl ? (
+        <div className="space-y-3">
+          {/* Invite URL */}
+          <div>
+            <p className="text-xs font-medium text-[color:var(--color-mud)] mb-1">Invite link</p>
+            <div className="flex items-center gap-2">
+              <input
+                readOnly
+                value={inviteUrl}
+                className="flex-1 px-2 py-1.5 text-xs bg-white border border-[color:var(--color-bone)] rounded-lg text-[color:var(--color-bark)] select-all"
+                onClick={e => (e.target as HTMLInputElement).select()}
+              />
+              <button
+                onClick={() => navigator.clipboard.writeText(inviteUrl)}
+                className="px-3 py-1.5 text-xs rounded-lg bg-[color:var(--color-paw)] text-white font-medium hover:opacity-90 transition-opacity shrink-0"
+              >
+                Copy
+              </button>
+            </div>
+          </div>
+          {/* QR code */}
+          <div>
+            <p className="text-xs font-medium text-[color:var(--color-mud)] mb-2">QR code</p>
+            <div className="flex items-start gap-3">
+              <img src={qrSrc!} alt="QR code" width={90} height={90} className="rounded-lg border border-[color:var(--color-bone)]" />
+              <div className="flex-1 space-y-1.5">
+                <a
+                  href={qrSrc!}
+                  download={`barkboard-${dog.name.toLowerCase()}-qr.png`}
+                  className="block text-xs text-[color:var(--color-paw)] underline"
+                >
+                  Download PNG
+                </a>
+                <p className="text-xs text-[color:var(--color-mud)] leading-relaxed">
+                  Share this QR at the park so new friends can sniff {dog.name}.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <p className="text-xs text-red-500">Failed to load invite link.</p>
+      )}
+    </div>
+  )
+}
 
 export const Route = createFileRoute('/me/dogs')({
   component: DogsPage,
@@ -143,9 +224,11 @@ interface DogCardProps {
   dog: Dog
   onEdit: () => void
   onArchive: () => void
+  onShare: () => void
+  sharing: boolean
 }
 
-function DogCard({ dog, onEdit, onArchive }: DogCardProps) {
+function DogCard({ dog, onEdit, onArchive, onShare, sharing }: DogCardProps) {
   return (
     <div className="flex items-start gap-4 p-4 bg-white border border-[color:var(--color-bone)] rounded-xl">
       <div className="w-12 h-12 rounded-full bg-[color:var(--color-cloud)] flex items-center justify-center text-2xl flex-shrink-0">
@@ -169,6 +252,10 @@ function DogCard({ dog, onEdit, onArchive }: DogCardProps) {
           >
             View profile
           </Link>
+          <button onClick={onShare}
+            className={`text-xs font-medium transition-colors ${sharing ? 'text-[color:var(--color-paw)]' : 'text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)]'}`}>
+            {sharing ? 'Hide QR' : 'Share'}
+          </button>
           <button onClick={onArchive}
             className="text-xs text-[color:var(--color-mud)] hover:text-red-600 transition-colors">
             Archive
@@ -188,6 +275,7 @@ function DogsPage() {
   const [pageError, setPageError] = useState<string | null>(null)
   const [showAdd, setShowAdd] = useState(false)
   const [editDog, setEditDog] = useState<Dog | null>(null)
+  const [shareDog, setShareDog] = useState<Dog | null>(null)
   const [saving, setSaving] = useState(false)
 
   async function fetchDogs() {
@@ -324,12 +412,18 @@ function DogsPage() {
                 <DogForm initial={dog} onSave={handleEdit} onCancel={() => setEditDog(null)} saving={saving} />
               </div>
             ) : (
-              <DogCard
-                key={dog.id}
-                dog={dog}
-                onEdit={() => setEditDog(dog)}
-                onArchive={() => handleArchive(dog)}
-              />
+              <div key={dog.id} className="space-y-2">
+                <DogCard
+                  dog={dog}
+                  onEdit={() => setEditDog(dog)}
+                  onArchive={() => handleArchive(dog)}
+                  onShare={() => setShareDog(shareDog?.id === dog.id ? null : dog)}
+                  sharing={shareDog?.id === dog.id}
+                />
+                {shareDog?.id === dog.id && (
+                  <SharePanel dog={dog} onClose={() => setShareDog(null)} />
+                )}
+              </div>
             )
           )}
         </div>

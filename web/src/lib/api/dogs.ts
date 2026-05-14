@@ -1,6 +1,8 @@
-// Dog API route handler — FR3 (multi-dog households) + FR4 (dog-first social surface)
+// Dog API route handler — FR3 (multi-dog households) + FR4 (dog-first social surface) + FR6 (invites)
 // Handles:
 //   GET  /api/dogs/:dogId          — public dog profile (no auth, no user data)
+//   GET  /api/dogs/:dogId/invite   — get or create invite token for dog (auth, owner only)
+//   GET  /api/invites/:token       — resolve invite token → public dog profile (public)
 //   GET  /api/dogs                 — list user's dogs (auth required)
 //   POST /api/dogs                 — create dog (auth required)
 //   PATCH /api/dogs/:id            — update dog (auth required)
@@ -62,6 +64,26 @@ export async function handleDogsRoute(
     return json(dog)
   }
 
+  // GET /api/invites/:token — resolve invite token → public dog profile (FR6, public)
+  const inviteTokenMatch = path.match(/^\/api\/invites\/([^/]+)$/)
+  if (inviteTokenMatch && request.method === 'GET') {
+    const token = inviteTokenMatch[1]
+    const invite = await db
+      .prepare('SELECT owner_dog_id FROM invites WHERE token = ?')
+      .bind(token)
+      .first<{ owner_dog_id: string }>()
+    if (!invite) return json({ error: 'Not found' }, 404)
+    const dog = await db
+      .prepare(`
+        SELECT id, name, breed, age_years, bio, favorite_stick, nemesis, photo_url, created_at
+        FROM dogs WHERE id = ? AND archived = 0
+      `)
+      .bind(invite.owner_dog_id)
+      .first()
+    if (!dog) return json({ error: 'Not found' }, 404)
+    return json(dog)
+  }
+
   // ─── Auth-gated routes ──────────────────────────────────────────────────────
 
   // Authenticate
@@ -71,6 +93,34 @@ export async function handleDogsRoute(
   }
 
   const userId = session.user.id
+
+  // GET /api/dogs/:dogId/invite — get or create perpetual invite token (FR6, owner only)
+  const inviteMatch = path.match(/^\/api\/dogs\/([^/]+)\/invite$/)
+  if (inviteMatch && request.method === 'GET') {
+    const dogId = inviteMatch[1]
+    const dog = await db
+      .prepare('SELECT id FROM dogs WHERE id = ? AND owner_user_id = ? AND archived = 0')
+      .bind(dogId, userId)
+      .first()
+    if (!dog) return json({ error: 'Not found' }, 404)
+
+    // Get existing token or create one
+    let invite = await db
+      .prepare('SELECT token FROM invites WHERE owner_dog_id = ? LIMIT 1')
+      .bind(dogId)
+      .first<{ token: string }>()
+
+    if (!invite) {
+      const token = crypto.randomUUID().replace(/-/g, '')
+      await db
+        .prepare('INSERT INTO invites (token, owner_dog_id, created_at) VALUES (?, ?, ?)')
+        .bind(token, dogId, Date.now())
+        .run()
+      invite = { token }
+    }
+
+    return json({ token: invite.token })
+  }
 
   // POST /api/dogs/:dogId/archive
   const archiveMatch = path.match(/^\/api\/dogs\/([^/]+)\/archive$/)

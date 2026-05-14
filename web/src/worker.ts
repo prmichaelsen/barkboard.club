@@ -34,8 +34,8 @@ export default {
       return auth.handler(request)
     }
 
-    // Route /api/dogs/* to dogs handler
-    if (url.pathname.startsWith('/api/dogs')) {
+    // Route /api/dogs/* and /api/invites/* to dogs handler (FR3, FR4, FR6)
+    if (url.pathname.startsWith('/api/dogs') || url.pathname.startsWith('/api/invites')) {
       return handleDogsRoute(request, env, auth)
     }
 
