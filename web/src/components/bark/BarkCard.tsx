@@ -7,6 +7,7 @@ import { DogSilhouette } from '~/components/icons'
 import { SocialControls } from '~/components/bark/SocialControls'
 import { LockedRebarkCard } from '~/components/bark/LockedRebarkCard'
 import { MentionText } from '~/components/bark/MentionText'
+import { relativeTime } from '~/lib/utils/relativeTime'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -40,18 +41,6 @@ export interface SocialPost {
   is_woofed_by_viewer: boolean
   allow_rebarks?: number
   original_post?: OriginalPost | null
-}
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function relativeTime(ts: number): string {
-  const diff = Date.now() - ts
-  const mins = Math.floor(diff / 60_000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins}m ago`
-  const hrs = Math.floor(mins / 60)
-  if (hrs < 24) return `${hrs}h ago`
-  return `${Math.floor(hrs / 24)}d ago`
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────

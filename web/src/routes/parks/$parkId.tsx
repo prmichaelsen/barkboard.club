@@ -7,6 +7,7 @@ import { Waves, Ban, TriangleAlert, Dog, Bone, Trees, MapPin, ArrowLeft, ThumbsU
 import { DogSilhouette } from '~/components/icons'
 import { ImageUploader } from '~/lib/upload/ImageUploader'
 import type { IdleSlotProps } from '~/lib/upload/ImageUploader'
+import { relativeTime } from '~/lib/utils/relativeTime'
 
 const ParkMap = lazy(() => import('~/components/parks/ParkMap'))
 
@@ -158,18 +159,6 @@ function FeatureBadges({ featuresJson }: { featuresJson: string | null | undefin
       })}
     </div>
   )
-}
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function relativeTime(ts: number): string {
-  const diff = Date.now() - ts
-  const mins = Math.floor(diff / 60_000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins}m ago`
-  const hrs = Math.floor(mins / 60)
-  if (hrs < 24) return `${hrs}h ago`
-  return `${Math.floor(hrs / 24)}d ago`
 }
 
 // ─── DogChip ─────────────────────────────────────────────────────────────────

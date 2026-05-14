@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
+import { relativeTime } from '~/lib/utils/relativeTime'
 
 export const Route = createFileRoute('/')({
   component: Home,
@@ -20,18 +21,6 @@ interface BuddyCheckin {
   dog_photo_url: string | null
   park_name: string
   audience_dog_id: string
-}
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function relativeTime(ts: number): string {
-  const diff = Date.now() - ts
-  const mins = Math.floor(diff / 60_000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins}m ago`
-  const hrs = Math.floor(mins / 60)
-  if (hrs < 24) return `${hrs}h ago`
-  return `${Math.floor(hrs / 24)}d ago`
 }
 
 // ─── BuddyCheckinCard ────────────────────────────────────────────────────────
@@ -155,6 +144,7 @@ function Landing() {
       <div className="flex flex-col sm:flex-row gap-3 justify-center">
         <Link
           to="/signin"
+          search={{ redirect: undefined }}
           className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[color:var(--color-paw)] text-white font-semibold text-sm hover:opacity-90 transition-opacity"
         >
           Get your dog on the board
@@ -162,7 +152,7 @@ function Landing() {
       </div>
       <p className="mt-8 text-xs text-[color:var(--color-mud)] opacity-60">
         Already have an account?{' '}
-        <Link to="/signin" className="underline">Sign in</Link>
+        <Link to="/signin" search={{ redirect: undefined }} className="underline">Sign in</Link>
       </p>
     </div>
   )

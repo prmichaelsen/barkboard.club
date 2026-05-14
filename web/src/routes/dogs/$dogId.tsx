@@ -9,22 +9,11 @@ import { DogSilhouette } from '~/components/icons'
 import { BarkCard, type SocialPost } from '~/components/bark/BarkCard'
 import { useImageUpload } from '~/lib/upload/useImageUpload'
 import { ACHIEVEMENT_COPY, ACHIEVEMENTS_SECTION_HEADER, ACHIEVEMENTS_EMPTY_STATE } from '~/lib/achievements/copy'
+import { relativeTime } from '~/lib/utils/relativeTime'
 
 export const Route = createFileRoute('/dogs/$dogId')({
   component: DogProfilePage,
 })
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function relativeTime(ts: number): string {
-  const diff = Date.now() - ts
-  const mins = Math.floor(diff / 60_000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins}m ago`
-  const hrs = Math.floor(mins / 60)
-  if (hrs < 24) return `${hrs}h ago`
-  return `${Math.floor(hrs / 24)}d ago`
-}
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -734,6 +723,7 @@ function DogProfilePage() {
             </p>
             <Link
               to="/signin"
+              search={{ redirect: undefined }}
               className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[color:var(--color-paw)] text-white text-xs font-semibold hover:opacity-90 transition-opacity"
             >
               🐾 Join barkboard

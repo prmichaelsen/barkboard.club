@@ -69,17 +69,14 @@ export function useImageUpload(config: UploadConfig): UseImageUploadReturn {
     async (file: File) => {
       const cfg = KIND_CONFIG[kind]
 
-      // Client-side validation — fast fail before any network call
+      // Client-side MIME check — fast fail before canvas decode + network call.
+      // Size is not checked here: prepareImage resizes before upload so any
+      // phone-sized photo (6–20MB) is fine; presign validates the post-resize blob.
       if (!cfg.allowedMimes.includes(file.type)) {
         setState({
           status: 'error',
           error: `File type not allowed. Upload a JPEG, PNG, or WebP image.`,
         })
-        return
-      }
-      if (file.size > cfg.maxSizeBytes) {
-        const maxMB = cfg.maxSizeBytes / 1024 / 1024
-        setState({ status: 'error', error: `File too large (max ${maxMB}MB).` })
         return
       }
 
