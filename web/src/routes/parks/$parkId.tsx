@@ -458,7 +458,7 @@ function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps)
             aria-label="Reporting dog"
             value={selectedDogId}
             onChange={e => setSelectedDogId(e.target.value)}
-            className="flex-1 min-w-[120px] rounded-xl border border-[color:var(--color-bone)] bg-white px-2 py-1.5 text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+            className="flex-1 min-w-[120px] rounded-xl border border-[color:var(--color-bone)] bg-white px-2 py-1.5 text-base text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
           >
             {myDogs.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
@@ -480,7 +480,7 @@ function InlineReportForm({ parkId, myDogs, onReported }: InlineReportFormProps)
         value={note}
         onChange={e => setNote(e.target.value.slice(0, 200))}
         placeholder="Note (optional)"
-        className="w-full rounded-xl border border-[color:var(--color-bone)] bg-white px-3 py-1.5 text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+        className="w-full rounded-xl border border-[color:var(--color-bone)] bg-white px-3 py-1.5 text-base text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
       />
       {/* Photo evidence (optional) */}
       <div>

@@ -85,7 +85,7 @@ function DogForm({ initial, onSave, onCancel, saving }: DogFormProps) {
   }
 
   const inputClass =
-    'w-full px-3 py-2 rounded-lg border border-[color:var(--color-bone)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)] bg-white'
+    'w-full px-3 py-2 rounded-lg border border-[color:var(--color-bone)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)] bg-white text-base'
   const labelClass = 'block text-xs font-medium text-[color:var(--color-mud)] mb-1'
 
   return (

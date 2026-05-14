@@ -77,7 +77,7 @@ function SignIn() {
             value={email}
             onChange={e => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="w-full px-4 py-2.5 rounded-lg border border-[color:var(--color-bone)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)] bg-white"
+            className="w-full px-4 py-2.5 rounded-lg border border-[color:var(--color-bone)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)] bg-white text-base"
           />
         </div>
         <button

@@ -269,7 +269,7 @@ function CheckInPage() {
             setSelectedDogIds([])
             setSubmitError(null)
           }}
-          className="w-full rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-3 py-2 text-sm text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+          className="w-full rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-3 py-2 text-base text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
         >
           <option value="">Select a park…</option>
           {parks.map(p => (
@@ -387,7 +387,7 @@ function CheckInPage() {
                 value={vibeNote}
                 onChange={e => setVibeNote(e.target.value.slice(0, 140))}
                 placeholder="Vibe note (optional, 140 chars)"
-                className="w-full rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-3 py-1.5 text-xs text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+                className="w-full rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-3 py-1.5 text-base text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
               />
 
               {/* FR18: verify location opt-in */}

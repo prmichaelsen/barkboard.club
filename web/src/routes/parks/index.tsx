@@ -224,7 +224,7 @@ function ReportsPanel({ park, authed, myDogs }: ReportsPanelProps) {
                 aria-label="Reporting dog"
                 value={selectedDogId}
                 onChange={e => setSelectedDogId(e.target.value)}
-                className="flex-1 rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-2 py-1.5 text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+                className="flex-1 rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-2 py-1.5 text-base text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
               >
                 {myDogs.map(d => (
                   <option key={d.id} value={d.id}>{d.name}</option>
@@ -249,7 +249,7 @@ function ReportsPanel({ park, authed, myDogs }: ReportsPanelProps) {
             value={note}
             onChange={e => setNote(e.target.value.slice(0, 200))}
             placeholder="Note (optional, 200 chars)"
-            className="w-full rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-3 py-1.5 text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+            className="w-full rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-3 py-1.5 text-base text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
           />
           {submitError && <p className="text-[10px] text-red-500">{submitError}</p>}
           <button
@@ -442,7 +442,7 @@ function CheckinPanel({ park, authed, myDogs }: CheckinPanelProps) {
             aria-label="When are you arriving"
             value={etaLabel}
             onChange={e => setEtaLabel(e.target.value)}
-            className="w-full rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-3 py-1.5 text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+            className="w-full rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-3 py-1.5 text-base text-[color:var(--color-bark)] focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
           >
             {Object.entries(ETA_LABELS).map(([val, label]) => (
               <option key={val} value={val}>
@@ -457,7 +457,7 @@ function CheckinPanel({ park, authed, myDogs }: CheckinPanelProps) {
             value={vibeNote}
             onChange={e => setVibeNote(e.target.value.slice(0, 140))}
             placeholder="Vibe note (optional, 140 chars)"
-            className="w-full rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-3 py-1.5 text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
+            className="w-full rounded-xl border border-[color:var(--color-bone)] bg-[color:var(--color-cloud)] px-3 py-1.5 text-base text-[color:var(--color-bark)] placeholder:text-[color:var(--color-mud)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)]/30"
           />
           {submitError && <p className="text-[10px] text-red-500">{submitError}</p>}
           <button
