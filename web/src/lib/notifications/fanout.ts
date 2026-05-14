@@ -100,7 +100,7 @@ async function writeNotification(
   db: D1Database,
   userId: string,
   kind: string,
-  payload: Record<string, unknown>,
+  payload: Record<string, unknown> & { text: string },
 ): Promise<void> {
   await db
     .prepare(
@@ -151,7 +151,8 @@ export async function notifyBuddyCheckin(
   )
   if (ownerIds.size === 0) return
 
-  const payload = { park_id: parkId, dog_id: dogId, checkin_id: checkinId }
+  const text = `${dogName} checked in at ${parkName}`
+  const payload = { park_id: parkId, dog_id: dogId, checkin_id: checkinId, text }
 
   for (const ownerId of ownerIds) {
     await writeNotification(db, ownerId, 'bark-buddy-checkin', payload)
@@ -214,7 +215,11 @@ export async function notifyConditionChange(
 
   if (favorites.results.length === 0) return
 
-  const payload = { park_id: parkId, condition_kind: conditionKind, action }
+  const conditionLabel = conditionKind.replace(/_/g, ' ')
+  const text = action === 'added'
+    ? `${conditionLabel} reported at ${parkName}`
+    : `${conditionLabel} cleared at ${parkName}`
+  const payload = { park_id: parkId, condition_kind: conditionKind, action, text }
 
   for (const { user_id } of favorites.results) {
     if (user_id === actorUserId) continue
@@ -269,13 +274,22 @@ export async function notifySniffReceived(
   const db = env.BARK_DB
   const { requesterUserId, targetDogId, fromDogId } = opts
 
-  const targetDog = await db
-    .prepare('SELECT owner_user_id FROM dogs WHERE id = ?')
-    .bind(targetDogId)
-    .first<{ owner_user_id: string }>()
+  const [targetDog, fromDog] = await Promise.all([
+    db
+      .prepare('SELECT owner_user_id, name FROM dogs WHERE id = ?')
+      .bind(targetDogId)
+      .first<{ owner_user_id: string; name: string }>(),
+    db
+      .prepare('SELECT name FROM dogs WHERE id = ?')
+      .bind(fromDogId)
+      .first<{ name: string }>(),
+  ])
   if (!targetDog) return
   if (targetDog.owner_user_id === requesterUserId) return
 
-  const payload = { dog_id: targetDogId, from_dog_id: fromDogId }
+  const text = fromDog
+    ? `${fromDog.name} sniffed ${targetDog.name}`
+    : `Someone sniffed ${targetDog.name}`
+  const payload = { dog_id: targetDogId, from_dog_id: fromDogId, text }
   await writeNotification(db, targetDog.owner_user_id, 'sniff-received', payload)
 }

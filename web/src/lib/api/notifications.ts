@@ -35,7 +35,8 @@ export async function handleNotificationsRoute(
 
   // GET /api/notifications/unread-count — bell badge
   if (request.method === 'GET' && path === '/api/notifications/unread-count') {
-    const thirtyDaysAgo = Math.floor((Date.now() - THIRTY_DAYS_MS) / 1000) // unixepoch
+    // created_at stored as Date.now() (milliseconds) — compare in ms
+    const thirtyDaysAgo = Date.now() - THIRTY_DAYS_MS
     const row = await db
       .prepare(
         `SELECT COUNT(*) as count FROM user_notifications
@@ -51,7 +52,8 @@ export async function handleNotificationsRoute(
     const limitParam = url.searchParams.get('limit')
     const beforeParam = url.searchParams.get('before')
     const limit = Math.min(parseInt(limitParam ?? '50', 10) || 50, 100)
-    const thirtyDaysAgo = Math.floor((Date.now() - THIRTY_DAYS_MS) / 1000)
+    // created_at stored as Date.now() (milliseconds) — compare in ms
+    const thirtyDaysAgo = Date.now() - THIRTY_DAYS_MS
 
     let rows
     if (beforeParam) {
@@ -91,13 +93,18 @@ export async function handleNotificationsRoute(
         }>()
     }
 
-    const notifications = rows.results.map(r => ({
-      id: r.id,
-      kind: r.kind,
-      payload: JSON.parse(r.payload_json) as Record<string, unknown>,
-      createdAt: r.created_at,
-      readAt: r.read_at,
-    }))
+    const notifications = rows.results.map(r => {
+      const payload = JSON.parse(r.payload_json) as Record<string, unknown>
+      return {
+        id: r.id,
+        kind: r.kind,
+        // text stored in payload at fanout write time; fallback to empty string for legacy rows
+        text: typeof payload.text === 'string' ? payload.text : '',
+        payload_json: payload,
+        created_at: r.created_at,
+        read_at: r.read_at,
+      }
+    })
 
     return json(notifications)
   }
