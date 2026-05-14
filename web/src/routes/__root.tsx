@@ -2,11 +2,14 @@
 import React from 'react'
 import {
   HeadContent,
+  isRedirect,
   Link,
   Outlet,
+  redirect,
   Scripts,
   createRootRoute,
 } from '@tanstack/react-router'
+import { getAuthSession } from '~/lib/auth/server-fn'
 import appCss from '~/index.css?url'
 
 function NotFound() {
@@ -20,6 +23,8 @@ function NotFound() {
 }
 
 function RootLayout() {
+  const { initialUser } = Route.useRouteContext()
+
   return (
     <div className="min-h-screen flex flex-col">
       {/* Skip nav */}
@@ -39,12 +44,15 @@ function RootLayout() {
             <Link to="/parks" className="text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)]">
               Parks
             </Link>
-            <Link to="/me/dogs" className="text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)]">
-              My dogs
-            </Link>
-            <Link to="/signin" className="text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)]">
-              Sign in
-            </Link>
+            {initialUser ? (
+              <Link to="/me/dogs" className="text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)]">
+                My dogs
+              </Link>
+            ) : (
+              <Link to="/signin" className="text-[color:var(--color-mud)] hover:text-[color:var(--color-paw)]">
+                Sign in
+              </Link>
+            )}
           </nav>
         </div>
       </header>
@@ -73,6 +81,15 @@ export const Route = createRootRoute({
       { rel: 'icon', href: 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐾</text></svg>' },
     ],
   }),
+  beforeLoad: async () => {
+    try {
+      const user = await getAuthSession()
+      return { initialUser: user }
+    } catch (err) {
+      if (isRedirect(err)) throw err
+      return { initialUser: null }
+    }
+  },
   notFoundComponent: NotFound,
   shellComponent: RootDocument,
   component: RootLayout,
