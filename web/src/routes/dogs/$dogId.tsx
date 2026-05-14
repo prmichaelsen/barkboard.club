@@ -217,7 +217,7 @@ function BarkboardSection({ dog, isOwner }: BarkboardSectionProps) {
       ) : (
         <ul className="space-y-3">
           {posts.map(post => (
-            <li key={post.id} className="bg-[color:var(--color-air)] border border-[color:var(--color-bone)] rounded-2xl p-4">
+            <li key={post.id} className="bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl p-4">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-sm text-[color:var(--color-bark)] leading-relaxed whitespace-pre-wrap flex-1">
                   {post.text}
@@ -315,7 +315,7 @@ function DogProfilePage() {
   return (
     <div className="max-w-lg mx-auto px-4 sm:px-6 py-12">
       {/* Profile card */}
-      <div className="bg-[color:var(--color-air)] border border-[color:var(--color-bone)] rounded-2xl overflow-hidden">
+      <div className="bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl overflow-hidden">
         {/* Avatar header */}
         <div className="bg-[color:var(--color-cloud)] px-6 py-8 flex flex-col items-center gap-4">
           <div className="w-24 h-24 rounded-full bg-[color:var(--color-bone)] border-4 border-white shadow flex items-center justify-center overflow-hidden">

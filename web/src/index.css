@@ -8,24 +8,25 @@
   --color-clover: #95D5B2;
   --color-mist:   #D8F3DC;
   --color-bark:   #1A3528;
-  --color-air:    #F8FFF9;
+  --color-cloud:  #F8FFF9;
   --color-fur:    #FEF3C7;
+  --color-sky:    #0EA5E9;
+  --color-amber:  #78350F;
 
   /* ─── Semantic aliases ──────────────────────────────────────────────────── */
-  --color-bg:            var(--color-air);
+  --color-bg:            var(--color-cloud);
   --color-fg:            var(--color-bark);
   --color-primary:       var(--color-forest);
   --color-primary-hover: var(--color-trail);
   --color-secondary:     var(--color-meadow);
   --color-accent:        var(--color-clover);
   --color-surface:       var(--color-mist);
-  --color-muted:         color-mix(in srgb, var(--color-bark) 55%, var(--color-air));
-  --color-border:        color-mix(in srgb, var(--color-bark) 12%, var(--color-air));
+  --color-muted:         color-mix(in srgb, var(--color-bark) 55%, var(--color-cloud));
+  --color-border:        color-mix(in srgb, var(--color-bark) 12%, var(--color-cloud));
 
   /* ─── Legacy aliases (routes use these var names; map to new palette) ───── */
   --color-paw:   var(--color-forest);
   --color-mud:   var(--color-muted);
-  --color-cloud: var(--color-bg);
   --color-bone:  var(--color-border);
   --color-ink:   var(--color-bark);
 

@@ -224,7 +224,7 @@ interface DogCardProps {
 
 function DogCard({ dog, onEdit, onArchive, onShare, sharing }: DogCardProps) {
   return (
-    <div className="flex items-start gap-4 p-4 bg-[color:var(--color-air)] border border-[color:var(--color-bone)] rounded-xl">
+    <div className="flex items-start gap-4 p-4 bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-xl">
       <div className="w-12 h-12 rounded-full bg-[color:var(--color-cloud)] flex items-center justify-center text-2xl flex-shrink-0">
         {dog.photo_url
           ? <img src={dog.photo_url} alt={dog.name} className="w-full h-full object-cover rounded-full" />
