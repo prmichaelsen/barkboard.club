@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ParksIndexRouteImport } from './routes/parks/index'
 import { Route as MeDogsRouteImport } from './routes/me/dogs'
 import { Route as DogsDogIdRouteImport } from './routes/dogs/$dogId'
 
@@ -22,6 +23,11 @@ const SigninRoute = SigninRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParksIndexRoute = ParksIndexRouteImport.update({
+  id: '/parks/',
+  path: '/parks/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MeDogsRoute = MeDogsRouteImport.update({
@@ -40,12 +46,14 @@ export interface FileRoutesByFullPath {
   '/signin': typeof SigninRoute
   '/dogs/$dogId': typeof DogsDogIdRoute
   '/me/dogs': typeof MeDogsRoute
+  '/parks/': typeof ParksIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/signin': typeof SigninRoute
   '/dogs/$dogId': typeof DogsDogIdRoute
   '/me/dogs': typeof MeDogsRoute
+  '/parks': typeof ParksIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,14 @@ export interface FileRoutesById {
   '/signin': typeof SigninRoute
   '/dogs/$dogId': typeof DogsDogIdRoute
   '/me/dogs': typeof MeDogsRoute
+  '/parks/': typeof ParksIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/signin' | '/dogs/$dogId' | '/me/dogs'
+  fullPaths: '/' | '/signin' | '/dogs/$dogId' | '/me/dogs' | '/parks/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/signin' | '/dogs/$dogId' | '/me/dogs'
-  id: '__root__' | '/' | '/signin' | '/dogs/$dogId' | '/me/dogs'
+  to: '/' | '/signin' | '/dogs/$dogId' | '/me/dogs' | '/parks'
+  id: '__root__' | '/' | '/signin' | '/dogs/$dogId' | '/me/dogs' | '/parks/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +76,7 @@ export interface RootRouteChildren {
   SigninRoute: typeof SigninRoute
   DogsDogIdRoute: typeof DogsDogIdRoute
   MeDogsRoute: typeof MeDogsRoute
+  ParksIndexRoute: typeof ParksIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -83,6 +93,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/parks/': {
+      id: '/parks/'
+      path: '/parks'
+      fullPath: '/parks/'
+      preLoaderRoute: typeof ParksIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/me/dogs': {
@@ -107,6 +124,7 @@ const rootRouteChildren: RootRouteChildren = {
   SigninRoute: SigninRoute,
   DogsDogIdRoute: DogsDogIdRoute,
   MeDogsRoute: MeDogsRoute,
+  ParksIndexRoute: ParksIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

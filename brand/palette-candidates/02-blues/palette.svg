@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="230" viewBox="0 0 980 230" font-family="system-ui, -apple-system, sans-serif">
+  <!-- Title -->
+  <text x="12" y="22" font-size="13" fill="#0D1B2A" font-weight="600" letter-spacing="0.05em">BARKBOARD.CLUB — BLUES</text>
+  <text x="12" y="38" font-size="11" fill="#2196F3">Calm · Trustworthy · Community · Platform</text>
+
+  <!-- Swatch 1: Harbor / Primary -->
+  <rect x="0" y="50" width="140" height="110" fill="#1565C0" rx="4"/>
+  <rect x="0" y="150" width="140" height="80" fill="#F5F9FF" rx="0"/>
+  <text x="70" y="168" font-size="11" fill="#0D1B2A" font-weight="700" text-anchor="middle">Harbor</text>
+  <text x="70" y="183" font-size="11" fill="#1565C0" text-anchor="middle">#1565C0</text>
+  <text x="70" y="198" font-size="10" fill="#888" text-anchor="middle">Primary</text>
+
+  <!-- Swatch 2: Wave / Utility -->
+  <rect x="140" y="50" width="140" height="110" fill="#1976D2" rx="0"/>
+  <rect x="140" y="150" width="140" height="80" fill="#F5F9FF" rx="0"/>
+  <text x="210" y="168" font-size="11" fill="#0D1B2A" font-weight="700" text-anchor="middle">Wave</text>
+  <text x="210" y="183" font-size="11" fill="#1565C0" text-anchor="middle">#1976D2</text>
+  <text x="210" y="198" font-size="10" fill="#888" text-anchor="middle">Utility</text>
+
+  <!-- Swatch 3: Sky / Secondary -->
+  <rect x="280" y="50" width="140" height="110" fill="#2196F3" rx="0"/>
+  <rect x="280" y="150" width="140" height="80" fill="#F5F9FF" rx="0"/>
+  <text x="350" y="168" font-size="11" fill="#0D1B2A" font-weight="700" text-anchor="middle">Sky</text>
+  <text x="350" y="183" font-size="11" fill="#1565C0" text-anchor="middle">#2196F3</text>
+  <text x="350" y="198" font-size="10" fill="#888" text-anchor="middle">Secondary</text>
+
+  <!-- Swatch 4: Breeze / Accent -->
+  <rect x="420" y="50" width="140" height="110" fill="#64B5F6" rx="0"/>
+  <rect x="420" y="150" width="140" height="80" fill="#F5F9FF" rx="0"/>
+  <text x="490" y="168" font-size="11" fill="#0D1B2A" font-weight="700" text-anchor="middle">Breeze</text>
+  <text x="490" y="183" font-size="11" fill="#1565C0" text-anchor="middle">#64B5F6</text>
+  <text x="490" y="198" font-size="10" fill="#888" text-anchor="middle">Accent</text>
+
+  <!-- Swatch 5: Foam / Support -->
+  <rect x="560" y="50" width="140" height="110" fill="#BBDEFB" rx="0"/>
+  <rect x="560" y="150" width="140" height="80" fill="#F5F9FF" rx="0"/>
+  <text x="630" y="168" font-size="11" fill="#0D1B2A" font-weight="700" text-anchor="middle">Foam</text>
+  <text x="630" y="183" font-size="11" fill="#1565C0" text-anchor="middle">#BBDEFB</text>
+  <text x="630" y="198" font-size="10" fill="#888" text-anchor="middle">Support</text>
+
+  <!-- Swatch 6: Dusk / Foreground -->
+  <rect x="700" y="50" width="140" height="110" fill="#0D1B2A" rx="0"/>
+  <rect x="700" y="150" width="140" height="80" fill="#F5F9FF" rx="0"/>
+  <text x="770" y="168" font-size="11" fill="#0D1B2A" font-weight="700" text-anchor="middle">Dusk</text>
+  <text x="770" y="183" font-size="11" fill="#1565C0" text-anchor="middle">#0D1B2A</text>
+  <text x="770" y="198" font-size="10" fill="#888" text-anchor="middle">Foreground</text>
+
+  <!-- Swatch 7: Cloud / Background -->
+  <rect x="840" y="50" width="140" height="110" fill="#F5F9FF" rx="0" stroke="#BBDEFB" stroke-width="1"/>
+  <rect x="840" y="150" width="140" height="80" fill="#F5F9FF" rx="0"/>
+  <text x="910" y="168" font-size="11" fill="#0D1B2A" font-weight="700" text-anchor="middle">Cloud</text>
+  <text x="910" y="183" font-size="11" fill="#1565C0" text-anchor="middle">#F5F9FF</text>
+  <text x="910" y="198" font-size="10" fill="#888" text-anchor="middle">Background</text>
+
+  <!-- Bottom border -->
+  <rect x="0" y="225" width="980" height="3" fill="#2196F3" rx="1.5"/>
+</svg>

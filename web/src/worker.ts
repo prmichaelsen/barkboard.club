@@ -6,6 +6,7 @@
 import serverEntry from '@tanstack/react-start/server-entry'
 import { createAuth } from '~/lib/auth'
 import { handleDogsRoute } from '~/lib/api/dogs'
+import { handleParksRoute } from '~/lib/api/parks'
 
 export interface Env {
   BARK_DB: D1Database
@@ -36,6 +37,11 @@ export default {
     // Route /api/dogs/* to dogs handler
     if (url.pathname.startsWith('/api/dogs')) {
       return handleDogsRoute(request, env, auth)
+    }
+
+    // Route /api/parks/* to parks handler
+    if (url.pathname.startsWith('/api/parks')) {
+      return handleParksRoute(request, env, auth)
     }
 
     return serverEntry.fetch(request)
