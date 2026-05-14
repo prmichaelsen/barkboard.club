@@ -79,7 +79,11 @@ function CheckInPage() {
         if (isAuthed) {
           fetch('/api/dogs')
             .then(r => r.json() as Promise<Dog[]>)
-            .then(setMyDogs)
+            .then(dogs => {
+              setMyDogs(dogs)
+              // Auto-select when exactly one dog — skip selection step
+              if (dogs.length === 1) setSelectedDogIds([dogs[0].id])
+            })
             .catch(() => {})
           fetch('/api/bark-buddies')
             .then(r => r.json() as Promise<{ as_broadcaster: unknown[]; as_audience: unknown[] }>)
@@ -188,7 +192,10 @@ function CheckInPage() {
       setConfirmMessage(msg)
       setTimeout(() => setConfirmMessage(null), 5000)
 
-      setSelectedDogIds([])
+      // Auto-reselect if exactly 1 dog remains available after check-in
+      const updatedCheckedInIds = new Set(updated.filter(c => myDogs.some(d => d.id === c.dogId)).map(c => c.dogId))
+      const stillAvailable = myDogs.filter(d => !updatedCheckedInIds.has(d.id))
+      setSelectedDogIds(stillAvailable.length === 1 ? [stillAvailable[0].id] : [])
       setVibeNote('')
       setVerifyLocation(false)
       setGeoStatus('idle')
@@ -345,23 +352,30 @@ function CheckInPage() {
                 Coming with
               </p>
 
-              {/* Dog picker pills */}
-              <div className="flex flex-wrap gap-1.5">
-                {availableDogsToCheckIn.map(dog => (
-                  <button
-                    key={dog.id}
-                    type="button"
-                    onClick={() => toggleDog(dog.id)}
-                    className={`text-xs rounded-full px-3 py-1 border transition-colors ${
-                      selectedDogIds.includes(dog.id)
-                        ? 'bg-[color:var(--color-paw)] text-white border-[color:var(--color-paw)]'
-                        : 'border-[color:var(--color-bone)] text-[color:var(--color-bark)] hover:bg-[color:var(--color-cloud)]'
-                    }`}
-                  >
-                    {dog.name}
-                  </button>
-                ))}
-              </div>
+              {availableDogsToCheckIn.length === 1 ? (
+                /* Single dog — auto-selected, no picker needed */
+                <p className="text-sm font-medium text-[color:var(--color-bark)]">
+                  {availableDogsToCheckIn[0].name}
+                </p>
+              ) : (
+                /* Multi-dog — show picker pills */
+                <div className="flex flex-wrap gap-1.5">
+                  {availableDogsToCheckIn.map(dog => (
+                    <button
+                      key={dog.id}
+                      type="button"
+                      onClick={() => toggleDog(dog.id)}
+                      className={`text-xs rounded-full px-3 py-1 border transition-colors ${
+                        selectedDogIds.includes(dog.id)
+                          ? 'bg-[color:var(--color-paw)] text-white border-[color:var(--color-paw)]'
+                          : 'border-[color:var(--color-bone)] text-[color:var(--color-bark)] hover:bg-[color:var(--color-cloud)]'
+                      }`}
+                    >
+                      {dog.name}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {/* Vibe note */}
               <input
@@ -408,7 +422,7 @@ function CheckInPage() {
                     </button>
                   ))}
                 </div>
-                {selectedDogIds.length === 0 && (
+                {availableDogsToCheckIn.length > 1 && selectedDogIds.length === 0 && (
                   <p className="text-[10px] text-[color:var(--color-mud)] opacity-60 mt-1">
                     Select a dog above to check in.
                   </p>
