@@ -6,12 +6,35 @@
 //   park-condition-change  → notify users who favorited the park
 //   sniff-received         → notify target dog's owner (no email)
 
+import { EMAIL_TEMPLATES } from './email-templates'
+
 export interface FanoutEnv {
   BARK_DB: D1Database
   MANDRILL_API_KEY?: string
 }
 
 // ── Internal helpers ─────────────────────────────────────────────────────────
+
+/**
+ * Wrap a plain-text email body (from email-templates.ts) in a minimal HTML envelope.
+ * Double newlines → paragraph breaks; bare URLs → anchor tags.
+ */
+function buildEmailHtml(textBody: string): string {
+  const paragraphs = textBody.split('\n\n').filter(Boolean)
+  const htmlParas = paragraphs
+    .map(para => {
+      const withLinks = para.replace(
+        /(https?:\/\/[^\s]+)/g,
+        url => `<a href="${url}" style="color:#d97706">${url}</a>`,
+      )
+      return `<p style="font-size:15px;color:#333">${withLinks.replace(/\n/g, '<br/>')}</p>`
+    })
+    .join('\n           ')
+  return `<div style="font-family:sans-serif;max-width:480px;padding:24px">
+           <p style="font-size:36px;margin:0 0 12px">🐾</p>
+           ${htmlParas}
+         </div>`
+}
 
 async function sendMandrillEmail(
   apiKey: string,
@@ -53,7 +76,7 @@ async function checkAndUpdateRateLimit(
   db: D1Database,
   userId: string,
   kind: string,
-): Promise<{ shouldSend: boolean; isDigest: boolean }> {
+): Promise<{ shouldSend: boolean; isDigest: boolean; count: number }> {
   const thirtyMinMs = 30 * 60 * 1000
   const now = Date.now()
 
@@ -71,7 +94,7 @@ async function checkAndUpdateRateLimit(
       )
       .bind(userId, kind, now)
       .run()
-    return { shouldSend: true, isDigest: false }
+    return { shouldSend: true, isDigest: false, count: 1 }
   }
 
   if (now - row.window_start < thirtyMinMs) {
@@ -82,18 +105,19 @@ async function checkAndUpdateRateLimit(
       )
       .bind(userId, kind)
       .run()
-    return { shouldSend: false, isDigest: false }
+    return { shouldSend: false, isDigest: false, count: row.event_count + 1 }
   }
 
   // Window elapsed — send (possibly digest), reset
   const isDigest = row.event_count > 1
+  const count = row.event_count
   await db
     .prepare(
       'UPDATE notification_rate_limit SET window_start = ?, event_count = 1 WHERE user_id = ? AND kind = ?',
     )
     .bind(now, userId, kind)
     .run()
-  return { shouldSend: true, isDigest }
+  return { shouldSend: true, isDigest, count }
 }
 
 async function writeNotification(
@@ -165,26 +189,18 @@ export async function notifyBuddyCheckin(
       .first<{ email: string; email_buddy_checkins: number }>()
     if (!userRow || !userRow.email_buddy_checkins) continue
 
-    const { shouldSend, isDigest } = await checkAndUpdateRateLimit(db, ownerId, 'bark-buddy-checkin')
+    const { shouldSend, isDigest, count } = await checkAndUpdateRateLimit(db, ownerId, 'bark-buddy-checkin')
     if (!shouldSend) continue
 
+    const parkUrl = `https://barkboard.club/parks/${parkId}`
     const subject = isDigest
-      ? '[bark] your bark buddies have been at the park'
-      : `[bark] ${dogName} just checked in at ${parkName}`
+      ? EMAIL_TEMPLATES['bark-buddy-checkin'].digest.subject({ count })
+      : EMAIL_TEMPLATES['bark-buddy-checkin'].single.subject({ dogName, parkName })
 
-    const html = isDigest
-      ? `<div style="font-family:sans-serif;max-width:480px;padding:24px">
-           <p style="font-size:36px;margin:0 0 12px">🐾</p>
-           <p style="font-size:15px;color:#333">Your bark buddies have been visiting the dog park.
-             <a href="https://barkboard.club/parks/${parkId}" style="color:#d97706">See who's there</a>.
-           </p>
-         </div>`
-      : `<div style="font-family:sans-serif;max-width:480px;padding:24px">
-           <p style="font-size:36px;margin:0 0 12px">🐾</p>
-           <p style="font-size:15px;color:#333">${dogName} just checked in at
-             <a href="https://barkboard.club/parks/${parkId}" style="color:#d97706">${parkName}</a>!
-           </p>
-         </div>`
+    const html = buildEmailHtml(isDigest
+      ? EMAIL_TEMPLATES['bark-buddy-checkin'].digest.body({ count, appUrl: 'https://barkboard.club/notifications' })
+      : EMAIL_TEMPLATES['bark-buddy-checkin'].single.body({ dogName, parkName, checkinUrl: parkUrl }),
+    )
 
     await sendMandrillEmail(env.MANDRILL_API_KEY, userRow.email, subject, html)
   }
@@ -234,26 +250,18 @@ export async function notifyConditionChange(
       .first<{ email: string; email_park_conditions: number }>()
     if (!userRow || !userRow.email_park_conditions) continue
 
-    const { shouldSend, isDigest } = await checkAndUpdateRateLimit(db, user_id, 'park-condition-change')
+    const { shouldSend, isDigest, count } = await checkAndUpdateRateLimit(db, user_id, 'park-condition-change')
     if (!shouldSend) continue
 
-    const subject = `[bark] ${parkName} condition update`
+    const parkUrl = `https://barkboard.club/parks/${parkId}`
+    const subject = isDigest
+      ? EMAIL_TEMPLATES['park-condition-change'].digest.subject({ count })
+      : EMAIL_TEMPLATES['park-condition-change'].single.subject({ parkName, action })
 
-    const html = isDigest
-      ? `<div style="font-family:sans-serif;max-width:480px;padding:24px">
-           <p style="font-size:36px;margin:0 0 12px">🐾</p>
-           <p style="font-size:15px;color:#333">Multiple conditions at
-             <a href="https://barkboard.club/parks/${parkId}" style="color:#d97706">${parkName}</a>
-             have been updated recently.
-           </p>
-         </div>`
-      : `<div style="font-family:sans-serif;max-width:480px;padding:24px">
-           <p style="font-size:36px;margin:0 0 12px">🐾</p>
-           <p style="font-size:15px;color:#333">A condition (<strong>${conditionKind.replace(/_/g, ' ')}</strong>) at
-             <a href="https://barkboard.club/parks/${parkId}" style="color:#d97706">${parkName}</a>
-             was ${action}.
-           </p>
-         </div>`
+    const html = buildEmailHtml(isDigest
+      ? EMAIL_TEMPLATES['park-condition-change'].digest.body({ count, appUrl: 'https://barkboard.club/notifications' })
+      : EMAIL_TEMPLATES['park-condition-change'].single.body({ parkName, conditionLabel, action, parkUrl }),
+    )
 
     await sendMandrillEmail(env.MANDRILL_API_KEY, userRow.email, subject, html)
   }

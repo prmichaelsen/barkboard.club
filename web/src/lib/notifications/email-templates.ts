@@ -25,13 +25,8 @@ export const EMAIL_TEMPLATES = {
     digest: {
       subject: (p: { count: number }) =>
         `${p.count} buddy check-ins in the last 30 min`,
-      /**
-       * body: caller passes pre-formatted bullet list as `itemList`.
-       * Each item should be "• {dogName} → {parkName}".
-       * appUrl: link to the app home/notifications.
-       */
-      body: (p: { itemList: string; appUrl: string }) =>
-        `${p.itemList}\n\nOpen barkboard: ${p.appUrl}`,
+      body: (p: { count: number; appUrl: string }) =>
+        `Your bark buddies checked in ${p.count} times in the last 30 minutes.\n\nOpen barkboard: ${p.appUrl}`,
     },
   },
 
@@ -56,8 +51,8 @@ export const EMAIL_TEMPLATES = {
     digest: {
       subject: (p: { count: number }) =>
         `${p.count} condition updates at your favorite parks`,
-      body: (p: { itemList: string; appUrl: string }) =>
-        `${p.itemList}\n\nOpen barkboard: ${p.appUrl}`,
+      body: (p: { count: number; appUrl: string }) =>
+        `There were ${p.count} condition updates at your favorite parks.\n\nOpen barkboard: ${p.appUrl}`,
     },
   },
 } as const

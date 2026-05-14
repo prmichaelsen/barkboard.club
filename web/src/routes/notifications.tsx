@@ -6,7 +6,7 @@ import { Bell } from 'lucide-react'
 import { relativeTime } from '~/lib/utils/relativeTime'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 import { EmptyState, Spinner } from '~/components/ui'
-import { NOTIFICATIONS_EMPTY_STATE } from '~/lib/notifications/copy'
+import { NOTIFICATIONS_EMPTY_STATE, NOTIFICATIONS_MARK_ALL_READ } from '~/lib/notifications/copy'
 
 export const Route = createFileRoute('/notifications')({
   head: () => ({ meta: [{ title: 'Notifications — barkboard.club' }] }),
@@ -117,7 +117,7 @@ function NotificationsPage() {
             onClick={() => { void handleMarkAllRead() }}
             className="text-xs font-semibold text-[color:var(--color-paw)] hover:underline transition-colors"
           >
-            Mark all read
+            {NOTIFICATIONS_MARK_ALL_READ}
           </button>
         )}
       </div>
