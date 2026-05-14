@@ -21,6 +21,8 @@ interface QuerySpec {
   all?: Row[]
   /** meta.changes returned by .run(). Defaults to 0 (ignored / no-op INSERT OR IGNORE). Set to 1 to simulate a successful insert. */
   changes?: number
+  /** If true, this spec is consumed (removed) after its first match. Useful when the same SQL fires twice with different expected results. */
+  once?: boolean
 }
 
 export interface MockDb {
@@ -30,8 +32,10 @@ export interface MockDb {
 }
 
 function matchSpec(specs: QuerySpec[], sql: string): QuerySpec | undefined {
-  for (const spec of specs) {
+  for (let i = 0; i < specs.length; i++) {
+    const spec = specs[i]
     if (typeof spec.sql === 'string' ? sql.includes(spec.sql) : spec.sql.test(sql)) {
+      if (spec.once) specs.splice(i, 1)  // consume on first match
       return spec
     }
   }

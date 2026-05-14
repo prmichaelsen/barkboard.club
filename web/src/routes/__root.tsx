@@ -124,8 +124,14 @@ function OverflowMenu() {
             className="block w-full text-left px-4 py-2.5 text-sm text-[color:var(--color-bark)] hover:bg-[color:var(--color-bone)]/40 transition-colors"
             onClick={async () => {
               setOpen(false)
-              await fetch('/api/auth/sign-out', { method: 'POST' })
-              window.location.href = '/'
+              // better-auth requires Content-Type: application/json + non-empty body
+              // (worker.ts also patches this, but belt-and-suspenders here)
+              await fetch('/api/auth/sign-out', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: '{}',
+              })
+              window.location.href = '/signin'
             }}
           >
             Sign out

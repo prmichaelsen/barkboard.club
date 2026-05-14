@@ -12,9 +12,16 @@ import * as authSchema from './auth-schema'
 //
 // Falls back to console.log when key is absent (dev/staging, or before the
 // originator has set the secret). Magic links appear in the worker log.
+//
+// NOTE: baseURL must be explicit. Without it, better-auth tries to auto-detect
+// from the request at runtime, which is fragile in CF Workers and causes
+// non-deterministic cookie names and trusted-origin lists. The explicit URL
+// ensures __Secure- cookie prefix, correct origin validation for sign-out,
+// and stable session cookie names across all auth operations.
 export function createAuth(db: D1Database, secret?: string, mandrillApiKey?: string) {
   const drizzleDb = drizzle(db)
   return betterAuth({
+    baseURL: 'https://barkboard.club',
     secret: secret ?? 'dev-secret-change-in-prod',
     database: drizzleAdapter(drizzleDb, {
       provider: 'sqlite',

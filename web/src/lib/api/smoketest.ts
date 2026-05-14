@@ -131,12 +131,11 @@ export async function handleSeedDogRoute(
   const now = Date.now()
   await env.BARK_DB
     .prepare(
-      `INSERT INTO dogs (id, owner_user_id, name, breed, photo_url, archived, created_at)
-       VALUES (?, ?, 'Biscuit', 'Mixed', NULL, 0, ?)
-       ON CONFLICT (id) DO NOTHING`,
+      `INSERT INTO dogs (id, owner_user_id, name, breed, photo_url, archived, created_at, updated_at)
+       VALUES (?, ?, 'Biscuit', 'Mixed', NULL, 0, ?, ?)`,
     )
-    .bind(dogId, userId, now)
+    .bind(dogId, userId, now, now)
     .run()
 
-  return json({ dogId })
+  return json({ dogId }, 201)
 }

@@ -44,6 +44,17 @@ export default {
     const url = new URL(request.url)
     const auth = createAuth(env.BARK_DB, env.BETTER_AUTH_SECRET, env.MANDRILL_API_KEY)
 
+    // POST /api/auth/sign-out: better-auth's body parser requires Content-Type: application/json
+    // with a non-empty body (global allowedMediaTypes: ["application/json"] in better-call router).
+    // Without it: 415 (no Content-Type) or 500 (empty body with Content-Type set).
+    // Patch the request here so all callers work regardless of what headers they send.
+    if (url.pathname === '/api/auth/sign-out' && request.method === 'POST') {
+      const headers = new Headers(request.headers)
+      headers.set('Content-Type', 'application/json')
+      const patched = new Request(request.url, { method: 'POST', headers, body: '{}' })
+      return auth.handler(patched)
+    }
+
     // Route /api/auth/* to better-auth
     if (url.pathname.startsWith('/api/auth')) {
       return auth.handler(request)
