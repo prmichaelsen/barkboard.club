@@ -136,9 +136,12 @@ export async function handleBarkBuddiesRoute(
       db
         .prepare(
           `SELECT bb.broadcaster_dog_id, bb.audience_dog_id, bb.created_at, bb.audience_muted,
-                  d.name AS audience_dog_name, d.photo_url AS audience_dog_photo_url
+                  d.name AS audience_dog_name, d.photo_url AS audience_dog_photo_url,
+                  bb.audience_owner_id,
+                  COALESCE(NULLIF(u.name, ''), u.email) AS audience_owner_display_name
            FROM bark_buddies bb
            JOIN dogs d ON d.id = bb.audience_dog_id
+           LEFT JOIN "user" u ON u.id = bb.audience_owner_id
            WHERE bb.broadcaster_dog_id IN (${placeholders})`,
         )
         .bind(...myDogIds)
@@ -146,9 +149,12 @@ export async function handleBarkBuddiesRoute(
       db
         .prepare(
           `SELECT bb.broadcaster_dog_id, bb.audience_dog_id, bb.created_at, bb.audience_muted,
-                  d.name AS broadcaster_dog_name, d.photo_url AS broadcaster_dog_photo_url
+                  d.name AS broadcaster_dog_name, d.photo_url AS broadcaster_dog_photo_url,
+                  bb.broadcaster_owner_id,
+                  COALESCE(NULLIF(u.name, ''), u.email) AS broadcaster_owner_display_name
            FROM bark_buddies bb
            JOIN dogs d ON d.id = bb.broadcaster_dog_id
+           LEFT JOIN "user" u ON u.id = bb.broadcaster_owner_id
            WHERE bb.audience_dog_id IN (${placeholders})`,
         )
         .bind(...myDogIds)
