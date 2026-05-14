@@ -80,9 +80,6 @@ function SignIn() {
             className="w-full px-4 py-2.5 rounded-lg border border-[color:var(--color-bone)] text-sm focus:outline-none focus:ring-2 focus:ring-[color:var(--color-paw)] bg-white"
           />
         </div>
-        {error && (
-          <p role="alert" className="text-sm text-red-600">{error}</p>
-        )}
         <button
           type="submit"
           disabled={loading}
@@ -90,6 +87,9 @@ function SignIn() {
         >
           {loading ? 'Sending…' : 'Send magic link'}
         </button>
+        {error && (
+          <p role="alert" className="text-sm text-[color:var(--color-amber)]">{error}</p>
+        )}
       </form>
     </div>
   )
