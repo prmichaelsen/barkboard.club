@@ -13,6 +13,9 @@ import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 import {
   CONDITION_STALE_CHIP,
   CONDITION_CLEAR_LABEL,
+  CONDITION_STILL_HERE_LABEL,
+  CONDITION_STILL_HERE_CONFIRMED,
+  CONDITION_CLEARED_CONFIRMED,
   conditionStalenessLabel,
 } from '~/lib/copy/conditions'
 
@@ -232,6 +235,9 @@ function ReportBadge({
   onClear?: (reportId: string) => void
   clearing?: string | null
 }) {
+  const [upvoteConfirmed, setUpvoteConfirmed] = useState(false)
+  const [clearConfirmed, setClearConfirmed] = useState(false)
+
   const meta = REPORT_META[report.kind] ?? {
     Icon: TriangleAlert,
     label: report.kind,
@@ -262,12 +268,16 @@ function ReportBadge({
           </p>
           {onUpvote && (
             <button
-              onClick={() => onUpvote(report.id)}
+              onClick={() => {
+                onUpvote(report.id)
+                setUpvoteConfirmed(true)
+                setTimeout(() => setUpvoteConfirmed(false), 2000)
+              }}
               disabled={upvoting === report.id}
               className="inline-flex items-center gap-1 text-[10px] font-semibold opacity-70 hover:opacity-100 transition-opacity disabled:opacity-30"
             >
               <ThumbsUp size={10} />
-              {report.upvotes > 0 ? report.upvotes : '+1'}
+              {upvoteConfirmed ? CONDITION_STILL_HERE_CONFIRMED : CONDITION_STILL_HERE_LABEL}
             </button>
           )}
           {!onUpvote && report.upvotes > 0 && (
@@ -277,12 +287,16 @@ function ReportBadge({
           )}
           {onClear && (
             <button
-              onClick={() => onClear(report.id)}
+              onClick={() => {
+                onClear(report.id)
+                setClearConfirmed(true)
+                setTimeout(() => setClearConfirmed(false), 2000)
+              }}
               disabled={clearing === report.id}
               className="inline-flex items-center gap-1 text-[10px] font-semibold opacity-70 hover:opacity-100 transition-opacity disabled:opacity-30"
             >
               <X size={10} />
-              {CONDITION_CLEAR_LABEL}
+              {clearConfirmed ? CONDITION_CLEARED_CONFIRMED : CONDITION_CLEAR_LABEL}
             </button>
           )}
         </div>

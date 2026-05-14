@@ -1,0 +1,195 @@
+# bark-ux-worker design decisions ledger
+# Canonical answer to "what did we decide and why?" for recurring pattern questions.
+# Locked entries are constraints — do not relitigate without a new slug.
+
+decisions:
+  - slug: top-level-layout-shell
+    question: How should top-level nav routes standardize padding, margin, and max-width?
+    options_considered:
+      - ad-hoc per-route layout classes (status quo)
+      - shared PrimaryRouteLayout component
+    chosen: shared-shell-component
+    chosen_at: 2026-05-14
+    rationale: >
+      max-w-2xl (42rem), px-4 sm:px-6, pt-6 pb-8. Single component owns it;
+      routes just wrap content in <PrimaryRouteLayout>. No jumping between nav routes.
+    canonical_example: web/src/components/layout/PrimaryRouteLayout.tsx
+    applies_to:
+      - routes/index.tsx
+      - routes/me/dogs.tsx
+      - routes/me/sniffs.tsx
+      - routes/me/achievements.tsx
+      - routes/parks/index.tsx
+      - routes/check-in.tsx
+      - routes/parks/$parkId.tsx
+
+  - slug: navigation-pattern
+    question: What pattern for primary app navigation?
+    options_considered:
+      - hamburger sidebar
+      - bottom tab bar (5 tabs, no overflow)
+      - bottom tab bar + overflow/account menu
+    chosen: bottom-tab-bar-plus-overflow-menu
+    chosen_at: 2026-05-14
+    rationale: >
+      5 primary tabs (Barkboard, Parks, Sniffs, My Dogs, Achievements) + Account
+      overflow button in bottom nav. Account menu hosts sign-out + any non-primary
+      destinations. Standard mobile pattern; overflow avoids crowding primary nav.
+    canonical_example: web/src/routes/__root.tsx
+    applies_to:
+      - all authenticated in-app routes
+
+  - slug: top-header-scoping
+    question: Should the barkboard wordmark header show on all routes or only auth/marketing routes?
+    options_considered:
+      - header on all routes (global branding)
+      - header on auth/marketing routes only
+    chosen: auth-only
+    chosen_at: 2026-05-14
+    rationale: >
+      Mobile apps don't have persistent top headers. The bottom nav owns navigation.
+      Header only on /signin and /sniff/* (pre-auth surfaces where brand context matters).
+    canonical_example: web/src/routes/__root.tsx
+    applies_to:
+      - all routes
+
+  - slug: chunk-load-error-handler
+    question: How to handle stale-chunk 404s after a new deploy?
+    options_considered:
+      - silent fail (broken UI until manual reload)
+      - auto-reload on vite:preloadError
+    chosen: auto-reload-on-vite-preload-error
+    chosen_at: 2026-05-14
+    rationale: >
+      Both a useEffect listener and an inline script in RootDocument handle
+      vite:preloadError — belt-and-suspenders. One reload is enough because the
+      fresh build won't re-emit the error.
+    canonical_example: web/src/routes/__root.tsx
+    applies_to:
+      - global (shell component)
+
+  - slug: inline-map-readonly-tap-to-fullscreen
+    question: How should the inline map on park-detail work to avoid hijacking page scroll?
+    options_considered:
+      - full-width interactive map (status quo, breaks scroll)
+      - half-vw 1:1 read-only map + tap-to-fullscreen modal
+    chosen: half-vw-readonly-tap-to-fullscreen
+    chosen_at: 2026-05-14
+    rationale: >
+      50vw / 1:1 inline map, all Leaflet interaction disabled, tap opens full-screen
+      modal with full interaction. Right half of viewport stays scrollable on mobile.
+      Close via X button in modal header.
+    canonical_example: web/src/components/parks/ParkMap.tsx
+    applies_to:
+      - routes/parks/$parkId.tsx
+
+  - slug: sharesniff-consolidation
+    question: Which ShareSniff implementation is canonical?
+    options_considered:
+      - DogInviteCard in me/sniffs.tsx (invite URL only)
+      - SharePanel in me/dogs.tsx (invite URL + QR code)
+    chosen: my-dogs-profile-version-is-canonical
+    chosen_at: 2026-05-14
+    rationale: >
+      Promoted to web/src/components/bark/ShareSniff.tsx. More powerful (URL + QR).
+      Sniffs page and My Dogs page both import from canonical location.
+      onClose prop for inline usage; showDogHeader prop for standalone card usage.
+    canonical_example: web/src/components/bark/ShareSniff.tsx
+    applies_to:
+      - routes/me/sniffs.tsx
+      - routes/me/dogs.tsx
+      - any future share-a-dog surface
+
+  - slug: owner-linking-phase3-ui
+    question: Does the owner-level bark-buddy dedup require any UI changes?
+    options_considered:
+      - no changes needed (API transparent to UI)
+      - copy or layout tweaks for multi-dog-owner edge cases
+    chosen: no-changes-needed
+    chosen_at: 2026-05-14
+    rationale: >
+      Code review of eligible list + feed: empty state "No eligible friends — mutual
+      sniffs only." reads correctly in multi-dog-owner context. Feed per-card display
+      is dog-centric and unaffected. No UI changes required.
+    canonical_example: web/src/routes/dogs/$dogId.tsx
+    applies_to:
+      - routes/dogs/$dogId.tsx (eligible list)
+      - routes/index.tsx (feed)
+
+  - slug: conditions-display-ui
+    question: How should condition badges reflect freshness and support clearing?
+    options_considered:
+      - always full-color, no clear affordance (status quo before migration 0012)
+      - staleness muting + clear button (shipped)
+    chosen: staleness-muting-plus-clear-affordance
+    chosen_at: 2026-05-14
+    rationale: >
+      is_fresh=true: full-color badge; is_fresh=false + expires_at not null: opacity-60 +
+      CONDITION_STALE_CHIP + staleness label. Structural (expires_at null): always full-color.
+      Clear button (CONDITION_CLEAR_LABEL) auth-gated; calls POST /api/reports/:id/clear.
+      Upvote button doubles as "still here" signal per directive.
+    canonical_example: web/src/routes/parks/$parkId.tsx
+    applies_to:
+      - routes/parks/$parkId.tsx (ReportBadge)
+
+  - slug: conditions-display-polish
+    question: What staleness label replaces the expiry countdown?
+    options_considered:
+      - hrsLeft/minsLeft countdown (old, broken for structural null)
+      - conditionStalenessLabel(hoursAgo) from lib/copy/conditions
+    chosen: conditionStalenessLabel-from-copy
+    chosen_at: 2026-05-14
+    rationale: >
+      conditionStalenessLabel(hoursAgo) renders "reported Xh ago" / "reported <1h ago".
+      Works for both transient and structural; no negative countdown on structural conditions.
+      reporter_dog_name · stalenessLabel replaces the old expiry line.
+    canonical_example: web/src/routes/parks/$parkId.tsx
+    applies_to:
+      - routes/parks/$parkId.tsx (ReportBadge)
+
+  - slug: overflow-menu-support-section
+    question: What support/metadata items live in the overflow menu?
+    options_considered:
+      - sign-out only
+      - sign-out + support email + about panel
+      - sign-out + support + about + legal pages
+    chosen: sign-out-support-about-legal-gap-noted
+    chosen_at: 2026-05-14
+    rationale: >
+      Overflow: Sign Out + Support (mailto:support@barkboard.club) + About.
+      About panel: v0.1.0, support email, "Terms & Privacy coming soon" placeholder.
+      Legal pages (terms.tsx, privacy.tsx) do not exist yet — gap noted for future work.
+    canonical_example: web/src/routes/__root.tsx
+    applies_to:
+      - routes/__root.tsx (OverflowMenu)
+
+  - slug: owner-linking-phase3-ui-sweep
+    question: Did owner-level bark-buddy dedup require UI changes?
+    options_considered:
+      - no changes (API transparent)
+      - copy/layout tweaks
+    chosen: no-changes-needed
+    chosen_at: 2026-05-14
+    rationale: >
+      Alias of owner-linking-phase3-ui. Directive asked for a sweep; code review confirmed
+      eligible-dogs empty state reads correctly in multi-dog-owner case. Feed per-card
+      display is dog-centric, no regressions. No code changes shipped.
+    canonical_example: web/src/routes/dogs/$dogId.tsx
+    applies_to:
+      - routes/dogs/$dogId.tsx
+      - routes/index.tsx
+
+  - slug: r2-photo-url-ux-sweep
+    question: Are there any hardcoded r2.dev URLs in the UI that need updating?
+    options_considered:
+      - hardcoded r2.dev strings present (fix needed)
+      - no hardcoded r2.dev strings (no-op)
+    chosen: no-changes-needed
+    chosen_at: 2026-05-14
+    rationale: >
+      grep of web/src/ confirms no r2.dev in UI code. Only reference is in
+      lib/upload/api/moderate.ts as intentional backward-compat handler (server-side).
+      localUrl ?? photoUrl fallback in ImageUploader is intact.
+    canonical_example: web/src/lib/upload/ImageUploader.tsx
+    applies_to:
+      - all photo display surfaces

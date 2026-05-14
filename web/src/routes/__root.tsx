@@ -108,6 +108,7 @@ function OverflowMenu() {
           >
             support@barkboard.club
           </a>
+          <p className="opacity-50 pt-1">Terms & Privacy coming soon</p>
           <button
             onClick={() => setShowAbout(false)}
             className="block text-[color:var(--color-mud)] underline hover:text-[color:var(--color-bark)] transition-colors mt-1"
