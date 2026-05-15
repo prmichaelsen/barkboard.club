@@ -1,12 +1,14 @@
 // /notifications — Notification inbox (auth-gated)
 
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { Bell } from 'lucide-react'
 import { relativeTime } from '~/lib/utils/relativeTime'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 import { EmptyState, Spinner } from '~/components/ui'
 import { NOTIFICATIONS_EMPTY_STATE, NOTIFICATIONS_MARK_ALL_READ } from '~/lib/notifications/copy'
+import { getNotifications } from '~/lib/notifications/get-notifications.server-fn'
+import type { NotificationData } from '~/lib/notifications/get-notifications.server-fn'
 
 export const Route = createFileRoute('/notifications')({
   head: () => ({ meta: [{ title: 'Notifications — barkboard.club' }] }),
@@ -15,6 +17,12 @@ export const Route = createFileRoute('/notifications')({
       throw redirect({ to: '/signin', search: { redirect: location.href } })
     }
   },
+  loader: async () => {
+    const notifications = import.meta.env.SSR
+      ? await (await import('~/lib/notifications/get-notifications.server-impl.server')).getNotificationsFn(50)
+      : await getNotifications({ data: { limit: 50 } })
+    return { notifications }
+  },
   component: NotificationsPage,
 })
 
@@ -22,20 +30,11 @@ export const Route = createFileRoute('/notifications')({
 
 type NotificationKind = 'bark-buddy-checkin' | 'park-condition-change' | 'sniff-received' | 'bark-post'
 
-interface Notification {
-  id: string
-  kind: NotificationKind
-  text: string
-  payload_json: Record<string, string>
-  read_at: number | null
-  created_at: number
-}
-
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function notificationHref(n: Notification): string {
+function notificationHref(n: NotificationData): string {
   const p = n.payload_json
-  switch (n.kind) {
+  switch (n.kind as NotificationKind) {
     case 'bark-buddy-checkin':    return `/parks/${p.park_id ?? ''}`
     case 'park-condition-change': return `/parks/${p.park_id ?? ''}`
     case 'sniff-received':        return `/dogs/${p.dog_id ?? ''}`
@@ -47,9 +46,9 @@ function notificationHref(n: Notification): string {
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 function NotificationsPage() {
-  const [notifications, setNotifications] = useState<Notification[]>([])
-  const [loading, setLoading] = useState(true)
-  const [hasMore, setHasMore] = useState(false)
+  const loaderData = Route.useLoaderData()
+  const [notifications, setNotifications] = useState<NotificationData[]>(loaderData.notifications)
+  const [hasMore, setHasMore] = useState(loaderData.notifications.length === 50)
   const [loadingMore, setLoadingMore] = useState(false)
 
   async function fetchNotifications(before?: number) {
@@ -57,18 +56,8 @@ function NotificationsPage() {
     if (before != null) params.set('before', String(before))
     const res = await fetch(`/api/notifications?${params.toString()}`)
     if (!res.ok) return []
-    return res.json() as Promise<Notification[]>
+    return res.json() as Promise<NotificationData[]>
   }
-
-  useEffect(() => {
-    fetchNotifications()
-      .then(data => {
-        setNotifications(data)
-        setHasMore(data.length === 50)
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [])
 
   async function handleLoadMore() {
     const last = notifications[notifications.length - 1]
@@ -122,11 +111,7 @@ function NotificationsPage() {
         )}
       </div>
 
-      {loading ? (
-        <div className="flex justify-center py-16">
-          <Spinner size="lg" />
-        </div>
-      ) : notifications.length === 0 ? (
+      {notifications.length === 0 ? (
         <EmptyState
           icon={<Bell size={40} />}
           title="No notifications yet."

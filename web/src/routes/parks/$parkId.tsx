@@ -17,11 +17,21 @@ import { ReportBadge } from '~/components/parks/ReportBadge'
 import type { Report } from '~/components/parks/ReportBadge'
 import { FeatureBadges } from '~/components/parks/FeatureBadges'
 import { MapEmbed } from '~/components/ui'
+import { getParkDetail } from '~/lib/parks/get-park-detail.server-fn'
+import type { ParkDetailResult } from '~/lib/parks/get-park-detail.server-fn'
 
 const ParkMap = lazy(() => import('~/components/parks/ParkMap'))
 
 export const Route = createFileRoute('/parks/$parkId')({
   head: () => ({ meta: [{ title: 'Parks — barkboard.club' }] }),
+  // SSR: call plain fn directly (avoid Worker HTTP loop via /_server)
+  // CSR: call wrapper which generates the HTTP POST RPC
+  loader: async ({ params }) => {
+    const data = import.meta.env.SSR
+      ? await (await import('~/lib/parks/get-park-detail.server-impl.server')).getParkDetailFn(params.parkId)
+      : await getParkDetail({ data: { parkId: params.parkId } })
+    return { data }
+  },
   component: ParkDetailPage,
 })
 
@@ -133,15 +143,16 @@ function ParkHeatmapSection({ heatmap }: { heatmap: Heatmap }) {
 
 function ParkDetailPage() {
   const { parkId } = Route.useParams()
-  const [data, setData] = useState<ParkDetailData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [authed, setAuthed] = useState<boolean | null>(null)
+  const { data: loaderResult } = Route.useLoaderData()
+  const [data, setData] = useState<ParkDetailData | null>(
+    loaderResult ? { park: loaderResult.park as unknown as Park, heatmap: loaderResult.heatmap as unknown as Heatmap, activeReports: loaderResult.activeReports as unknown as Report[], recentFeed: loaderResult.recentFeed as unknown as FeedItem[] } : null
+  )
+  const [authed, setAuthed] = useState<boolean | null>(loaderResult?.authed ?? null)
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const [myDogs, setMyDogs] = useState<MyDog[]>([])
+  const [myDogs, setMyDogs] = useState<MyDog[]>(loaderResult?.myDogs as unknown as MyDog[] ?? [])
   const [upvoting, setUpvoting] = useState<string | null>(null)
   const [clearing, setClearing] = useState<string | null>(null)
-  const [isFavorited, setIsFavorited] = useState<boolean>(false)
+  const [isFavorited, setIsFavorited] = useState<boolean>(!!loaderResult?.park?.is_favorited)
   const [favoriting, setFavoriting] = useState(false)
 
   // Dynamic document title: update once park name is loaded
@@ -156,40 +167,17 @@ function ParkDetailPage() {
   async function loadData() {
     try {
       const res = await fetch(`/api/parks/${parkId}`)
-      if (!res.ok) {
-        setError(res.status === 404 ? 'Park not found.' : 'Failed to load park.')
-        return
-      }
+      if (!res.ok) return
       const json = await res.json() as ParkDetailData
       setData(json)
       if ('is_favorited' in json.park) setIsFavorited(!!json.park.is_favorited)
-      setError(null)
     } catch {
-      setError('Network error. Please try again.')
-    } finally {
-      setLoading(false)
+      // silent — stale data stays
     }
   }
 
+  // FR14: 30s poll while focused (per spec recommendation)
   useEffect(() => {
-    // Load session + dogs for report form
-    fetch('/api/auth/get-session')
-      .then(r => r.json() as Promise<{ user?: unknown } | null>)
-      .then(d => {
-        const isAuthed = !!(d && d.user)
-        setAuthed(isAuthed)
-        if (isAuthed) {
-          fetch('/api/dogs')
-            .then(r => r.json() as Promise<MyDog[]>)
-            .then(setMyDogs)
-            .catch(() => {})
-        }
-      })
-      .catch(() => setAuthed(false))
-
-    loadData()
-
-    // FR14: 30s poll while focused (per spec recommendation)
     function onFocus() { void loadData() }
     window.addEventListener('focus', onFocus)
     intervalRef.current = setInterval(loadData, 30_000)
@@ -231,11 +219,7 @@ function ParkDetailPage() {
     }
   }
 
-  if (loading) {
-    return <PrimaryRouteLayout><LoadingState /></PrimaryRouteLayout>
-  }
-
-  if (error || !data) {
+  if (!data) {
     return (
       <PrimaryRouteLayout>
         <Link
@@ -244,7 +228,7 @@ function ParkDetailPage() {
         >
           <ArrowLeft size={14} /> Parks
         </Link>
-        <p className="text-sm text-red-500">{error ?? 'Unknown error.'}</p>
+        <p className="text-sm text-red-500">Park not found.</p>
       </PrimaryRouteLayout>
     )
   }

@@ -13,6 +13,8 @@ import {
   confirmOnTheWay,
   confirmOnTheWayNoBuddies,
 } from '~/lib/checkin/copy'
+import { getCheckinData } from '~/lib/checkin/get-checkin-data.server-fn'
+import type { CheckinData } from '~/lib/checkin/get-checkin-data.server-fn'
 
 const CheckInSearchSchema = z.object({
   parkId: z.string().optional(),
@@ -25,6 +27,14 @@ export const Route = createFileRoute('/check-in')({
     if (!context.initialUser) {
       throw redirect({ to: '/signin', search: { redirect: location.href } })
     }
+  },
+  // SSR: call plain fn directly (avoid Worker HTTP loop via /_server)
+  // CSR: call wrapper which generates the HTTP POST RPC
+  loader: async (): Promise<CheckinData> => {
+    const data = import.meta.env.SSR
+      ? await (await import('~/lib/checkin/get-checkin-data.server-impl.server')).getCheckinDataFn()
+      : await getCheckinData()
+    return data
   },
   component: CheckInPage,
 })
@@ -60,42 +70,24 @@ interface ActiveCheckin {
 
 function CheckInPage() {
   const { parkId: initialParkId } = Route.useSearch()
-  const [parks, setParks] = useState<Park[]>([])
-  const [myDogs, setMyDogs] = useState<Dog[]>([])
+  const loaderData = Route.useLoaderData()
+  const [parks, setParks] = useState<Park[]>(loaderData.parks as unknown as Park[])
+  const [myDogs, setMyDogs] = useState<Dog[]>(loaderData.dogs as unknown as Dog[])
   const [selectedParkId, setSelectedParkId] = useState<string>(initialParkId ?? '')
   const [checkins, setCheckins] = useState<ActiveCheckin[] | null>(null)
   const [loadingCheckins, setLoadingCheckins] = useState(false)
-  const [selectedDogIds, setSelectedDogIds] = useState<string[]>([])
+  const [selectedDogIds, setSelectedDogIds] = useState<string[]>(
+    loaderData.dogs.length === 1 ? [loaderData.dogs[0].id] : []
+  )
   const [vibeNote, setVibeNote] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [confirmMessage, setConfirmMessage] = useState<string | null>(null)
-  const [hasBuddies, setHasBuddies] = useState(false)
+  const [hasBuddies, setHasBuddies] = useState(loaderData.hasBuddies)
   const [departing, setDeparting] = useState<string | null>(null)
   // FR18: geolocation verification opt-in
   const [verifyLocation, setVerifyLocation] = useState(false)
   const [geoStatus, setGeoStatus] = useState<'idle' | 'requesting' | 'granted' | 'denied'>('idle')
-
-  // ── Bootstrap: parks + dogs + buddies ────────────────────────────────────────
-  // beforeLoad guarantees auth — load all data directly, no session re-check needed.
-  useEffect(() => {
-    fetch('/api/dogs')
-      .then(r => r.json() as Promise<Dog[]>)
-      .then(dogs => {
-        setMyDogs(dogs)
-        // Auto-select when exactly one dog — skip selection step
-        if (dogs.length === 1) setSelectedDogIds([dogs[0].id])
-      })
-      .catch(() => {})
-    fetch('/api/bark-buddies')
-      .then(r => r.json() as Promise<{ as_broadcaster: unknown[]; as_audience: unknown[] }>)
-      .then(d => setHasBuddies(d.as_broadcaster.length > 0 || d.as_audience.length > 0))
-      .catch(() => {})
-    fetch('/api/parks')
-      .then(r => r.json() as Promise<Park[]>)
-      .then(setParks)
-      .catch(() => {})
-  }, [])
 
   // ── Load check-ins when park changes ─────────────────────────────────────────
   useEffect(() => {

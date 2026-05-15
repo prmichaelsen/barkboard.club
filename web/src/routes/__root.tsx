@@ -10,7 +10,7 @@ import {
   useRouterState,
 } from '@tanstack/react-router'
 import { Home, Trees, Dog, LogIn, HeartHandshake, MoreHorizontal, Bell, Copy, Check } from 'lucide-react'
-import { getAuthSession, getAuthSessionFn } from '~/lib/auth/server-fn'
+import { getAuthSession } from '~/lib/auth/server-fn'
 import appCss from '~/index.css?url'
 
 function NotFound() {
@@ -374,7 +374,7 @@ export const Route = createRootRoute({
       // Call the plain function directly when running server-side; use the wrapper
       // (which generates the HTTP POST RPC) during CSR navigation.
       const user = import.meta.env.SSR
-        ? await getAuthSessionFn()
+        ? await (await import('~/lib/auth/server-impl.server')).getAuthSessionFn()
         : await getAuthSession()
       return { initialUser: user }
     } catch (err) {

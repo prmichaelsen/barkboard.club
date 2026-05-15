@@ -1,33 +1,23 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
 import { relativeTime } from '~/lib/utils/relativeTime'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
-import { LoadingState } from '~/components/ui'
+import { getBarkBuddiesFeed } from '~/lib/bark-buddies/get-feed.server-fn'
+import type { BuddyCheckinData } from '~/lib/bark-buddies/get-feed.server-fn'
 
 export const Route = createFileRoute('/')({
+  loader: async ({ context }) => {
+    if (!context.initialUser) return { feed: [] as BuddyCheckinData[] }
+    const feed = import.meta.env.SSR
+      ? await (await import('~/lib/bark-buddies/get-feed.server-impl.server')).getBarkBuddiesFeedFn()
+      : await getBarkBuddiesFeed()
+    return { feed }
+  },
   component: Home,
 })
 
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-interface BuddyCheckin {
-  id: string
-  dog_id: string
-  park_id: string
-  arrived_at: number
-  departed_at: number | null
-  eta_label: string
-  vibe_note: string | null
-  dog_name: string
-  dog_breed: string | null
-  dog_photo_url: string | null
-  park_name: string
-  audience_dog_id: string
-}
-
 // ─── BuddyCheckinCard ────────────────────────────────────────────────────────
 
-function BuddyCheckinCard({ c }: { c: BuddyCheckin }) {
+function BuddyCheckinCard({ c }: { c: BuddyCheckinData }) {
   return (
     <li className="bg-[color:var(--color-cloud)] border border-[color:var(--color-bone)] rounded-2xl p-4">
       <div className="flex items-center gap-3 mb-2">
@@ -74,18 +64,7 @@ function BuddyCheckinCard({ c }: { c: BuddyCheckin }) {
 
 // ─── BuddyFeed ───────────────────────────────────────────────────────────────
 
-function BuddyFeed() {
-  const [checkins, setCheckins] = useState<BuddyCheckin[] | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    fetch('/api/bark-buddies/feed')
-      .then(r => r.json() as Promise<BuddyCheckin[]>)
-      .then(setCheckins)
-      .catch(() => setCheckins([]))
-      .finally(() => setLoading(false))
-  }, [])
-
+function BuddyFeed({ checkins }: { checkins: BuddyCheckinData[] }) {
   return (
     <PrimaryRouteLayout>
       {/* Header */}
@@ -99,9 +78,7 @@ function BuddyFeed() {
       </div>
 
       {/* Feed */}
-      {loading ? (
-        <LoadingState />
-      ) : !checkins || checkins.length === 0 ? (
+      {checkins.length === 0 ? (
         <div className="text-center py-12 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
           <p className="text-3xl mb-3" aria-hidden>🐾</p>
           <p className="text-sm text-[color:var(--color-mud)] max-w-xs mx-auto">
@@ -165,18 +142,9 @@ function Landing() {
 // ─── Home (auth-conditional) ─────────────────────────────────────────────────
 
 function Home() {
-  const [signedIn, setSignedIn] = useState<boolean | null>(null)
+  const { initialUser } = Route.useRouteContext()
+  const { feed } = Route.useLoaderData()
 
-  useEffect(() => {
-    fetch('/api/auth/get-session')
-      .then(r => r.json() as Promise<{ user?: unknown } | null>)
-      .then(d => setSignedIn(!!d?.user))
-      .catch(() => setSignedIn(false))
-  }, [])
-
-  // While checking session, show nothing to avoid flash
-  if (signedIn === null) return null
-
-  if (signedIn) return <BuddyFeed />
+  if (initialUser) return <BuddyFeed checkins={feed} />
   return <Landing />
 }

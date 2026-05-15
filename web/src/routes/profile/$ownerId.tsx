@@ -1,44 +1,19 @@
 // /profile/$ownerId — Public owner profile page (no auth required)
+// Data: loader calls getOwnerProfile() server fn; no client fetch needed.
 
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
-import { EmptyState, LoadingState } from '~/components/ui'
+import { EmptyState } from '~/components/ui'
 import { relativeTime } from '~/lib/utils/relativeTime'
+import { getOwnerProfile, type OwnerProfile } from '~/lib/dogs/get-profile.server-fn'
 
 export const Route = createFileRoute('/profile/$ownerId')({
   head: () => ({ meta: [{ title: 'Profile — barkboard.club' }] }),
+  loader: ({ params }) => import.meta.env.SSR
+    ? import('~/lib/dogs/get-profile.server-impl.server').then(m => m.getOwnerProfileFn(params.ownerId))
+    : getOwnerProfile({ data: { ownerId: params.ownerId } }),
   component: OwnerProfilePage,
 })
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-interface OwnerProfile {
-  owner: {
-    id: string
-    display_name: string
-    dog_count: number
-    buddy_count: number
-  }
-  dogs: Array<{
-    id: string
-    name: string
-    breed: string | null
-    photo_key: string | null
-  }>
-  recent_parks: Array<{
-    park_id: string
-    park_name: string
-    last_visit: number
-  }>
-  recent_posts: Array<{
-    id: string
-    dog_name: string
-    content: string
-    created_at: number
-    park_name: string | null
-  }>
-}
 
 // ─── Dog avatar ──────────────────────────────────────────────────────────────
 
@@ -60,22 +35,7 @@ function DogAvatar({ name, photoKey }: { name: string; photoKey: string | null }
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 function OwnerProfilePage() {
-  const { ownerId } = Route.useParams()
-  const [profile, setProfile] = useState<OwnerProfile | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [notFound, setNotFound] = useState(false)
-
-  useEffect(() => {
-    fetch(`/api/profile/${ownerId}`)
-      .then(async r => {
-        if (r.status === 404) { setNotFound(true); return null }
-        if (!r.ok) return null
-        return r.json() as Promise<OwnerProfile>
-      })
-      .then(data => { if (data) setProfile(data) })
-      .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [ownerId])
+  const profile = Route.useLoaderData() as OwnerProfile | null
 
   return (
     <PrimaryRouteLayout>
@@ -89,14 +49,12 @@ function OwnerProfilePage() {
         </button>
       </div>
 
-      {loading ? (
-        <LoadingState />
-      ) : notFound ? (
+      {!profile ? (
         <div className="text-center py-16">
           <p className="text-[color:var(--color-mud)] text-sm">Profile not found.</p>
           <Link to="/" className="mt-4 inline-block text-[color:var(--color-paw)] text-sm underline">Go home</Link>
         </div>
-      ) : profile ? (
+      ) : (
         <div className="space-y-8">
           {/* Owner header */}
           <div>
@@ -162,8 +120,6 @@ function OwnerProfilePage() {
             )}
           </section>
         </div>
-      ) : (
-        <div className="text-center py-16 text-[color:var(--color-mud)] text-sm">Something went wrong.</div>
       )}
     </PrimaryRouteLayout>
   )

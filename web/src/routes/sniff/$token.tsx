@@ -4,13 +4,23 @@
 // Logged in → dog picker; POST /api/sniff/:token to create mutual sniff edge (FR7).
 
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
 import { LoadingState } from '~/components/ui'
+import { getSniffData } from '~/lib/sniff/get-sniff-data.server-fn'
+import type { SniffPageData } from '~/lib/sniff/get-sniff-data.server-fn'
 
 export const Route = createFileRoute('/sniff/$token')({
   head: () => ({ meta: [{ title: 'Sniff request — barkboard.club' }] }),
+  // SSR: call plain fn directly (avoid Worker HTTP loop via /_server)
+  // CSR: call wrapper which generates the HTTP POST RPC
+  loader: async ({ params }): Promise<SniffPageData> => {
+    const data = import.meta.env.SSR
+      ? await (await import('~/lib/sniff/get-sniff-data.server-impl.server')).getSniffDataFn(params.token)
+      : await getSniffData({ data: { token: params.token } })
+    return data
+  },
   component: SniffPage,
 })
 
@@ -43,51 +53,20 @@ interface SniffStatus {
 
 function SniffPage() {
   const { token } = Route.useParams()
-  const [dog, setDog] = useState<PublicDog | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [notFound, setNotFound] = useState(false)
-  const [authed, setAuthed] = useState<boolean | null>(null)
+  const loaderData = Route.useLoaderData()
+  const [dog] = useState<PublicDog | null>(loaderData.dog as unknown as PublicDog | null)
+  const [notFound] = useState(loaderData.notFound)
+  const [authed] = useState<boolean | null>(loaderData.authed)
 
   // Sniff state (logged-in users)
-  const [sniffStatus, setSniffStatus] = useState<SniffStatus | null>(null)
-  const [selectedDogId, setSelectedDogId] = useState<string | null>(null)
+  const [sniffStatus, setSniffStatus] = useState<SniffStatus | null>(
+    loaderData.sniffStatus as unknown as SniffStatus | null
+  )
+  const initialUnsniffed = loaderData.sniffStatus?.dogs.find(d => !d.alreadySniffed)
+  const [selectedDogId, setSelectedDogId] = useState<string | null>(initialUnsniffed?.id ?? null)
   const [sniffing, setSniffing] = useState(false)
   const [sniffDone, setSniffDone] = useState<string | null>(null) // dog name that just sniffed
   const [sniffError, setSniffError] = useState<string | null>(null)
-
-  useEffect(() => {
-    // Load target dog from invite token
-    fetch(`/api/invites/${token}`)
-      .then(r => {
-        if (r.status === 404) { setNotFound(true); return null }
-        return r.json() as Promise<PublicDog>
-      })
-      .then(d => { if (d) setDog(d) })
-      .catch(() => setNotFound(true))
-      .finally(() => setLoading(false))
-
-    // Check session
-    fetch('/api/auth/get-session')
-      .then(r => r.json() as Promise<{ user?: unknown } | null>)
-      .then(d => setAuthed(!!(d && d.user)))
-      .catch(() => setAuthed(false))
-  }, [token])
-
-  // Load sniff status once we know user is authed
-  useEffect(() => {
-    if (authed !== true) return
-    fetch(`/api/sniff/${token}/status`, { credentials: 'include' })
-      .then(r => r.ok ? r.json() as Promise<SniffStatus> : null)
-      .then(d => {
-        if (d) {
-          setSniffStatus(d)
-          // Pre-select first un-sniffed dog
-          const unsniffed = d.dogs.find(dog => !dog.alreadySniffed)
-          if (unsniffed) setSelectedDogId(unsniffed.id)
-        }
-      })
-      .catch(() => {})
-  }, [authed, token])
 
   async function handleSniff() {
     if (!selectedDogId) return
@@ -117,10 +96,6 @@ function SniffPage() {
     } finally {
       setSniffing(false)
     }
-  }
-
-  if (loading) {
-    return <LoadingState />
   }
 
   if (notFound || !dog) {
