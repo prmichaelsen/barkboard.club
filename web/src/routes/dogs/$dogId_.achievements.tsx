@@ -1,26 +1,19 @@
 // /dogs/:dogId/achievements — Full achievement history (FR19)
 // Trailing underscore: parents to root, does NOT nest inside $dogId layout.
+// SSR: loader calls getAchievementsFn directly on server, getAchievements wrapper on CSR.
 
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
 import { ArrowLeft, Flame, MapPin, Moon, Sunrise, Zap, Users } from 'lucide-react'
-import { LoadingState } from '~/components/ui'
 import { relativeAwardTime } from '~/lib/utils/relativeTime'
+import { getAchievements, getAchievementsFn, type AchievementEntry } from '~/lib/dogs/get-achievements.server-fn'
 
 export const Route = createFileRoute('/dogs/$dogId_/achievements')({
   head: () => ({ meta: [{ title: 'Achievements — barkboard.club' }] }),
+  loader: ({ params }) => import.meta.env.SSR
+    ? getAchievementsFn(params.dogId)
+    : getAchievements({ data: { dogId: params.dogId } }),
   component: AchievementsPage,
 })
-
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-interface AchievementEntry {
-  id: string
-  dog_id: string
-  kind: string
-  awarded_at: number
-  metadata: string | null
-}
 
 // ─── Achievement metadata ─────────────────────────────────────────────────────
 
@@ -45,16 +38,7 @@ const ACHIEVEMENT_META: Record<string, {
 
 function AchievementsPage() {
   const { dogId } = Route.useParams()
-  const [awards, setAwards] = useState<AchievementEntry[] | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    fetch(`/api/dogs/${dogId}/achievements?limit=100`)
-      .then(r => r.ok ? (r.json() as Promise<AchievementEntry[]>) : Promise.resolve([]))
-      .then(setAwards)
-      .catch(() => setAwards([]))
-      .finally(() => setLoading(false))
-  }, [dogId])
+  const awards = Route.useLoaderData() as AchievementEntry[]
 
   return (
     <div className="max-w-lg mx-auto px-4 sm:px-6 py-12">
@@ -71,9 +55,7 @@ function AchievementsPage() {
         Achievements
       </h1>
 
-      {loading ? (
-        <LoadingState />
-      ) : !awards || awards.length === 0 ? (
+      {awards.length === 0 ? (
         <div className="text-center py-16 border-2 border-dashed border-[color:var(--color-bone)] rounded-2xl">
           <p className="text-4xl mb-3" aria-hidden>🐾</p>
           <p className="text-sm text-[color:var(--color-mud)]">

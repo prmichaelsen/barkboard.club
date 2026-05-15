@@ -1,5 +1,9 @@
 // Server function: combined sniff page data (invite dog + auth + sniff status) — SSR-safe.
 // Combines getInvite + getSniffStatus into a single loader call to avoid waterfalls.
+//
+// Two exports:
+//   getSniffDataFn  — plain async function; call directly from SSR loaders
+//   getSniffData    — createServerFn wrapper; call from CSR (makes HTTP POST to /_server)
 
 import { createServerFn } from '@tanstack/react-start'
 import { getRequest } from '@tanstack/react-start/server'
@@ -36,9 +40,7 @@ export interface SniffPageData {
   sniffStatus: SniffStatus | null
 }
 
-export const getSniffData = createServerFn({ method: 'GET' })
-  .validator((input: { token: string }) => input)
-  .handler(async ({ data: { token } }): Promise<SniffPageData> => {
+export async function getSniffDataFn(token: string): Promise<SniffPageData> {
     const env = globalThis.__env__ as Env | undefined
     if (!env?.BARK_DB) return { dog: null, notFound: true, authed: false, sniffStatus: null }
     const db = env.BARK_DB
@@ -110,4 +112,8 @@ export const getSniffData = createServerFn({ method: 'GET' })
     }))
 
     return { dog: publicDog, notFound: false, authed: true, sniffStatus: { dogs, targetDogId } }
-  })
+}
+
+export const getSniffData = createServerFn({ method: 'GET' })
+  .validator((input: { token: string }) => input)
+  .handler(async ({ data: { token } }) => getSniffDataFn(token))

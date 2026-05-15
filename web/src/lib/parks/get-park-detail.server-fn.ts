@@ -1,4 +1,8 @@
 // Server function: fetch park detail (heatmap + reports + feed) — SSR-safe.
+//
+// Two exports:
+//   getParkDetailFn  — plain async function; call directly from SSR loaders
+//   getParkDetail    — createServerFn wrapper; call from CSR (makes HTTP POST to /_server)
 
 import { createServerFn } from '@tanstack/react-start'
 import { getRequest } from '@tanstack/react-start/server'
@@ -74,9 +78,7 @@ export interface ParkDetailResult {
   myDogs: MyDogData[]
 }
 
-export const getParkDetail = createServerFn({ method: 'GET' })
-  .validator((input: { parkId: string }) => input)
-  .handler(async ({ data: { parkId } }): Promise<ParkDetailResult | null> => {
+export async function getParkDetailFn(parkId: string): Promise<ParkDetailResult | null> {
     const env = globalThis.__env__ as Env | undefined
     if (!env?.BARK_DB) return null
     const db = env.BARK_DB
@@ -220,4 +222,8 @@ export const getParkDetail = createServerFn({ method: 'GET' })
       authed: isAuthed,
       myDogs: myDogsList,
     }
-  })
+}
+
+export const getParkDetail = createServerFn({ method: 'GET' })
+  .validator((input: { parkId: string }) => input)
+  .handler(async ({ data: { parkId } }) => getParkDetailFn(parkId))

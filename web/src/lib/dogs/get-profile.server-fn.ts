@@ -1,7 +1,8 @@
 // Server function: fetch public owner profile — SSR-safe.
 //
-// For SSR loaders, use a dynamic import of get-profile.server-impl.server.ts instead:
-//   const { getOwnerProfileFn } = await import('~/lib/dogs/get-profile.server-impl.server')
+// Two exports:
+//   getOwnerProfileFn  — plain async function; call directly from SSR loaders
+//   getOwnerProfile    — createServerFn wrapper; call from CSR (makes HTTP POST to /_server)
 
 import { createServerFn } from '@tanstack/react-start'
 import type { Env } from '~/worker'
@@ -35,9 +36,7 @@ export interface OwnerProfile {
 
 const THIRTY_DAYS_S = 30 * 24 * 60 * 60
 
-export const getOwnerProfile = createServerFn({ method: 'GET' })
-  .validator((input: { ownerId: string }) => input)
-  .handler(async ({ data: { ownerId } }): Promise<OwnerProfile | null> => {
+export async function getOwnerProfileFn(ownerId: string): Promise<OwnerProfile | null> {
     const env = globalThis.__env__ as Env | undefined
     if (!env?.BARK_DB) return null
     const db = env.BARK_DB
@@ -118,4 +117,8 @@ export const getOwnerProfile = createServerFn({ method: 'GET' })
       recent_parks: recentParks,
       recent_posts: recentPosts,
     }
-  })
+}
+
+export const getOwnerProfile = createServerFn({ method: 'GET' })
+  .validator((input: { ownerId: string }) => input)
+  .handler(async ({ data: { ownerId } }) => getOwnerProfileFn(ownerId))

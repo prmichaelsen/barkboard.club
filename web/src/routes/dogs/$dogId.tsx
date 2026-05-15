@@ -1,17 +1,18 @@
 // /dogs/:dogId — Public dog profile (FR4) + bark-board posts (FR10 + FR17)
 // Social attribution is by dog only — no user name or email on this page.
 // FR17 adds: social counts (woof/yip/rebark), locked-rebark cards, @mention text.
+// SSR: loader calls getPublicDog + getDogs server functions; no client-side fetch for initial data.
 
 import { createFileRoute, Link, Outlet } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
-import { LoadingState } from '~/components/ui'
-import type { PublicDog } from '~/components/dogs/types'
 import { BarkboardSection } from '~/components/dogs/BarkboardSection'
 import { CheckinHistorySection } from '~/components/dogs/CheckinHistorySection'
 import { AchievementsSection } from '~/components/dogs/AchievementsSection'
 import { BarkBuddySection } from '~/components/dogs/BarkBuddySection'
+import { getPublicDog, getPublicDogFn } from '~/lib/dogs/get-public-dog.server-fn'
+import { getDogs, getDogsFn, type Dog } from '~/lib/dogs/server-fn'
 
 function DogProfileError() {
   return (
@@ -32,6 +33,19 @@ function DogProfileError() {
 
 export const Route = createFileRoute('/dogs/$dogId')({
   head: () => ({ meta: [{ title: 'barkboard.club' }] }),
+  loader: async ({ params, context }) => {
+    const dogP = import.meta.env.SSR
+      ? getPublicDogFn(params.dogId)
+      : getPublicDog({ data: { dogId: params.dogId } })
+    let viewerDogsP: Promise<Dog[]> = Promise.resolve([])
+    if (context.initialUser) {
+      viewerDogsP = import.meta.env.SSR
+        ? getDogsFn().catch(() => [] as Dog[])
+        : getDogs().catch(() => [] as Dog[])
+    }
+    const [dog, viewerDogs] = await Promise.all([dogP, viewerDogsP])
+    return { dog, viewerDogs }
+  },
   component: DogProfilePage,
   errorComponent: DogProfileError,
 })
@@ -40,12 +54,11 @@ export const Route = createFileRoute('/dogs/$dogId')({
 
 function DogProfilePage() {
   const { dogId } = Route.useParams()
-  const { initialUser } = Route.useRouteContext()
-  const [dog, setDog] = useState<PublicDog | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [notFound, setNotFound] = useState(false)
-  const [isOwner, setIsOwner] = useState(false)
-  const [viewerDogId, setViewerDogId] = useState<string | null>(null)
+  const { dog: loaderDog, viewerDogs } = Route.useLoaderData()
+
+  const dog = loaderDog
+  const isOwner = viewerDogs.some((d: Dog) => d.id === dogId)
+  const viewerDogId = viewerDogs[0]?.id ?? null
 
   // Dynamic document title: update once dog name is loaded
   useEffect(() => {
@@ -55,34 +68,7 @@ function DogProfilePage() {
     }
   }, [dog?.name])
 
-  useEffect(() => {
-    fetch(`/api/dogs/${dogId}`)
-      .then(res => {
-        if (res.status === 404) { setNotFound(true); return null }
-        if (!res.ok) { setNotFound(true); return null }
-        return res.json() as Promise<PublicDog>
-      })
-      .then(data => { if (data) setDog(data) })
-      .catch(() => setNotFound(true))
-      .finally(() => setLoading(false))
-
-    // Check if viewer owns this dog (best-effort, non-blocking) — skip session call; auth known from context
-    if (initialUser) {
-      fetch('/api/dogs')
-        .then(r => r.json() as Promise<{ id: string }[]>)
-        .then(dogs => {
-          setIsOwner(dogs.some(d => d.id === dogId))
-          if (dogs.length > 0) setViewerDogId(dogs[0].id)
-        })
-        .catch(() => {})
-    }
-  }, [dogId])
-
-  if (loading) {
-    return <LoadingState />
-  }
-
-  if (notFound || !dog) {
+  if (!dog) {
     return (
       <div className="max-w-lg mx-auto px-4 py-24 text-center">
         <p className="text-4xl mb-4" aria-hidden>🐾</p>

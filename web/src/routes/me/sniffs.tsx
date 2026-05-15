@@ -1,47 +1,28 @@
 // /me/sniffs — Share your dogs to get new sniff connections
-// Auth gate: shows sign-in prompt if unauthenticated.
-// For each dog: show name, photo, and a Copy link button that generates the invite URL.
+// Auth gate: SSR beforeLoad redirects unauthed visitors to /signin — no flash.
+// Data: loader calls getDogsFn on SSR, getDogs wrapper on CSR.
 
 import { createFileRoute, Link, redirect } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 import { ShareSniff } from '~/components/bark/ShareSniff'
-import { LoadingState, EmptyState } from '~/components/ui'
+import { EmptyState } from '~/components/ui'
+import { getDogs, getDogsFn } from '~/lib/dogs/server-fn'
 
 export const Route = createFileRoute('/me/sniffs')({
   head: () => ({ meta: [{ title: 'Sniff friends — barkboard.club' }] }),
-  // Auth gate: SSR beforeLoad redirects unauthed visitors to /signin — no flash.
   beforeLoad: ({ context, location }) => {
     if (!context.initialUser) {
       throw redirect({ to: '/signin', search: { redirect: location.href } })
     }
   },
+  loader: () => import.meta.env.SSR ? getDogsFn() : getDogs(),
   component: SniffsPage,
 })
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-interface Dog {
-  id: string
-  name: string
-  breed: string | null
-  photo_url: string | null
-}
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 function SniffsPage() {
-  const [dogs, setDogs] = useState<Dog[] | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  // beforeLoad guarantees auth — fetch data directly, no session re-check needed.
-  useEffect(() => {
-    fetch('/api/dogs')
-      .then(r => r.json() as Promise<Dog[]>)
-      .then(setDogs)
-      .catch(() => setDogs([]))
-      .finally(() => setLoading(false))
-  }, [])
+  const dogs = Route.useLoaderData()
 
   return (
     <PrimaryRouteLayout>
@@ -54,9 +35,7 @@ function SniffsPage() {
         </p>
       </div>
 
-      {loading ? (
-        <LoadingState />
-      ) : !dogs || dogs.length === 0 ? (
+      {dogs.length === 0 ? (
         <EmptyState
           bordered
           icon={<span aria-hidden>🐾</span>}
