@@ -1,14 +1,14 @@
 // /notifications — Notification inbox (auth-gated)
 
 import React, { useState } from 'react'
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute, redirect, Link } from '@tanstack/react-router'
 import { Bell } from 'lucide-react'
-import { relativeTime } from '~/lib/utils/relativeTime'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 import { EmptyState, Spinner } from '~/components/ui'
 import { NOTIFICATIONS_EMPTY_STATE, NOTIFICATIONS_MARK_ALL_READ } from '~/lib/notifications/copy'
 import { getNotifications } from '~/lib/notifications/get-notifications.server-fn'
 import type { NotificationData } from '~/lib/notifications/get-notifications.server-fn'
+import { NotificationItem } from '~/components/bark'
 
 export const Route = createFileRoute('/notifications')({
   head: () => ({ meta: [{ title: 'Notifications — barkboard.club' }] }),
@@ -26,20 +26,41 @@ export const Route = createFileRoute('/notifications')({
   component: NotificationsPage,
 })
 
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-type NotificationKind = 'bark-buddy-checkin' | 'park-condition-change' | 'sniff-received' | 'bark-post'
-
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function notificationHref(n: NotificationData): string {
+/** Renders a client-side Link wrapping NotificationItem, routed by kind. */
+function NotificationLink({
+  n,
+  onClick,
+}: {
+  n: NotificationData
+  onClick?: () => void
+}) {
   const p = n.payload_json
-  switch (n.kind as NotificationKind) {
-    case 'bark-buddy-checkin':    return `/parks/${p.park_id ?? ''}`
-    case 'park-condition-change': return `/parks/${p.park_id ?? ''}`
-    case 'sniff-received':        return `/dogs/${p.dog_id ?? ''}`
-    case 'bark-post':             return p.park_id ? `/parks/${p.park_id}` : `/dogs/${p.dog_id ?? ''}`
-    default:                      return '/'
+  const unread = n.read_at === null
+  const className = unread ? 'bg-[color:var(--color-paw)]/5 block' : 'block'
+  const item = <NotificationItem notification={n} />
+
+  switch (n.kind) {
+    case 'bark-buddy-checkin':
+    case 'park-condition-change':
+      return (
+        <Link to="/parks/$parkId" params={{ parkId: p.park_id ?? '' }} onClick={onClick} className={className}>
+          {item}
+        </Link>
+      )
+    case 'sniff-received':
+      return (
+        <Link to="/dogs/$dogId" params={{ dogId: p.dog_id ?? '' }} onClick={onClick} className={className}>
+          {item}
+        </Link>
+      )
+    case 'bark-post':
+      return p.park_id
+        ? <Link to="/parks/$parkId" params={{ parkId: p.park_id }} onClick={onClick} className={className}>{item}</Link>
+        : <Link to="/dogs/$dogId" params={{ dogId: p.dog_id ?? '' }} onClick={onClick} className={className}>{item}</Link>
+    default:
+      return <Link to="/" onClick={onClick} className={className}>{item}</Link>
   }
 }
 
@@ -118,35 +139,15 @@ function NotificationsPage() {
           body={NOTIFICATIONS_EMPTY_STATE}
         />
       ) : (
-        <ul className="space-y-2">
-          {notifications.map(n => {
-            const unread = n.read_at === null
-            const href = notificationHref(n)
-            return (
-              <li key={n.id}>
-                <a
-                  href={href}
-                  onClick={() => { if (unread) markReadOptimistic([n.id]) }}
-                  className={`flex items-start gap-3 px-4 py-3 rounded-xl border border-[color:var(--color-bone)] transition-colors hover:border-[color:var(--color-paw)]/40 ${unread ? 'bg-[color:var(--color-paw)]/5' : 'bg-[color:var(--color-cloud)]'}`}
-                >
-                  {/* Unread dot */}
-                  <span className="shrink-0 mt-1.5">
-                    {unread ? (
-                      <span className="w-2 h-2 rounded-full bg-amber-500 block" aria-label="Unread" />
-                    ) : (
-                      <span className="w-2 h-2 block" aria-hidden />
-                    )}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm text-[color:var(--color-bark)]">{n.text}</p>
-                    <p className="text-xs text-[color:var(--color-mud)] mt-0.5">
-                      {relativeTime(n.created_at)}
-                    </p>
-                  </div>
-                </a>
-              </li>
-            )
-          })}
+        <ul className="divide-y divide-[color:var(--color-bone)] border border-[color:var(--color-bone)] rounded-xl overflow-hidden">
+          {notifications.map(n => (
+            <li key={n.id}>
+              <NotificationLink
+                n={n}
+                onClick={n.read_at === null ? () => markReadOptimistic([n.id]) : undefined}
+              />
+            </li>
+          ))}
         </ul>
       )}
 
