@@ -10,7 +10,7 @@ import {
   useRouterState,
 } from '@tanstack/react-router'
 import { Home, Trees, Dog, LogIn, HeartHandshake, MoreHorizontal, Bell, Copy, Check } from 'lucide-react'
-import { getAuthSession } from '~/lib/auth/server-fn'
+import { getAuthSession, getAuthSessionFn } from '~/lib/auth/server-fn'
 import appCss from '~/index.css?url'
 
 function NotFound() {
@@ -369,7 +369,13 @@ export const Route = createRootRoute({
   }),
   beforeLoad: async () => {
     try {
-      const user = await getAuthSession()
+      // During SSR (Cloudflare Workers), calling the createServerFn wrapper causes
+      // the Worker to HTTP-loop back to itself via /_server, producing HTTPError 500.
+      // Call the plain function directly when running server-side; use the wrapper
+      // (which generates the HTTP POST RPC) during CSR navigation.
+      const user = import.meta.env.SSR
+        ? await getAuthSessionFn()
+        : await getAuthSession()
       return { initialUser: user }
     } catch (err) {
       if (isRedirect(err)) throw err
