@@ -14,6 +14,7 @@ import type { UploadConfig, UploadState } from './types'
 import { KIND_CONFIG } from './types'
 import { presign } from './api/presign'
 import { extractExif } from './api/extract-exif'
+import { moderate } from './api/moderate'
 import { prepareImage } from './prepareImage'
 
 export interface UseImageUploadReturn {
@@ -115,6 +116,19 @@ export function useImageUpload(config: UploadConfig): UseImageUploadReturn {
         await uploadWithProgress(prepared.blob, uploadUrl, (progress) => {
           setState({ status: 'uploading', progress })
         })
+
+        // Step 4: Moderate — reject unsafe content before calling onUploaded (FR12).
+        // Fail-closed: if the check throws (Anthropic down, key missing), upload errors.
+        const modResult = await moderate({
+          data: { photoUrl, strictness: cfg.moderationStrictness },
+        })
+        if (!modResult.safe) {
+          setState({
+            status: 'error',
+            error: modResult.reason ?? 'Photo did not pass content review. Please upload a different image.',
+          })
+          return
+        }
 
         // GPS: prefer client-side extraction (done before canvas strips EXIF);
         // fall back to server-side extractExif for edge cases (direct API callers, etc.)
