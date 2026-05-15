@@ -1,13 +1,12 @@
 // /me/achievements — Aggregated achievements across all the user's dogs
-// Auth required. Server fn does the dogs → achievements join.
+// Auth required. Fetches dogs then achievements per dog in parallel.
 
 import { createFileRoute, Link, redirect } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import { Flame, MapPin, Moon, Sunrise, Zap, Users, Trophy } from 'lucide-react'
 import { DogSilhouette } from '~/components/icons'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
-import { EmptyState } from '~/components/ui'
-import { getAllAchievements } from '~/lib/dogs/get-all-achievements.server-fn'
-import type { DogWithAwards } from '~/lib/dogs/get-all-achievements.server-fn'
+import { LoadingState, EmptyState } from '~/components/ui'
 
 export const Route = createFileRoute('/me/achievements')({
   head: () => ({ meta: [{ title: 'Achievements — barkboard.club' }] }),
@@ -16,14 +15,29 @@ export const Route = createFileRoute('/me/achievements')({
       throw redirect({ to: '/signin', search: { redirect: location.href } })
     }
   },
-  loader: async () => {
-    const dogs = import.meta.env.SSR
-      ? await (await import('~/lib/dogs/get-all-achievements.server-impl.server')).getAllAchievementsFn()
-      : await getAllAchievements()
-    return { dogs }
-  },
   component: AchievementsPage,
 })
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+interface DogAward {
+  id: string
+  dog_id: string
+  kind: string
+  awarded_at: number
+  metadata: string | null
+}
+
+interface Dog {
+  id: string
+  name: string
+  breed: string | null
+  photo_url: string | null
+}
+
+interface DogWithAwards extends Dog {
+  awards: DogAward[]
+}
 
 // ─── Achievement metadata ─────────────────────────────────────────────────────
 
@@ -47,9 +61,29 @@ const ACHIEVEMENT_META: Record<string, {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 function AchievementsPage() {
-  const { dogs } = Route.useLoaderData()
+  const [dogs, setDogs] = useState<DogWithAwards[] | null>(null)
+  const [loading, setLoading] = useState(true)
 
-  const totalAchievements = dogs.reduce((sum, d) => sum + d.awards.length, 0)
+  // beforeLoad guarantees auth — fetch data directly, no session re-check needed.
+  useEffect(() => {
+    fetch('/api/dogs')
+      .then(r => r.json() as Promise<Dog[]>)
+      .then(async myDogs => {
+        const withAwards = await Promise.all(
+          myDogs.map(async d => {
+            const awards = await fetch(`/api/dogs/${d.id}/achievements?limit=100`)
+              .then(r => r.json() as Promise<DogAward[]>)
+              .catch(() => [] as DogAward[])
+            return { ...d, awards }
+          })
+        )
+        setDogs(withAwards)
+      })
+      .catch(() => setDogs([]))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const totalAchievements = dogs?.reduce((sum, d) => sum + d.awards.length, 0) ?? 0
 
   return (
     <PrimaryRouteLayout>
@@ -57,7 +91,9 @@ function AchievementsPage() {
         Achievements
       </h1>
 
-      {dogs.length === 0 ? (
+      {loading ? (
+        <LoadingState />
+      ) : !dogs || dogs.length === 0 ? (
         <EmptyState
           bordered
           icon={<span aria-hidden>🐾</span>}

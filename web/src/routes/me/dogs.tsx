@@ -5,7 +5,7 @@
 
 import { createFileRoute, redirect, Link, useRouter } from '@tanstack/react-router'
 import { EmptyState } from '~/components/ui'
-import { getDogs, type Dog } from '~/lib/dogs/server-fn'
+import { getDogs, getDogsFn, type Dog } from '~/lib/dogs/server-fn'
 import { useState } from 'react'
 import { Dog as DogIcon } from 'lucide-react'
 import { ImageUploader } from '~/lib/upload/ImageUploader'
@@ -22,9 +22,7 @@ export const Route = createFileRoute('/me/dogs')({
   },
   // SSR: call plain fn directly (avoid Worker HTTP loop via /_server)
   // CSR: call wrapper which generates the HTTP POST RPC
-  loader: async () => import.meta.env.SSR
-    ? (await import('~/lib/dogs/server-impl.server')).getDogsFn()
-    : getDogs(),
+  loader: () => import.meta.env.SSR ? getDogsFn() : getDogs(),
   component: DogsPage,
 })
 

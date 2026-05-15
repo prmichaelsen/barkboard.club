@@ -3,8 +3,6 @@
 
 export { ConditionBadge } from './ConditionBadge'
 export type { ConditionBadgeProps, ConditionKind } from './ConditionBadge'
-export { CONDITION_META, CONDITION_META_FALLBACK } from './conditionMeta'
-export type { ConditionMeta } from './conditionMeta'
 export { CheckinPanel } from './CheckinPanel'
 export type { CheckinPanelProps } from './CheckinPanel'
 export { ReportsPanel } from './ReportsPanel'

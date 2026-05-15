@@ -1,14 +1,12 @@
 // /notifications — Notification inbox (auth-gated)
 
-import React, { useState } from 'react'
-import { createFileRoute, redirect, Link } from '@tanstack/react-router'
+import React, { useEffect, useState } from 'react'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 import { Bell } from 'lucide-react'
+import { relativeTime } from '~/lib/utils/relativeTime'
 import { PrimaryRouteLayout } from '~/components/layout/PrimaryRouteLayout'
 import { EmptyState, Spinner } from '~/components/ui'
 import { NOTIFICATIONS_EMPTY_STATE, NOTIFICATIONS_MARK_ALL_READ } from '~/lib/notifications/copy'
-import { getNotifications } from '~/lib/notifications/get-notifications.server-fn'
-import type { NotificationData } from '~/lib/notifications/get-notifications.server-fn'
-import { NotificationItem } from '~/components/bark'
 
 export const Route = createFileRoute('/notifications')({
   head: () => ({ meta: [{ title: 'Notifications — barkboard.club' }] }),
@@ -17,59 +15,41 @@ export const Route = createFileRoute('/notifications')({
       throw redirect({ to: '/signin', search: { redirect: location.href } })
     }
   },
-  loader: async () => {
-    const notifications = import.meta.env.SSR
-      ? await (await import('~/lib/notifications/get-notifications.server-impl.server')).getNotificationsFn(50)
-      : await getNotifications({ data: { limit: 50 } })
-    return { notifications }
-  },
   component: NotificationsPage,
 })
 
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+type NotificationKind = 'bark-buddy-checkin' | 'park-condition-change' | 'sniff-received' | 'bark-post'
+
+interface Notification {
+  id: string
+  kind: NotificationKind
+  text: string
+  payload_json: Record<string, string>
+  read_at: number | null
+  created_at: number
+}
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-/** Renders a client-side Link wrapping NotificationItem, routed by kind. */
-function NotificationLink({
-  n,
-  onClick,
-}: {
-  n: NotificationData
-  onClick?: () => void
-}) {
+function notificationHref(n: Notification): string {
   const p = n.payload_json
-  const unread = n.read_at === null
-  const className = unread ? 'bg-[color:var(--color-paw)]/5 block' : 'block'
-  const item = <NotificationItem notification={n} />
-
   switch (n.kind) {
-    case 'bark-buddy-checkin':
-    case 'park-condition-change':
-      return (
-        <Link to="/parks/$parkId" params={{ parkId: p.park_id ?? '' }} onClick={onClick} className={className}>
-          {item}
-        </Link>
-      )
-    case 'sniff-received':
-      return (
-        <Link to="/dogs/$dogId" params={{ dogId: p.dog_id ?? '' }} onClick={onClick} className={className}>
-          {item}
-        </Link>
-      )
-    case 'bark-post':
-      return p.park_id
-        ? <Link to="/parks/$parkId" params={{ parkId: p.park_id }} onClick={onClick} className={className}>{item}</Link>
-        : <Link to="/dogs/$dogId" params={{ dogId: p.dog_id ?? '' }} onClick={onClick} className={className}>{item}</Link>
-    default:
-      return <Link to="/" onClick={onClick} className={className}>{item}</Link>
+    case 'bark-buddy-checkin':    return `/parks/${p.park_id ?? ''}`
+    case 'park-condition-change': return `/parks/${p.park_id ?? ''}`
+    case 'sniff-received':        return `/dogs/${p.dog_id ?? ''}`
+    case 'bark-post':             return p.park_id ? `/parks/${p.park_id}` : `/dogs/${p.dog_id ?? ''}`
+    default:                      return '/'
   }
 }
 
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 function NotificationsPage() {
-  const loaderData = Route.useLoaderData()
-  const [notifications, setNotifications] = useState<NotificationData[]>(loaderData.notifications)
-  const [hasMore, setHasMore] = useState(loaderData.notifications.length === 50)
+  const [notifications, setNotifications] = useState<Notification[]>([])
+  const [loading, setLoading] = useState(true)
+  const [hasMore, setHasMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
 
   async function fetchNotifications(before?: number) {
@@ -77,8 +57,18 @@ function NotificationsPage() {
     if (before != null) params.set('before', String(before))
     const res = await fetch(`/api/notifications?${params.toString()}`)
     if (!res.ok) return []
-    return res.json() as Promise<NotificationData[]>
+    return res.json() as Promise<Notification[]>
   }
+
+  useEffect(() => {
+    fetchNotifications()
+      .then(data => {
+        setNotifications(data)
+        setHasMore(data.length === 50)
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [])
 
   async function handleLoadMore() {
     const last = notifications[notifications.length - 1]
@@ -132,22 +122,46 @@ function NotificationsPage() {
         )}
       </div>
 
-      {notifications.length === 0 ? (
+      {loading ? (
+        <div className="flex justify-center py-16">
+          <Spinner size="lg" />
+        </div>
+      ) : notifications.length === 0 ? (
         <EmptyState
           icon={<Bell size={40} />}
           title="No notifications yet."
           body={NOTIFICATIONS_EMPTY_STATE}
         />
       ) : (
-        <ul className="divide-y divide-[color:var(--color-bone)] border border-[color:var(--color-bone)] rounded-xl overflow-hidden">
-          {notifications.map(n => (
-            <li key={n.id}>
-              <NotificationLink
-                n={n}
-                onClick={n.read_at === null ? () => markReadOptimistic([n.id]) : undefined}
-              />
-            </li>
-          ))}
+        <ul className="space-y-2">
+          {notifications.map(n => {
+            const unread = n.read_at === null
+            const href = notificationHref(n)
+            return (
+              <li key={n.id}>
+                <a
+                  href={href}
+                  onClick={() => { if (unread) markReadOptimistic([n.id]) }}
+                  className={`flex items-start gap-3 px-4 py-3 rounded-xl border border-[color:var(--color-bone)] transition-colors hover:border-[color:var(--color-paw)]/40 ${unread ? 'bg-[color:var(--color-paw)]/5' : 'bg-[color:var(--color-cloud)]'}`}
+                >
+                  {/* Unread dot */}
+                  <span className="shrink-0 mt-1.5">
+                    {unread ? (
+                      <span className="w-2 h-2 rounded-full bg-amber-500 block" aria-label="Unread" />
+                    ) : (
+                      <span className="w-2 h-2 block" aria-hidden />
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm text-[color:var(--color-bark)]">{n.text}</p>
+                    <p className="text-xs text-[color:var(--color-mud)] mt-0.5">
+                      {relativeTime(n.created_at)}
+                    </p>
+                  </div>
+                </a>
+              </li>
+            )
+          })}
         </ul>
       )}
 

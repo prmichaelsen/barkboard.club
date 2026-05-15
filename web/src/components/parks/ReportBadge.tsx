@@ -1,9 +1,9 @@
 // ReportBadge — active condition report card with upvote / clear actions.
 // Stateful: manages local confirmed-flash for upvote and clear buttons.
-// Metadata imported from conditionMeta.ts (shared with ConditionBadge).
 
 import { useState } from 'react'
-import { ThumbsUp, X } from 'lucide-react'
+import type { ComponentType } from 'react'
+import { Waves, Ban, TriangleAlert, Dog, Shield, Droplets, Snowflake, Flame, Droplet, ThumbsUp, X } from 'lucide-react'
 import {
   CONDITION_STALE_CHIP,
   CONDITION_CLEAR_LABEL,
@@ -12,7 +12,6 @@ import {
   CONDITION_CLEARED_CONFIRMED,
   conditionStalenessLabel,
 } from '~/lib/copy/conditions'
-import { CONDITION_META, CONDITION_META_FALLBACK } from './conditionMeta'
 
 export interface Report {
   id: string
@@ -27,6 +26,29 @@ export interface Report {
   created_at: number
 }
 
+type IconComponent = ComponentType<{ size?: number; className?: string }>
+
+const REPORT_META: Record<string, { Icon: IconComponent; label: string; color: string }> = {
+  // ── Safety ───────────────────────────────────────────────────────────────────
+  aggressive_dog:   { Icon: TriangleAlert, label: 'Aggressive dog',      color: 'text-amber-600 bg-amber-50 border-amber-200' },
+  // ── Authority ────────────────────────────────────────────────────────────────
+  park_ranger:      { Icon: Shield,        label: 'Park ranger spotted',  color: 'text-blue-700 bg-blue-50 border-blue-200' },
+  // ── Traffic / crowd ───────────────────────────────────────────────────────────
+  high_traffic:     { Icon: Dog,           label: 'High traffic',         color: 'text-orange-600 bg-orange-50 border-orange-200' },
+  crowded:          { Icon: Dog,           label: 'Crowded',              color: 'text-orange-600 bg-orange-50 border-orange-200' },
+  // ── Weather / environmental ───────────────────────────────────────────────────
+  mud:              { Icon: Droplets,      label: 'Muddy',                color: 'text-yellow-700 bg-yellow-50 border-yellow-200' },
+  ice:              { Icon: Snowflake,     label: 'Icy',                  color: 'text-sky-600 bg-sky-50 border-sky-200' },
+  excessive_heat:   { Icon: Flame,         label: 'Excessive heat',       color: 'text-red-500 bg-red-50 border-red-200' },
+  flooded:          { Icon: Waves,         label: 'Flooded',              color: 'text-blue-600 bg-blue-50 border-blue-200' },
+  // ── Structural ────────────────────────────────────────────────────────────────
+  no_water:         { Icon: Droplet,       label: 'No water',             color: 'text-gray-600 bg-gray-50 border-gray-200' },
+  no_fence:         { Icon: Ban,           label: 'No fence',             color: 'text-gray-600 bg-gray-50 border-gray-200' },
+  broken_gate:      { Icon: TriangleAlert, label: 'Broken gate',          color: 'text-amber-600 bg-amber-50 border-amber-200' },
+  broken_equipment: { Icon: TriangleAlert, label: 'Broken equipment',     color: 'text-amber-600 bg-amber-50 border-amber-200' },
+  closed:           { Icon: Ban,           label: 'Closed',               color: 'text-red-600 bg-red-50 border-red-200' },
+}
+
 interface ReportBadgeProps {
   report: Report
   onUpvote?: (reportId: string) => void
@@ -39,7 +61,11 @@ export function ReportBadge({ report, onUpvote, upvoting, onClear, clearing }: R
   const [upvoteConfirmed, setUpvoteConfirmed] = useState(false)
   const [clearConfirmed, setClearConfirmed] = useState(false)
 
-  const meta = CONDITION_META[report.kind] ?? { ...CONDITION_META_FALLBACK, label: report.kind }
+  const meta = REPORT_META[report.kind] ?? {
+    Icon: TriangleAlert,
+    label: report.kind,
+    color: 'text-gray-600 bg-gray-50 border-gray-200',
+  }
   const { Icon, label, color } = meta
   const isStale = !report.is_fresh && report.expires_at !== null
   const hoursAgo = Math.floor((Date.now() - report.created_at) / 3_600_000)
