@@ -281,7 +281,7 @@ function CheckInPage() {
                           onClick={() => handleDepart(c.id)}
                           disabled={departing === c.id}
                           aria-label={departing === c.id ? `Leaving ${c.dogName}…` : `Leave — ${c.dogName}`}
-                          className="shrink-0 text-[10px] font-semibold text-[color:var(--color-mud)] border border-[color:var(--color-bone)] rounded-full px-2 py-0.5 hover:bg-[color:var(--color-cloud)] transition-colors disabled:opacity-50"
+                          className="shrink-0 text-[10px] font-semibold text-[color:var(--color-mud)] border border-[color:var(--color-bone)] rounded-full px-3 py-1.5 hover:bg-[color:var(--color-cloud)] transition-colors disabled:opacity-50"
                         >
                           {departing === c.id ? '…' : 'Leave'}
                         </button>
@@ -335,7 +335,7 @@ function CheckInPage() {
                       type="button"
                       onClick={() => toggleDog(dog.id)}
                       aria-pressed={selectedDogIds.includes(dog.id)}
-                      className={`text-xs rounded-full px-3 py-1 border transition-colors ${
+                      className={`text-xs rounded-full px-3 py-2 border transition-colors ${
                         selectedDogIds.includes(dog.id)
                           ? 'bg-[color:var(--color-paw)] text-white border-[color:var(--color-paw)]'
                           : 'border-[color:var(--color-bone)] text-[color:var(--color-bark)] hover:bg-[color:var(--color-cloud)]'

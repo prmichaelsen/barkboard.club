@@ -32,7 +32,9 @@ function DogProfileError() {
 }
 
 export const Route = createFileRoute('/dogs/$dogId')({
-  head: () => ({ meta: [{ title: 'barkboard.club' }] }),
+  head: ({ loaderData }: { loaderData?: { dog?: { name: string } | null } }) => ({
+    meta: [{ title: loaderData?.dog?.name ? `${loaderData.dog.name} — barkboard.club` : 'barkboard.club' }],
+  }),
   loader: async ({ params, context }) => {
     const dogP = import.meta.env.SSR
       ? import('~/lib/dogs/get-public-dog.server-impl.server').then(m => m.getPublicDogFn(params.dogId))

@@ -23,7 +23,9 @@ import type { ParkDetailResult } from '~/lib/parks/get-park-detail.server-fn'
 const ParkMap = lazy(() => import('~/components/parks/ParkMap'))
 
 export const Route = createFileRoute('/parks/$parkId')({
-  head: () => ({ meta: [{ title: 'Parks — barkboard.club' }] }),
+  head: ({ loaderData }: { loaderData?: { data?: { park?: { name: string } } } }) => ({
+    meta: [{ title: loaderData?.data?.park?.name ? `${loaderData.data.park.name} — barkboard.club` : 'Parks — barkboard.club' }],
+  }),
   // SSR: call plain fn directly (avoid Worker HTTP loop via /_server)
   // CSR: call wrapper which generates the HTTP POST RPC
   loader: async ({ params }) => {

@@ -8,7 +8,9 @@ import { relativeTime } from '~/lib/utils/relativeTime'
 import { getOwnerProfile, type OwnerProfile } from '~/lib/dogs/get-profile.server-fn'
 
 export const Route = createFileRoute('/profile/$ownerId')({
-  head: () => ({ meta: [{ title: 'Profile — barkboard.club' }] }),
+  head: ({ loaderData }: { loaderData?: { owner?: { display_name: string } } | null }) => ({
+    meta: [{ title: loaderData?.owner?.display_name ? `${loaderData.owner.display_name} — barkboard.club` : 'Profile — barkboard.club' }],
+  }),
   loader: ({ params }) => import.meta.env.SSR
     ? import('~/lib/dogs/get-profile.server-impl.server').then(m => m.getOwnerProfileFn(params.ownerId))
     : getOwnerProfile({ data: { ownerId: params.ownerId } }),
