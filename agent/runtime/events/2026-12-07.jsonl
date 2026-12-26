@@ -1,0 +1,1 @@
+{"id": "evt_1796664964410_3854e29e", "type": "track.recovered", "at": "2026-12-07T17:36:04.410Z", "track": "bark-orchestrator", "wake_id": "orphan-reap", "event_schema_version": "1.0", "payload": {"orphaned_pid": 342969, "reason": "dead_pid_in_wake_lock"}}
